@@ -68,24 +68,35 @@ export function ShopCanvas({
     if (!host) return;
 
     let destroyed = false;
+    let initialized = false;
     const app = new Application();
     const walkers: StreetWalker[] = [];
     const fxList: FloatingFx[] = [];
     let animElapsed = 0;
 
     const init = async () => {
-      await app.init({
-        background: '#efe8da',
-        resizeTo: host,
-        antialias: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
-        autoDensity: true,
-      });
-
-      if (destroyed) {
-        app.destroy(true);
+      try {
+        await app.init({
+          background: '#efe8da',
+          resizeTo: host,
+          antialias: true,
+          resolution: Math.min(window.devicePixelRatio || 1, 2),
+          autoDensity: true,
+        });
+      } catch (err) {
+        console.error('[ShopCanvas] Pixi init failed:', err);
         return;
       }
+
+      if (destroyed) {
+        try {
+          app.destroy(true, { children: true });
+        } catch {
+          // Ignore teardown race in React StrictMode
+        }
+        return;
+      }
+      initialized = true;
 
       host.innerHTML = '';
       host.appendChild(app.canvas);
@@ -661,7 +672,9 @@ export function ShopCanvas({
           p.node.alpha = Math.max(0, p.life / p.maxLife);
           if (p.life <= 0) {
             fxLayer.removeChild(p.node);
-            p.node.destroy({ children: true });
+            if (!p.node.destroyed) {
+              p.node.destroy({ children: true });
+            }
             fxList.splice(i, 1);
           }
         }
@@ -687,7 +700,13 @@ export function ShopCanvas({
 
     return () => {
       destroyed = true;
-      app.destroy(true);
+      if (initialized) {
+        try {
+          app.destroy(true, { children: true });
+        } catch {
+          // Ignore teardown errors during unmount
+        }
+      }
     };
   }, [pack.id]);
 
