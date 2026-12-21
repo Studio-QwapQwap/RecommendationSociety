@@ -57,6 +57,21 @@ export function normalizeGenRankPayload(
   const rows = [...payload.rankings].sort((a, b) => a.rank - b.rank);
   const maxScore = Math.max(1, rows[0]?.score ?? 1);
 
+  // Compute per-surface max mention rate within the same category & week
+  // so broad categories (e.g., 91 questions) preserve relative cross-AI divergence on [0..1] scale
+  const maxBySurface = {} as Record<AiSurfaceId, number>;
+  for (const s of AI_SURFACE_IDS) maxBySurface[s] = 0;
+  if (payload.matrixByEntityId) {
+    for (const row of rows.slice(0, 20)) {
+      const m = payload.matrixByEntityId[row.id];
+      if (!m) continue;
+      for (const s of AI_SURFACE_IDS) {
+        const v = m[s];
+        if (typeof v === 'number' && v > maxBySurface[s]) maxBySurface[s] = v;
+      }
+    }
+  }
+
   const entries: GenRankNormalizedEntry[] = rows.slice(0, 20).map((row) => {
     // Power-law compression preserves strong #1 concentration while keeping ranks 2-10 playable
     const rawRatio = Math.max(0, row.score) / maxScore;
@@ -74,7 +89,12 @@ export function normalizeGenRankPayload(
     const surfaceBias = {} as Record<AiSurfaceId, number>;
     for (const s of AI_SURFACE_IDS) {
       const val = rawMatrix?.[s];
-      surfaceBias[s] = typeof val === 'number' ? Math.max(0, Math.min(1, val)) : aiVisibility;
+      if (typeof val === 'number' && maxBySurface[s] > 0) {
+        const rel = Math.pow(Math.max(0, val) / maxBySurface[s], 0.75);
+        surfaceBias[s] = Math.max(0.05, Math.min(1, 0.55 * rel + 0.45 * aiVisibility));
+      } else {
+        surfaceBias[s] = aiVisibility;
+      }
     }
 
     const originalFact: GenRankOriginalFact = {

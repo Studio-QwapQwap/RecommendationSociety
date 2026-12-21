@@ -384,9 +384,11 @@ export default {
       'services-restaurant-brands',
       'places-cafes',
       'products-electronics',
-      'products-food-beverages',
+      'products-food-frozen',
       'products-beauty',
-      'products-home-living',
+      'products-home',
+      'places-study-cafes',
+      'services-fitness',
     ];
     ctx.waitUntil(
       Promise.allSettled(

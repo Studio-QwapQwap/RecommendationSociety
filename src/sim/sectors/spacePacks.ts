@@ -172,7 +172,7 @@ export const SPACE_SECTOR_PACKS: SectorPack[] = [
     dailyRentBase: 48000,
     dailyStaffCostBase: 22000,
     startingCapital: 2400000,
-    genrankPrimaryKey: 'services-study-cafes',
+    genrankPrimaryKey: 'places-study-cafes',
     genrankPrimaryType: 'category',
     subCategories: [
       {
@@ -181,7 +181,7 @@ export const SPACE_SECTOR_PACKS: SectorPack[] = [
         unlockedByDefault: true,
         unlockCost: 0,
         requiredReputation: 1,
-        genrankSourceKey: 'services-study-cafes',
+        genrankSourceKey: 'places-study-cafes',
         genrankSourceType: 'category',
       },
       {
@@ -190,7 +190,7 @@ export const SPACE_SECTOR_PACKS: SectorPack[] = [
         unlockedByDefault: true,
         unlockCost: 0,
         requiredReputation: 1,
-        genrankSourceKey: 'services-study-cafes',
+        genrankSourceKey: 'places-study-cafes',
         genrankSourceType: 'category',
       },
       {
@@ -199,7 +199,7 @@ export const SPACE_SECTOR_PACKS: SectorPack[] = [
         unlockedByDefault: false,
         unlockCost: 380000,
         requiredReputation: 3.3,
-        genrankSourceKey: 'services-study-cafes',
+        genrankSourceKey: 'places-study-cafes',
         genrankSourceType: 'category',
       },
     ],
