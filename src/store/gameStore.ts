@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type {
   DailyReceipt,
   DayTimelineEvent,
+  FloorThemeId,
   GameMode,
   GameState,
   GrowthBranchType,
@@ -10,12 +11,17 @@ import type {
 } from '../sim/types.ts';
 import { getSectorPackById } from '../sim/sectors/index.ts';
 import {
+  applyFloorTheme,
   applyLiveGenRankSnapshot,
   assignShelfSlot,
   chooseGrowthBranch,
   continueEndlessMode,
+  createDefaultShopLayout,
   createNewGame,
+  movePlacedObject,
   orderStock,
+  placeNewTileObject,
+  removePlacedDecor,
   resolveSocialEvent,
   runBusinessDay,
   setItemPrice,
@@ -30,7 +36,13 @@ import { fetchSectorMarketSnapshot } from '../api/genrankClient.ts';
 import { soundEngine } from '../audio/soundEngine.ts';
 
 export type ScreenMode = 'title' | 'wizard' | 'playing';
-export type DrawerTab = 'none' | 'stock' | 'facility' | 'market' | 'citizens' | 'recipe';
+export type DrawerTab = 'none' | 'stock' | 'decor' | 'facility' | 'market' | 'citizens' | 'recipe';
+
+export interface BuildToolSelection {
+  mode: 'none' | 'place' | 'move' | 'remove';
+  defId?: string;
+  movingObjectId?: string;
+}
 
 export interface LiveDayPlayback {
   pendingNextState: GameState;
@@ -39,6 +51,10 @@ export interface LiveDayPlayback {
   nextEventIdx: number;
   liveRevenue: number;
   liveSoldCount: number;
+  manualCheckoutBonusCash: number;
+  manualCheckedCount: number;
+  pendingCheckoutQueue: DayTimelineEvent[];
+  completedCheckoutIds: string[];
   liveStockByItemId: Record<string, number>;
   dispatchedEvents: DayTimelineEvent[];
   recentLog: Array<{ id: string; text: string; tone: 'positive' | 'neutral' | 'negative' }>;
@@ -73,6 +89,10 @@ function loadPersistedState(): GameState | null {
     const parsed = JSON.parse(raw) as GameState;
     if (!parsed || typeof parsed.sectorId !== 'string' || !Array.isArray(parsed.items)) return null;
     getSectorPackById(parsed.sectorId);
+    // Backward-compatible migration for older saved games before layout existed
+    if (!parsed.layout || !Array.isArray(parsed.layout.objects)) {
+      parsed.layout = createDefaultShopLayout(parsed.startupType ?? 'independent');
+    }
     return parsed;
   } catch {
     return null;
@@ -98,6 +118,8 @@ interface GameStore {
   isDayAnimating: boolean;
   livePlayback: LiveDayPlayback | null;
   simSpeed: 1 | 2 | 3;
+  manualCheckoutEnabled: boolean;
+  buildTool: BuildToolSelection;
   syncingGenRank: boolean;
   hasSavedGame: boolean;
 
@@ -106,6 +128,12 @@ interface GameStore {
   resumeSavedGame: () => void;
   setDrawer: (tab: DrawerTab) => void;
   cycleSimSpeed: () => void;
+  toggleManualCheckout: () => void;
+  setBuildTool: (tool: BuildToolSelection) => void;
+  handleFloorTileClick: (col: number, row: number) => void;
+  selectFloorTheme: (themeId: FloorThemeId) => void;
+  ringUpNextCustomer: () => void;
+  enqueueCustomerAtCounter: (ev: DayTimelineEvent) => void;
   setCurationModalOpen: (open: boolean) => void;
   setCityMapOpen: (open: boolean) => void;
   dismissTutorial: () => void;
@@ -156,6 +184,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   isDayAnimating: false,
   livePlayback: null,
   simSpeed: 1,
+  manualCheckoutEnabled: true,
+  buildTool: { mode: 'none' },
   syncingGenRank: false,
   hasSavedGame: Boolean(loadPersistedState()),
 
@@ -182,9 +212,139 @@ export const useGameStore = create<GameStore>((set, get) => ({
     void get().syncLiveGenRank(false);
   },
   setDrawer: (tab) =>
-    set((s) => ({ activeDrawer: s.activeDrawer === tab ? 'none' : tab })),
+    set((s) => ({
+      activeDrawer: s.activeDrawer === tab ? 'none' : tab,
+      buildTool: s.activeDrawer === tab || tab !== 'decor' ? { mode: 'none' } : s.buildTool,
+    })),
   cycleSimSpeed: () =>
     set((s) => ({ simSpeed: s.simSpeed === 1 ? 2 : s.simSpeed === 2 ? 3 : 1 })),
+  toggleManualCheckout: () =>
+    set((s) => ({
+      manualCheckoutEnabled: !s.manualCheckoutEnabled,
+      toast: !s.manualCheckoutEnabled
+        ? '💳 직접 계산 모드 ON — 계산대 손님을 직접 클릭(또는 Space)하면 친절 보너스!'
+        : '🤖 자동 계산 모드 ON — 손님이 계산대에서 자동으로 결제합니다.',
+    })),
+  setBuildTool: (tool) => set({ buildTool: tool }),
+  handleFloorTileClick: (col, row) => {
+    const cur = get().state;
+    const tool = get().buildTool;
+    if (!cur || get().isDayAnimating || tool.mode === 'none') return;
+    const cloned = cloneState(cur);
+
+    if (tool.mode === 'place' && tool.defId) {
+      const res = placeNewTileObject(cloned, tool.defId, col, row);
+      if (!res.success) {
+        set({ toast: res.reason ?? '설치할 수 없는 위치입니다.' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playSuccessSparkle();
+      set({
+        state: cloned,
+        toast: `🛠️ 바닥 (${col + 1}, ${row + 1})에 설치 완료! (-₩${res.cost.toLocaleString()})`,
+      });
+      return;
+    }
+
+    if (tool.mode === 'move') {
+      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
+      if (!tool.movingObjectId) {
+        if (!existing) {
+          set({ toast: '이동할 매대·계산대·소품을 먼저 클릭해 선택하세요!' });
+          return;
+        }
+        soundEngine.playClick();
+        set({
+          buildTool: { mode: 'move', movingObjectId: existing.id },
+          toast: '이동할 빈 바닥 타일을 클릭하세요!',
+        });
+        return;
+      }
+      const res = movePlacedObject(cloned, tool.movingObjectId, col, row);
+      if (!res.success) {
+        set({ toast: res.reason ?? '해당 위치로 이동할 수 없습니다.' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playClick();
+      set({
+        state: cloned,
+        buildTool: { mode: 'move', movingObjectId: undefined },
+        toast: '✅ 위치를 깔끔하게 이동했습니다!',
+      });
+      return;
+    }
+
+    if (tool.mode === 'remove') {
+      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
+      if (!existing) return;
+      const res = removePlacedDecor(cloned, existing.id);
+      if (!res.success) {
+        set({ toast: res.reason ?? '철거할 수 없습니다.' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playClick();
+      set({
+        state: cloned,
+        toast: `🧹 철거 완료! (+₩${res.refund.toLocaleString()} 환급)`,
+      });
+    }
+  },
+  selectFloorTheme: (themeId) => {
+    const cur = get().state;
+    if (!cur || get().isDayAnimating) return;
+    const cloned = cloneState(cur);
+    const res = applyFloorTheme(cloned, themeId);
+    if (!res.success) {
+      set({ toast: res.reason ?? '인테리어 변경에 실패했습니다.' });
+      return;
+    }
+    persistState(cloned);
+    soundEngine.playSuccessSparkle();
+    set({
+      state: cloned,
+      toast: res.cost > 0 ? `🎨 매장 인테리어 시공 완료! (-₩${res.cost.toLocaleString()})` : '🎨 매장 인테리어를 변경했습니다!',
+    });
+  },
+  enqueueCustomerAtCounter: (ev) => {
+    const pb = get().livePlayback;
+    if (!pb) return;
+    if (pb.pendingCheckoutQueue.some((e) => e.id === ev.id) || pb.completedCheckoutIds.includes(ev.id)) return;
+    set({
+      livePlayback: {
+        ...pb,
+        pendingCheckoutQueue: [...pb.pendingCheckoutQueue, ev],
+      },
+    });
+  },
+  ringUpNextCustomer: () => {
+    const pb = get().livePlayback;
+    if (!pb || pb.pendingCheckoutQueue.length === 0) return;
+    const [head, ...rest] = pb.pendingCheckoutQueue;
+    const tip = Math.max(500, Math.round((head.price ?? 5000) * 0.04));
+    soundEngine.playCoin();
+    set({
+      livePlayback: {
+        ...pb,
+        pendingCheckoutQueue: rest,
+        completedCheckoutIds: [...pb.completedCheckoutIds, head.id],
+        liveRevenue: pb.liveRevenue + (head.price ?? 0) + tip,
+        liveSoldCount: pb.liveSoldCount + 1,
+        manualCheckoutBonusCash: pb.manualCheckoutBonusCash + tip,
+        manualCheckedCount: pb.manualCheckedCount + 1,
+        recentLog: [
+          {
+            id: `chk-${head.id}`,
+            text: `💳 직접 계산 완료! ${head.citizenName} → "${head.itemName}" (+₩${((head.price ?? 0) + tip).toLocaleString()} 친절팁 포함!)`,
+            tone: 'positive' as const,
+          },
+          ...pb.recentLog,
+        ].slice(0, 4),
+      },
+    });
+  },
   setCurationModalOpen: (open) => set({ curationModalOpen: open }),
   setCityMapOpen: (open) => {
     soundEngine.playClick();
@@ -450,6 +610,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       nextEventIdx: 0,
       liveRevenue: 0,
       liveSoldCount: 0,
+      manualCheckoutBonusCash: 0,
+      manualCheckedCount: 0,
+      pendingCheckoutQueue: [],
+      completedCheckoutIds: [],
       liveStockByItemId,
       dispatchedEvents: [],
       recentLog: [
@@ -466,6 +630,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       isDayAnimating: true,
       livePlayback: initialPlayback,
       activeDrawer: 'none',
+      buildTool: { mode: 'none' },
       curationModalOpen: false,
     });
 
@@ -478,10 +643,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         return;
       }
 
-      // 1x: 12 business hours in ~16 seconds | 2x: ~8s | 3x: ~5.3s
       const stepHours = 0.075 * store.simSpeed;
       const nextHour = pb.clockHour + stepHours;
       const timeline = pb.receipt.timeline;
+      const isManual = store.manualCheckoutEnabled && !cur.isUnmannedMode;
 
       let idx = pb.nextEventIdx;
       let rev = pb.liveRevenue;
@@ -494,17 +659,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const ev = timeline[idx];
         newlyDispatched.push(ev);
         if (ev.kind === 'buy' && ev.itemId && ev.price) {
-          rev += ev.price;
-          sold += 1;
           if (pack.engineType !== 'space' && stockMap[ev.itemId] !== undefined) {
             stockMap[ev.itemId] = Math.max(0, stockMap[ev.itemId] - 1);
           }
-          soundEngine.playCoin();
-          newLogs.unshift({
-            id: ev.id,
-            text: `${ev.isRegular ? '♥ ' : ev.wasAiDriven ? '📡 ' : ''}${ev.citizenName} → "${ev.itemName}" (+₩${ev.price.toLocaleString()})`,
-            tone: ev.tone,
-          });
+          // In auto-checkout mode, ring up immediately; in manual mode, customer waits at register for click/Space!
+          if (!isManual) {
+            rev += ev.price;
+            sold += 1;
+            soundEngine.playCoin();
+            newLogs.unshift({
+              id: ev.id,
+              text: `${ev.isRegular ? '♥ ' : ev.wasAiDriven ? '📡 ' : ''}${ev.citizenName} → "${ev.itemName}" (+₩${ev.price.toLocaleString()})`,
+              tone: ev.tone,
+            });
+          } else {
+            newLogs.unshift({
+              id: ev.id,
+              text: `🛒 ${ev.citizenName}님이 "${ev.itemName}"을(를) 들고 계산대로 이동 중!`,
+              tone: 'neutral',
+            });
+          }
         } else if (ev.kind === 'browse_leave') {
           newLogs.unshift({
             id: ev.id,
@@ -521,7 +695,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         idx += 1;
       }
 
-      if (nextHour >= 21.5) {
+      if (nextHour >= 21.8) {
         get().skipToCloseDay();
         return;
       }
@@ -548,14 +722,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
     clearPlaybackTimer();
     const pb = get().livePlayback;
     if (!pb) return;
-    persistState(pb.pendingNextState);
-    if (pb.receipt.netProfit >= 0) soundEngine.playCoin();
+    // Apply friendly manual-checkout bonus earned during live business hours!
+    const finalState = pb.pendingNextState;
+    const finalReceipt = { ...pb.receipt };
+    if (pb.manualCheckoutBonusCash > 0) {
+      finalState.cash += pb.manualCheckoutBonusCash;
+      finalState.trustOrientation = Math.min(100, finalState.trustOrientation + Math.min(6, pb.manualCheckedCount));
+      finalReceipt.grossRevenue += pb.manualCheckoutBonusCash;
+      finalReceipt.netProfit += pb.manualCheckoutBonusCash;
+      finalReceipt.endingCash = finalState.cash;
+    }
+    persistState(finalState);
+    if (finalReceipt.netProfit >= 0) soundEngine.playCoin();
     else soundEngine.playEventChime();
     set({
-      state: pb.pendingNextState,
+      state: finalState,
       isDayAnimating: false,
       livePlayback: null,
-      lastReceipt: pb.receipt,
+      lastReceipt: finalReceipt,
       selectedCurations: {},
       activeDrawer: 'none',
     });

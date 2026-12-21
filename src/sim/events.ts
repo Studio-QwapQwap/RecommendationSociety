@@ -121,14 +121,20 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 4. Day 8: AI Summary Misquote ("AI 한 줄 요약의 오해")
+  // 4. Day 8: AI Summary Misquote ("AI 한 줄 요약의 오해" — 업종별 맞춤 대사!)
   if (state.day === 8 && !seen('evt_ai_summary_glitch')) {
+    const glitchQuote =
+      pack.engineType === 'kitchen'
+        ? '"여기 극강의 매운맛만 판다던데요?"'
+        : pack.engineType === 'space'
+          ? '"여기 회원권 강매하고 엄청 시끄럽다던데요?"'
+          : '"여기 구형 모델·리퍼 제품만 판다던데요?"';
     return {
       id: 'evt_ai_summary_glitch',
       day: state.day,
       category: 'convenience_paradox',
-      title: '🤖 AI 요약 오류: "여기 매운맛만 판다던데요?"',
-      body: `어느 블로그의 농담 반 후기를 AI가 그대로 요약하는 바람에, 오늘 하루 종일 손님들이 "${state.shopName}"에 대해 엉뚱한 소문을 묻고 있습니다. AI 답변 한 줄이 상점의 첫인상을 통째로 바꿔놓는 시대입니다.`,
+      title: `🤖 AI 요약 오류: ${glitchQuote}`,
+      body: `어느 블로그의 농담 반 후기를 AI가 그대로 요약하는 바람에, 오늘 하루 종일 손님들이 "${state.shopName}"에 대해 엉뚱한 소문을 묻고 있습니다. AI 답변 한 줄이 ${pack.nameKo}의 첫인상을 통째로 바꿔놓는 시대입니다.`,
       choices: [
         {
           id: 'playful_counter',
@@ -227,12 +233,19 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
       };
     }
 
+    const artisanMaker =
+      pack.engineType === 'kitchen'
+        ? '작은 농장·양조장 제작자'
+        : pack.engineType === 'space'
+          ? '독립 웰니스·장비 강사/제작자'
+          : '작은 독립 브랜드·공방 제작자';
+
     return {
       id: 'evt_midgame_dilemma',
       day: state.day,
       category: 'local_artisan',
-      title: '🌿 AI 검색 결과 0건, 무명 장인의 납품 요청',
-      body: `작은 공방/농장을 운영하는 로컬 제작자가 찾아왔습니다. "검색해도, AI한테 물어봐도 저희 이름은 한 줄도 안 떠요. 그래도 품질 하나는 자신 있는데… 사장님 가게 한쪽에라도 놓아주실 수 있을까요?"`,
+      title: '🌿 AI 검색 결과 0건, 무명 장인의 협업 요청',
+      body: `${artisanMaker}가 찾아왔습니다. "검색해도, AI한테 물어봐도 저희 이름은 한 줄도 안 떠요. 그래도 품질 하나는 자신 있는데… 사장님 ${pack.nameKo} 한쪽에라도 소개해 주실 수 있을까요?"`,
       choices: [
         {
           id: 'partner_artisan',
@@ -292,14 +305,20 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 8. Day 17: Viral Short-Form Creator Offer ("15초 숏폼으로 터뜨려 드릴게요")
+  // 8. Day 17: Viral Short-Form Creator Offer (업종별 맞춤!)
   if (state.day === 17 && !seen('evt_creator_collab')) {
+    const stuntPitch =
+      pack.engineType === 'kitchen'
+        ? `'${topName}'에 자극적인 특제 토핑을 산더미처럼 얹어 15초 먹방 숏폼을 찍으면`
+        : pack.engineType === 'space'
+          ? `매장에서 자극적인 '24시간 극한 챌린지' 15초 숏폼을 찍으면`
+          : `'${topName}'으로 과장된 극한 비교·언박싱 15초 숏폼을 찍으면`;
     return {
       id: 'evt_creator_collab',
       day: state.day,
       category: 'hyper_trend',
       title: '🎬 숏폼 크리에이터의 번개 협업 제안',
-      body: `구독자 40만 명을 보유한 크리에이터가 찾아왔습니다. "사장님, '${topName}'에 미친 토핑/옵션 얹어서 15초 숏폼 찍으면 내일부터 바로 AI 추천 1위 떡상합니다! 대신 자극적인 연출 좀 들어갈게요."`,
+      body: `구독자 40만 명을 보유한 크리에이터가 찾아왔습니다. "사장님, ${stuntPitch} 내일부터 바로 AI 추천 1위 떡상합니다! 대신 자극적인 연출 좀 들어갈게요."`,
       choices: [
         {
           id: 'viral_stunt',
@@ -411,7 +430,10 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
       choices: [
         {
           id: 'join_tasting_booth',
-          label: '체험·시식 부스를 열어 숨은 시그니처 매력을 마음껏 보여준다',
+          label:
+            pack.engineType === 'kitchen'
+              ? '시식 부스를 열어 숨은 시그니처 맛을 직접 보여준다'
+              : '직접 체험·시연 부스를 열어 숨은 시그니처 매력을 보여준다',
           description: '축제 수익 + 단골 신뢰 및 도시 다양성 대폭 상승',
           cashDelta: Math.round(pack.startingCapital * 0.06),
           algoDelta: -8,

@@ -284,6 +284,37 @@ export interface SocialEvent {
   resolvedChoiceId?: string;
 }
 
+export type FloorThemeId = 'warm_oak' | 'terrazzo_cream' | 'cyber_cyan' | 'vintage_checker';
+
+export interface PlaceableDecorDef {
+  id: string;
+  nameKo: string;
+  icon: string;
+  kind: 'shelf' | 'decor';
+  cost: number;
+  description: string;
+  trustBonus: number;
+  aiAttractBonus: number;
+  comfortBonus: number;
+}
+
+export interface PlacedTileObject {
+  id: string;
+  defId: string; // 'shelf_unit' | 'counter' | decor id
+  kind: 'shelf' | 'counter' | 'decor';
+  col: number; // 0..5
+  row: number; // 0..2
+  shelfOrder?: number; // maps 0..N to displayed items
+}
+
+export interface ShopLayoutState {
+  cols: number;
+  rows: number;
+  floorTheme: FloorThemeId;
+  unlockedThemes: FloorThemeId[];
+  objects: PlacedTileObject[];
+}
+
 export interface DayTimelineEvent {
   id: string;
   hour: number; // 9.0 .. 21.0
@@ -404,6 +435,9 @@ export interface GameState {
   // GenRank metadata
   marketSnapshots: Record<string, GenRankMarketSnapshot>;
   activeHypeBanner: string;
+
+  // Interactive Shop Floor Layout & Decorating
+  layout: ShopLayoutState;
 
   // Daily interactive queues & history
   curationQueue: CurationOpportunity[];

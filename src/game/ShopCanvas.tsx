@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { DayTimelineEvent, GameState, SectorPack } from '../sim/types.ts';
-import type { LiveDayPlayback } from '../store/gameStore.ts';
+import type { BuildToolSelection, LiveDayPlayback } from '../store/gameStore.ts';
+import { FLOOR_THEMES } from '../sim/decor.ts';
 
 interface ShopCanvasProps {
   state: GameState;
@@ -9,7 +10,12 @@ interface ShopCanvasProps {
   isDayAnimating: boolean;
   livePlayback: LiveDayPlayback | null;
   simSpeed: 1 | 2 | 3;
+  buildTool: BuildToolSelection;
+  manualCheckoutEnabled: boolean;
+  onClickFloorTile: (col: number, row: number) => void;
   onClickCurationHint: () => void;
+  onCustomerArriveCounter: (ev: DayTimelineEvent) => void;
+  onClickCheckoutCounter: () => void;
 }
 
 interface AmbientWalker {
@@ -18,8 +24,6 @@ interface AmbientWalker {
   y: number;
   vx: number;
   bobPhase: number;
-  isAiType: boolean;
-  isRegular: boolean;
 }
 
 interface ActiveShopper {
@@ -27,7 +31,7 @@ interface ActiveShopper {
   container: Container;
   bubble: Container;
   carriedBox: Graphics;
-  phase: 'entering' | 'to_shelf' | 'browsing' | 'to_counter' | 'paying' | 'exiting' | 'pass_by';
+  phase: 'entering' | 'to_shelf' | 'browsing' | 'to_counter' | 'waiting_checkout' | 'paying' | 'exiting' | 'pass_by';
   x: number;
   y: number;
   targetX: number;
@@ -63,12 +67,12 @@ const ARCHETYPE_COLORS: Record<string, number> = {
 const BOX_PALETTE = [0xd96b43, 0x0284c7, 0xd97706, 0x5f7a61, 0x7c3aed, 0xbe123c];
 
 /**
- * PixiJS v8 2.5D Diorama Miniature Shop & Neighborhood Street Canvas.
- * Looks and feels like a genuine illustrated shop interior:
- * - Architectural back wall (menu board, wall clock, warm pendant lamps) + glass storefront + striped awning
- * - Physical wooden/metal shelves stocked with miniature merchandise that visually depletes 1-by-1 per real sale!
- * - Kitchen (fridge, sizzling fryer/oven, display counter, dining tables), Retail (gondola aisles, window pedestal, register), Space (study booths / gym machines)
- * - Real timeline-driven shoppers walking Door -> Shelf -> Pick Up Item -> Checkout Counter -> +₩ Pop -> Exit!
+ * PixiJS v8 Interactive 2.5D Diorama Shop Canvas:
+ * - Zero arc() stray-line bugs (uses clean ellipses/rounded primitives!)
+ * - Renders player's custom 6x3 grid layout of Shelves, Decor (Monstera, A-Board, AI Holo, Rug, Lamp), and Counter
+ * - Interactive clickable tile grid in Build/Decorate Mode (place / move / remove)
+ * - Real timeline shoppers walk Door -> Placed Shelf -> Pick Up Item -> Placed Checkout Counter
+ * - Clickable [💳 계산하기!] prompt at Checkout Counter for hands-on manual checkout with friendly bonus!
  */
 export function ShopCanvas({
   state,
@@ -76,11 +80,40 @@ export function ShopCanvas({
   isDayAnimating,
   livePlayback,
   simSpeed,
+  buildTool,
+  manualCheckoutEnabled,
+  onClickFloorTile,
   onClickCurationHint,
+  onCustomerArriveCounter,
+  onClickCheckoutCounter,
 }: ShopCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const propsRef = useRef({ state, pack, isDayAnimating, livePlayback, simSpeed, onClickCurationHint });
-  propsRef.current = { state, pack, isDayAnimating, livePlayback, simSpeed, onClickCurationHint };
+  const propsRef = useRef({
+    state,
+    pack,
+    isDayAnimating,
+    livePlayback,
+    simSpeed,
+    buildTool,
+    manualCheckoutEnabled,
+    onClickFloorTile,
+    onClickCurationHint,
+    onCustomerArriveCounter,
+    onClickCheckoutCounter,
+  });
+  propsRef.current = {
+    state,
+    pack,
+    isDayAnimating,
+    livePlayback,
+    simSpeed,
+    buildTool,
+    manualCheckoutEnabled,
+    onClickFloorTile,
+    onClickCurationHint,
+    onCustomerArriveCounter,
+    onClickCheckoutCounter,
+  };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -126,26 +159,29 @@ export function ShopCanvas({
       host.appendChild(app.canvas);
 
       const sceneLayer = new Container();
+      const gridOverlayLayer = new Container();
       const stockLayer = new Container();
       const walkerLayer = new Container();
       const fxLayer = new Container();
       const moodLayer = new Graphics();
 
-      app.stage.addChild(sceneLayer, stockLayer, walkerLayer, fxLayer, moodLayer);
+      app.stage.addChild(sceneLayer, gridOverlayLayer, stockLayer, walkerLayer, fxLayer, moodLayer);
 
-      const spawnFloatingCash = (x: number, y: number, amount: number, isRegular: boolean, isAi: boolean) => {
+      const spawnFloatingCash = (x: number, y: number, amount: number, isRegular: boolean, isAi: boolean, isManualBonus = false) => {
         const c = new Container();
         const txt = new Text({
-          text: isRegular
-            ? `♥ +₩${amount.toLocaleString()}`
-            : isAi
-              ? `📡 +₩${amount.toLocaleString()}`
-              : `+₩${amount.toLocaleString()}`,
+          text: isManualBonus
+            ? `💳 +₩${amount.toLocaleString()} ♥`
+            : isRegular
+              ? `♥ +₩${amount.toLocaleString()}`
+              : isAi
+                ? `📡 +₩${amount.toLocaleString()}`
+                : `+₩${amount.toLocaleString()}`,
           style: new TextStyle({
             fontFamily: 'Pretendard, sans-serif',
             fontSize: 13,
             fontWeight: '800',
-            fill: isRegular ? '#b45309' : isAi ? '#0284c7' : '#15803d',
+            fill: isManualBonus ? '#15803d' : isRegular ? '#b45309' : isAi ? '#0284c7' : '#15803d',
             stroke: { color: '#ffffff', width: 3.5 },
           }),
         });
@@ -156,28 +192,18 @@ export function ShopCanvas({
         fxList.push({ node: c, vx: 0, vy: -0.75, life: 56, maxLife: 56 });
       };
 
-      const drawPottedPlant = (g: Graphics, x: number, y: number) => {
-        g.ellipse(x, y + 11, 10, 4).fill({ color: 0x000000, alpha: 0.14 });
-        g.roundRect(x - 8, y, 16, 12, 3).fill(0xb45309).stroke({ color: 0x78350f, width: 1 });
-        g.circle(x - 6, y - 5, 6.5).fill(0x4d7c0f);
-        g.circle(x + 6, y - 5, 6.5).fill(0x65a30d);
-        g.circle(x, y - 11, 7.5).fill(0x3f6212);
-      };
-
+      // Clean person sprite (NO g.arc() -> ZERO stray diagonal lines!)
       const drawPersonSprite = (archetype: string, isRegular: boolean): Container => {
         const c = new Container();
         const body = new Graphics();
         const color = ARCHETYPE_COLORS[archetype] ?? 0x64748b;
         body.ellipse(0, 12, 9, 4).fill({ color: 0x000000, alpha: 0.18 });
-        // Legs
         body.rect(-4, 4, 3, 7).fill(0x292524);
         body.rect(1, 4, 3, 7).fill(0x292524);
-        // Torso jacket
         body.roundRect(-7, -6, 14, 13, 5).fill(color).stroke({ color: 0x1c1917, width: 1 });
-        // Head + hair cap
         body.circle(0, -13, 7).fill(0xfde68a).stroke({ color: 0x1c1917, width: 1.2 });
-        body.arc(0, -14, 7, Math.PI, 0).fill(0x292524);
-        // Archetype tell: glowing cyan phone vs gold regular star
+        // Hair cap drawn cleanly with rounded ellipse (never arc!)
+        body.ellipse(0, -17.5, 6.5, 3.2).fill(0x292524);
         if (isRegular) {
           body.circle(0, -25, 3.8).fill(0xf59e0b).stroke({ color: 0xffffff, width: 1 });
         } else if (archetype === 'ai_devotee' || archetype === 'trend_chaser') {
@@ -207,271 +233,335 @@ export function ShopCanvas({
         return bubble;
       };
 
-      /**
-       * Draws physical miniature merchandise sitting on a wooden/metal shelf
-       * directly reflecting liveStock (boxes disappear 1-by-1 as customers buy!).
-       */
-      const drawPhysicalDioramaShelves = () => {
-        stockLayer.removeChildren();
-        shelfCoords.length = 0;
+      const getGridMetrics = () => {
         const w = app.screen.width;
         const h = app.screen.height;
-        const { state: cur, pack: curPack, livePlayback: pb } = propsRef.current;
-
         const isCompact = w < 640;
         const skyH = isCompact ? 104 : Math.max(84, h * 0.19);
         const roadH = Math.max(66, h * 0.16);
         const shopY = skyH + roadH;
         const backWallH = isCompact ? 34 : 44;
         const floorTop = shopY + 18 + backWallH;
-        const floorH = h - floorTop - 16;
+        const padX = Math.max(20, w * 0.04);
+        const padY = 12;
+        const cols = propsRef.current.state.layout?.cols ?? 6;
+        const rows = propsRef.current.state.layout?.rows ?? 3;
+        const gridW = w - padX * 2;
+        const gridH = Math.max(150, h - floorTop - padY * 2);
+        const cellW = gridW / cols;
+        const cellH = gridH / rows;
+        return { w, h, isCompact, skyH, roadH, shopY, backWallH, floorTop, padX, padY, cols, rows, cellW, cellH };
+      };
 
+      const drawDecorSprite = (g: Graphics, defId: string, cx: number, cy: number, cellW: number, cellH: number) => {
+        if (defId === 'monstera_plant') {
+          g.ellipse(cx, cy + 16, 15, 6).fill({ color: 0x000000, alpha: 0.14 });
+          g.roundRect(cx - 12, cy + 2, 24, 16, 4).fill(0xb45309).stroke({ color: 0x78350f, width: 1.2 });
+          g.circle(cx - 9, cy - 6, 9).fill(0x4d7c0f);
+          g.circle(cx + 9, cy - 6, 9).fill(0x65a30d);
+          g.circle(cx, cy - 14, 10).fill(0x3f6212);
+        } else if (defId === 'chalk_aboard') {
+          g.roundRect(cx - 18, cy - 18, 36, 36, 4).fill(0x7c5832).stroke({ color: 0x1c1917, width: 1.2 });
+          g.roundRect(cx - 14, cy - 14, 28, 24, 2).fill(0x1f2937);
+          g.rect(cx - 10, cy - 9, 20, 3).fill(0xfef08a);
+          g.rect(cx - 10, cy - 2, 14, 3).fill(0xffffff);
+        } else if (defId === 'ai_holo_stand') {
+          g.ellipse(cx, cy + 16, 16, 6).fill({ color: 0x00b8d9, alpha: 0.25 });
+          g.roundRect(cx - 10, cy + 6, 20, 12, 3).fill(0x1e293b).stroke({ color: 0x38bdf8, width: 1.2 });
+          g.roundRect(cx - 15, cy - 18, 30, 22, 6).fill({ color: 0x00b8d9, alpha: 0.35 }).stroke({ color: 0x38bdf8, width: 1.6 });
+          g.rect(cx - 9, cy - 11, 18, 3).fill(0xe0f2fe);
+          g.rect(cx - 9, cy - 4, 12, 3).fill(0x7dd3fc);
+        } else if (defId === 'warm_rug') {
+          const rw = Math.min(cellW - 14, 96);
+          const rh = Math.min(cellH - 14, 52);
+          g.roundRect(cx - rw / 2, cy - rh / 2, rw, rh, 10)
+            .fill({ color: 0xd96b43, alpha: 0.42 })
+            .stroke({ color: 0x9a3412, width: 1.5 });
+          g.roundRect(cx - rw / 2 + 6, cy - rh / 2 + 6, rw - 12, rh - 12, 6)
+            .fill({ color: 0xfef3c7, alpha: 0.55 });
+        } else if (defId === 'neon_lamp') {
+          g.circle(cx, cy - 6, 24).fill({ color: 0xfef08a, alpha: 0.28 });
+          g.rect(cx - 2, cy - 8, 4, 24).fill(0x57534e);
+          g.ellipse(cx, cy + 16, 10, 4).fill(0x44403c);
+          g.roundRect(cx - 11, cy - 20, 22, 13, 5).fill(0xfde047).stroke({ color: 0xd97706, width: 1.2 });
+        }
+      };
+
+      const drawGridOverlay = () => {
+        gridOverlayLayer.removeChildren();
+        const { buildTool: tool, state: cur, isDayAnimating: running } = propsRef.current;
+        if (running || tool.mode === 'none') return;
+
+        const m = getGridMetrics();
+        for (let r = 0; r < m.rows; r++) {
+          for (let c = 0; c < m.cols; c++) {
+            const x = m.padX + c * m.cellW + 4;
+            const y = m.floorTop + m.padY + r * m.cellH + 4;
+            const cw = m.cellW - 8;
+            const ch = m.cellH - 8;
+            const occupied = cur.layout.objects.find((o) => o.col === c && o.row === r);
+            const isSelectedMoving = Boolean(tool.movingObjectId && occupied?.id === tool.movingObjectId);
+
+            const tile = new Container();
+            tile.eventMode = 'static';
+            tile.cursor = 'pointer';
+
+            const tg = new Graphics();
+            const fillCol = isSelectedMoving
+              ? 0xfbbf24
+              : tool.mode === 'remove' && occupied
+                ? 0xfca5a5
+                : !occupied && (tool.mode === 'place' || (tool.mode === 'move' && tool.movingObjectId))
+                  ? 0x86efac
+                  : 0xffffff;
+            tg.roundRect(x, y, cw, ch, 8)
+              .fill({ color: fillCol, alpha: isSelectedMoving ? 0.45 : 0.28 })
+              .stroke({ color: isSelectedMoving ? 0xd97706 : 0x57534e, width: isSelectedMoving ? 2.4 : 1.2 });
+            tile.addChild(tg);
+
+            tile.on('pointerdown', () => propsRef.current.onClickFloorTile(c, r));
+            gridOverlayLayer.addChild(tile);
+          }
+        }
+      };
+
+      /**
+       * Renders player's custom placed Shelves, Decor, and Checkout Counter onto the 6x3 grid!
+       */
+      const drawCustomShopFloor = () => {
+        stockLayer.removeChildren();
+        shelfCoords.length = 0;
+        const { state: cur, pack: curPack, livePlayback: pb, manualCheckoutEnabled: isManual } = propsRef.current;
+        const m = getGridMetrics();
         const g = new Graphics();
         stockLayer.addChild(g);
 
-        const displayed = cur.items.filter((i) => i.shelfSlot !== 'none').slice(0, 6);
-        const padX = Math.max(24, w * 0.055);
-        const innerW = w - padX * 2;
-        const isWarmStyle = cur.algoAlignment < 12;
+        const displayed = cur.items.filter((i) => i.shelfSlot !== 'none');
+        const isWarmStyle = cur.layout.floorTheme !== 'cyber_cyan';
 
-        // Reserve right-bottom corner for Checkout Counter & Register!
-        const counterW = isCompact ? 112 : 148;
-        const counterH = isCompact ? 46 : 56;
-        const counterX = w - padX - counterW;
-        const counterY = h - counterH - 20;
-        registerPos = { x: counterX + counterW * 0.35, y: counterY - 12 };
-
-        // === DRAW 2.5D CHECKOUT COUNTER + CASH REGISTER + OWNER ===
-        g.roundRect(counterX + 4, counterY + 6, counterW, counterH, 8).fill({ color: 0x1c1917, alpha: 0.14 });
-        // Counter base
-        g.roundRect(counterX, counterY, counterW, counterH, 8)
-          .fill(isWarmStyle ? 0x7c5832 : 0x334155)
-          .stroke({ color: 0x1c1917, width: 1.5 });
-        // Counter wooden top slab (2.5D thickness)
-        g.roundRect(counterX - 3, counterY - 5, counterW + 6, 16, 5)
-          .fill(isWarmStyle ? 0xc29563 : 0x94a3b8)
-          .stroke({ color: 0x1c1917, width: 1.2 });
-        // Cash register POS terminal on counter
-        g.roundRect(counterX + 14, counterY - 14, 28, 18, 3).fill(0x1e293b).stroke({ color: 0x38bdf8, width: 1.2 });
-        g.rect(counterX + 18, counterY - 11, 20, 9).fill(0x38bdf8);
-        // Shopping bags stack
-        g.roundRect(counterX + counterW - 34, counterY - 10, 18, 14, 2).fill(0xfef3c7).stroke({ color: 0xb45309, width: 1 });
-        // Owner sprite standing behind register (unless unmanned)
-        if (!cur.isUnmannedMode) {
-          const ox = counterX + counterW * 0.56;
-          const oy = counterY + 18;
-          g.roundRect(ox - 8, oy - 2, 16, 14, 5).fill(0xd96b43).stroke({ color: 0x1c1917, width: 1 });
-          g.circle(ox, oy - 9, 7.5).fill(0xfde68a).stroke({ color: 0x1c1917, width: 1.2 });
-          g.arc(ox, oy - 10, 7.5, Math.PI, 0).fill(0x451a03);
+        // Draw rugs underneath everything first
+        for (const obj of cur.layout.objects) {
+          if (obj.kind === 'decor' && obj.defId === 'warm_rug') {
+            const cx = m.padX + (obj.col + 0.5) * m.cellW;
+            const cy = m.floorTop + m.padY + (obj.row + 0.5) * m.cellH;
+            drawDecorSprite(g, obj.defId, cx, cy, m.cellW, m.cellH);
+          }
         }
-        const regLbl = new Text({
-          text: cur.isUnmannedMode ? '🤖 무인 키오스크' : '💳 계산대',
-          style: new TextStyle({
-            fontFamily: 'Pretendard, sans-serif',
-            fontSize: 10,
-            fontWeight: '800',
-            fill: '#ffffff',
-          }),
-        });
-        regLbl.position.set(counterX + 10, counterY + counterH - 16);
-        stockLayer.addChild(regLbl);
 
-        // === DRAW ENGINE-SPECIFIC INTERIOR FURNITURE & MERCHANDISE SHELVES ===
-        const shelfAreaW = Math.max(220, innerW - (isCompact ? 0 : counterW + 24));
-        const cols = isCompact ? 2 : Math.min(3, Math.max(2, displayed.length));
-        const rows = Math.ceil(Math.max(1, displayed.length) / cols);
-        const shelfW = Math.min(182, (shelfAreaW - (cols - 1) * 18) / cols);
-        const shelfH = Math.min(82, Math.max(60, (floorH - (isCompact ? counterH + 24 : 26)) / Math.max(1, rows) - 16));
+        // Draw placed shelves, decor, and checkout counter
+        const sortedShelves = cur.layout.objects
+          .filter((o) => o.kind === 'shelf')
+          .sort((a, b) => (a.shelfOrder ?? 0) - (b.shelfOrder ?? 0));
 
-        displayed.forEach((item, idx) => {
-          const col = idx % cols;
-          const row = Math.floor(idx / cols);
-          const sx = padX + col * (shelfW + 18);
-          const sy = floorTop + 14 + row * (shelfH + 18);
-          shelfCoords.push({ x: sx + shelfW / 2, y: sy + shelfH + 10 });
+        sortedShelves.forEach((obj, idx) => {
+          const sx = m.padX + obj.col * m.cellW + 8;
+          const sy = m.floorTop + m.padY + obj.row * m.cellH + 8;
+          const shelfW = m.cellW - 16;
+          const shelfH = m.cellH - 16;
+          shelfCoords.push({ x: sx + shelfW / 2, y: sy + shelfH - 4 });
 
-          const liveStock = pb ? (pb.liveStockByItemId[item.id] ?? item.stock) : item.stock;
-          const isWindow = item.shelfSlot === 'window';
-          const isCuration = item.shelfSlot === 'curation' || Boolean(item.isSignatureRecipe);
-          const isAiTop = item.aiVisibility >= 0.6;
+          const item = displayed[idx];
+          const liveStock = item ? (pb ? (pb.liveStockByItemId[item.id] ?? item.stock) : item.stock) : 0;
+          const isCuration = item ? item.shelfSlot === 'curation' || Boolean(item.isSignatureRecipe) : false;
+          const isAiTop = item ? item.aiVisibility >= 0.6 : false;
           const boxColor = BOX_PALETTE[idx % BOX_PALETTE.length];
 
-          // Floor shadow under shelf furniture
+          // Floor shadow
           g.roundRect(sx + 3, sy + 5, shelfW, shelfH, 7).fill({ color: 0x1c1917, alpha: 0.12 });
 
           if (curPack.engineType === 'space') {
-            // === TYPE C: SPACE BOOTHS / GYM STATIONS / SALON MIRRORS ===
             g.roundRect(sx, sy, shelfW, shelfH, 8)
               .fill(0xfdf8f0)
-              .stroke({ color: isAiTop ? 0x0284c7 : 0x8c6239, width: 1.8 });
-            // Desk / Partitioned Booths
-            const seatCount = 3;
-            const seatW = (shelfW - 20) / seatCount;
-            for (let b = 0; b < seatCount; b++) {
-              const bx = sx + 8 + b * (seatW + 2);
-              // Desk top
-              g.roundRect(bx, sy + 12, seatW - 4, 22, 4).fill(0xd6b892).stroke({ color: 0x785532, width: 1 });
-              // Warm study lamp glow
-              g.circle(bx + seatW / 2 - 2, sy + 16, 4).fill(0xfef08a).stroke({ color: 0xd97706, width: 0.8 });
-              // Chair below desk
-              g.roundRect(bx + 6, sy + 37, seatW - 16, 10, 4).fill(isAiTop ? 0x38bdf8 : 0x5f7a61);
+              .stroke({ color: isAiTop ? 0x0284c7 : 0x8c6239, width: 1.6 });
+            const seats = Math.max(2, Math.min(3, Math.floor(shelfW / 44)));
+            const seatW = (shelfW - 16) / seats;
+            for (let b = 0; b < seats; b++) {
+              const bx = sx + 6 + b * (seatW + 2);
+              g.roundRect(bx, sy + 10, seatW - 4, 20, 4).fill(0xd6b892).stroke({ color: 0x785532, width: 1 });
+              g.circle(bx + seatW / 2 - 2, sy + 14, 3.5).fill(0xfef08a).stroke({ color: 0xd97706, width: 0.8 });
+              g.roundRect(bx + 5, sy + 33, seatW - 14, 9, 3).fill(isAiTop ? 0x38bdf8 : 0x5f7a61);
             }
           } else if (curPack.engineType === 'kitchen') {
-            // === TYPE A: KITCHEN DISPLAY WARMER CASE & SERVING STATION ===
-            // Wooden lower cabinet + glass display case top
-            g.roundRect(sx, sy + 16, shelfW, shelfH - 16, 6)
+            g.roundRect(sx, sy + 14, shelfW, shelfH - 14, 6)
               .fill(isWarmStyle ? 0x8c6239 : 0x475569)
-              .stroke({ color: 0x1c1917, width: 1.4 });
-            // Glass food showcase
-            g.roundRect(sx + 4, sy + 4, shelfW - 8, 34, 5)
+              .stroke({ color: 0x1c1917, width: 1.3 });
+            g.roundRect(sx + 4, sy + 4, shelfW - 8, Math.max(26, shelfH - 36), 5)
               .fill(0xfffbeb)
-              .stroke({ color: isAiTop ? 0x00b8d9 : 0xd97706, width: isWindow ? 2.2 : 1.4 });
-            // Diagonal glass reflection shine
-            g.moveTo(sx + 10, sy + 36).lineTo(sx + 22, sy + 6).stroke({ color: 0xffffff, width: 2.5, alpha: 0.7 });
-
-            // Physical food trays / dishes inside showcase (disappear as sold!)
+              .stroke({ color: isAiTop ? 0x00b8d9 : 0xd97706, width: 1.5 });
             const shownUnits = Math.min(8, liveStock);
             for (let u = 0; u < shownUnits; u++) {
-              const ux = sx + 14 + (u % 4) * ((shelfW - 36) / 3.2);
-              const uy = sy + 13 + Math.floor(u / 4) * 14;
-              // Plate + food mound
-              g.ellipse(ux, uy + 3, 9, 4.5).fill(0xf5f5f4).stroke({ color: 0xa8a29e, width: 0.8 });
-              g.circle(ux, uy, 5.5).fill(boxColor).stroke({ color: 0x451a03, width: 0.8 });
+              const ux = sx + 14 + (u % 4) * ((shelfW - 28) / 3.4);
+              const uy = sy + 12 + Math.floor(u / 4) * 12;
+              g.ellipse(ux, uy + 2.5, 7.5, 3.5).fill(0xf5f5f4).stroke({ color: 0xa8a29e, width: 0.7 });
+              g.circle(ux, uy, 4.5).fill(boxColor).stroke({ color: 0x451a03, width: 0.7 });
             }
           } else {
-            // === TYPE B: 2.5D WOODEN / METAL RETAIL GONDOLA DISPLAY SHELF ===
-            // Backboard + Side wooden uprights
             g.roundRect(sx, sy, shelfW, shelfH, 6)
               .fill(isWarmStyle ? 0x9c6f44 : 0x64748b)
-              .stroke({ color: 0x1c1917, width: 1.4 });
-            // Two physical wooden shelf planks
-            g.rect(sx + 5, sy + 20, shelfW - 10, 5).fill(isWarmStyle ? 0xd6b892 : 0xcbd5e1);
-            g.rect(sx + 5, sy + 41, shelfW - 10, 5).fill(isWarmStyle ? 0xd6b892 : 0xcbd5e1);
-
-            // Physical colorful product boxes/items standing ON the 2 shelf planks!
+              .stroke({ color: 0x1c1917, width: 1.3 });
+            g.rect(sx + 5, sy + shelfH * 0.34, shelfW - 10, 4).fill(isWarmStyle ? 0xd6b892 : 0xcbd5e1);
+            g.rect(sx + 5, sy + shelfH * 0.62, shelfW - 10, 4).fill(isWarmStyle ? 0xd6b892 : 0xcbd5e1);
             const shownUnits = Math.min(10, liveStock);
             for (let u = 0; u < shownUnits; u++) {
-              const rowIdx = Math.floor(u / 5);
-              const colIdx = u % 5;
-              const bx = sx + 10 + colIdx * ((shelfW - 24) / 5);
-              const by = rowIdx === 0 ? sy + 7 : sy + 28;
-              const bw = Math.max(10, (shelfW - 36) / 5);
-              g.roundRect(bx, by, bw, 13, 2)
-                .fill(colIdx % 2 === 0 ? boxColor : 0xfbbf24)
-                .stroke({ color: 0x1c1917, width: 0.9 });
-              // Mini label stripe on box
-              g.rect(bx + 2, by + 4, bw - 4, 3).fill({ color: 0xffffff, alpha: 0.7 });
+              const rIdx = Math.floor(u / 5);
+              const cIdx = u % 5;
+              const bw = Math.max(8, (shelfW - 30) / 5);
+              const bx = sx + 8 + cIdx * ((shelfW - 18) / 5);
+              const by = rIdx === 0 ? sy + shelfH * 0.34 - 12 : sy + shelfH * 0.62 - 12;
+              g.roundRect(bx, by, bw, 11, 2)
+                .fill(cIdx % 2 === 0 ? boxColor : 0xfbbf24)
+                .stroke({ color: 0x1c1917, width: 0.8 });
             }
           }
 
-          // Top small spotlight / AI Hologram or Curation Tag
-          if (isAiTop) {
-            g.roundRect(sx + shelfW - 42, sy - 9, 40, 15, 7).fill(0x0284c7).stroke({ color: 0x7dd3fc, width: 1 });
+          // Top status tag
+          if (item && isAiTop) {
+            g.roundRect(sx + shelfW - 38, sy - 7, 36, 14, 6).fill(0x0284c7).stroke({ color: 0x7dd3fc, width: 1 });
             const aiTag = new Text({
               text: `AI ${Math.round(item.aiVisibility * 100)}`,
-              style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 9, fontWeight: '800', fill: '#ffffff' }),
+              style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 8.5, fontWeight: '800', fill: '#ffffff' }),
             });
-            aiTag.position.set(sx + shelfW - 38, sy - 7);
+            aiTag.position.set(sx + shelfW - 34, sy - 5);
             stockLayer.addChild(aiTag);
-          } else if (isCuration) {
-            g.roundRect(sx + shelfW - 46, sy - 9, 44, 15, 4).fill(0xfef08a).stroke({ color: 0xd97706, width: 1 });
+          } else if (item && isCuration) {
+            g.roundRect(sx + shelfW - 40, sy - 7, 38, 14, 4).fill(0xfef08a).stroke({ color: 0xd97706, width: 1 });
             const curTag = new Text({
               text: '✍추천',
-              style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 9, fontWeight: '800', fill: '#92400e' }),
+              style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 8.5, fontWeight: '800', fill: '#92400e' }),
             });
-            curTag.position.set(sx + shelfW - 41, sy - 7);
+            curTag.position.set(sx + shelfW - 36, sy - 5);
             stockLayer.addChild(curTag);
           }
 
-          // Clean diegetic mini price tag strip along bottom edge of furniture
-          g.roundRect(sx + 4, sy + shelfH - 18, shelfW - 8, 15, 4).fill({ color: 0x1c1917, alpha: 0.82 });
-          const shortName = item.nameKo.length > 9 ? `${item.nameKo.slice(0, 8)}…` : item.nameKo;
+          // Mini diegetic price strip
+          g.roundRect(sx + 4, sy + shelfH - 16, shelfW - 8, 14, 4).fill({ color: 0x1c1917, alpha: 0.84 });
+          const labelStr = !item
+            ? '빈 매대 (진열 가능)'
+            : curPack.engineType === 'space'
+              ? `${item.nameKo.slice(0, 7)} ₩${(item.playerPrice / 1000).toFixed(0)}k`
+              : liveStock <= 0
+                ? `${item.nameKo.slice(0, 7)} 품절!`
+                : `${item.nameKo.slice(0, 7)} (${liveStock})`;
           const tagTxt = new Text({
-            text:
-              curPack.engineType === 'space'
-                ? `${shortName} · ₩${(item.playerPrice / 1000).toFixed(0)}k`
-                : liveStock <= 0
-                  ? `${shortName} · 품절!`
-                  : `${shortName} (${liveStock}) ₩${(item.playerPrice / 1000).toFixed(1)}k`,
+            text: labelStr,
             style: new TextStyle({
               fontFamily: 'Pretendard, sans-serif',
-              fontSize: 9.5,
+              fontSize: 9,
               fontWeight: '700',
-              fill: liveStock <= 0 && curPack.engineType !== 'space' ? '#fca5a5' : '#fef3c7',
+              fill: !item ? '#a8a29e' : liveStock <= 0 && curPack.engineType !== 'space' ? '#fca5a5' : '#fef3c7',
             }),
           });
-          tagTxt.position.set(sx + 8, sy + shelfH - 16);
+          tagTxt.position.set(sx + 7, sy + shelfH - 14);
           stockLayer.addChild(tagTxt);
         });
 
-        // Kitchen extra cozy dining tables in remaining open floor area (desktop)
-        if (curPack.engineType === 'kitchen' && !isCompact && floorH > 190) {
-          const tableY = counterY + 12;
-          for (let t = 0; t < 2; t++) {
-            const tx = padX + 36 + t * 110;
-            if (tx + 50 < counterX) {
-              g.ellipse(tx, tableY + 4, 24, 14).fill({ color: 0x000000, alpha: 0.1 });
-              // Chairs
-              g.circle(tx - 24, tableY, 7).fill(0x9c6f44).stroke({ color: 0x451a03, width: 1 });
-              g.circle(tx + 24, tableY, 7).fill(0x9c6f44).stroke({ color: 0x451a03, width: 1 });
-              // Round cafe/dining table
-              g.circle(tx, tableY, 18).fill(0xe7cfa8).stroke({ color: 0x7c5832, width: 1.5 });
-            }
+        // Draw other placed Decor items
+        for (const obj of cur.layout.objects) {
+          if (obj.kind === 'decor' && obj.defId !== 'warm_rug') {
+            const cx = m.padX + (obj.col + 0.5) * m.cellW;
+            const cy = m.floorTop + m.padY + (obj.row + 0.5) * m.cellH;
+            drawDecorSprite(g, obj.defId, cx, cy, m.cellW, m.cellH);
           }
+        }
+
+        // Draw Placed Checkout Counter + Owner (NO g.arc()!) + Interactive Manual Checkout Button!
+        const counterObj = cur.layout.objects.find((o) => o.kind === 'counter') ?? { col: 5, row: 2 };
+        const counterX = m.padX + counterObj.col * m.cellW + 8;
+        const counterY = m.floorTop + m.padY + counterObj.row * m.cellH + 14;
+        const counterW = m.cellW - 16;
+        const counterH = Math.max(42, m.cellH - 24);
+        registerPos = { x: counterX + counterW * 0.5, y: counterY - 8 };
+
+        g.roundRect(counterX + 4, counterY + 6, counterW, counterH, 8).fill({ color: 0x1c1917, alpha: 0.15 });
+        g.roundRect(counterX, counterY, counterW, counterH, 8)
+          .fill(isWarmStyle ? 0x7c5832 : 0x334155)
+          .stroke({ color: 0x1c1917, width: 1.5 });
+        g.roundRect(counterX - 3, counterY - 4, counterW + 6, 14, 5)
+          .fill(isWarmStyle ? 0xc29563 : 0x94a3b8)
+          .stroke({ color: 0x1c1917, width: 1.2 });
+        // POS screen
+        g.roundRect(counterX + 10, counterY - 12, 24, 15, 3).fill(0x1e293b).stroke({ color: 0x38bdf8, width: 1.2 });
+        g.rect(counterX + 13, counterY - 9, 18, 8).fill(0x38bdf8);
+
+        // Owner Sprite behind counter (clean ellipse hair — ZERO stray line!)
+        if (!cur.isUnmannedMode) {
+          const ox = counterX + counterW * 0.58;
+          const oy = counterY + 18;
+          g.roundRect(ox - 7, oy - 2, 14, 12, 4).fill(0xd96b43).stroke({ color: 0x1c1917, width: 1 });
+          g.circle(ox, oy - 9, 7).fill(0xfde68a).stroke({ color: 0x1c1917, width: 1.2 });
+          g.ellipse(ox, oy - 13.5, 6.5, 3).fill(0x451a03);
+        }
+
+        const regLbl = new Text({
+          text: cur.isUnmannedMode ? '🤖 무인 POS' : '💳 계산대',
+          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 9.5, fontWeight: '800', fill: '#ffffff' }),
+        });
+        regLbl.position.set(counterX + 8, counterY + counterH - 15);
+        stockLayer.addChild(regLbl);
+
+        // Interactive Clickable [💳 계산하기!] button right over counter when shoppers are waiting!
+        const waitingCount = pb?.pendingCheckoutQueue.length ?? 0;
+        if (waitingCount > 0 && isManual && !cur.isUnmannedMode) {
+          const btn = new Container();
+          btn.eventMode = 'static';
+          btn.cursor = 'pointer';
+          const bg = new Graphics();
+          bg.roundRect(-62, -16, 124, 30, 15).fill(0x16a34a).stroke({ color: 0xffffff, width: 2.2 });
+          const bt = new Text({
+            text: `💳 계산하기! (${waitingCount})`,
+            style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 11, fontWeight: '800', fill: '#ffffff' }),
+          });
+          bt.anchor.set(0.5, 0.5);
+          bt.position.set(0, -1);
+          btn.addChild(bg, bt);
+          btn.position.set(counterX + counterW / 2, counterY - 22);
+          btn.on('pointerdown', () => propsRef.current.onClickCheckoutCounter());
+          stockLayer.addChild(btn);
         }
       };
 
       const drawStaticArchitecture = () => {
         sceneLayer.removeChildren();
-        const w = app.screen.width;
-        const h = app.screen.height;
         const { state: cur, pack: curPack, isDayAnimating: running } = propsRef.current;
-
+        const m = getGridMetrics();
         const g = new Graphics();
         sceneLayer.addChild(g);
 
-        const isCompact = w < 640;
-        const skyH = isCompact ? 104 : Math.max(84, h * 0.19);
-        const roadY = skyH;
-        const roadH = Math.max(66, h * 0.16);
-        const shopY = roadY + roadH;
-        const backWallH = isCompact ? 34 : 44;
-        const floorTop = shopY + 18 + backWallH;
-        const doorW = Math.min(86, w * 0.15);
-        const doorX = (w - doorW) / 2;
-        doorPos = { x: w / 2, y: shopY + 12 };
-        sidewalkLineY = roadY + roadH * 0.7;
+        const theme = FLOOR_THEMES.find((t) => t.id === cur.layout.floorTheme) ?? FLOOR_THEMES[0];
+        const roadY = m.skyH;
+        const doorW = Math.min(86, m.w * 0.15);
+        const doorX = (m.w - doorW) / 2;
+        doorPos = { x: m.w / 2, y: m.shopY + 12 };
+        sidewalkLineY = roadY + m.roadH * 0.7;
 
-        // 1. Sky + Clouds
+        // 1. Sky
         const skyColor =
           cur.weather === 'rainy' ? 0xdbe4ee : cur.weather === 'hype_storm' ? 0xdaf4f9 : 0xf6efe2;
-        g.rect(0, 0, w, skyH).fill(skyColor);
-        g.ellipse(w * 0.2, 22, 46, 11).fill({ color: 0xffffff, alpha: 0.5 });
-        g.ellipse(w * 0.8, 26, 52, 12).fill({ color: 0xffffff, alpha: 0.45 });
+        g.rect(0, 0, m.w, m.skyH).fill(skyColor);
+        g.ellipse(m.w * 0.2, 22, 46, 11).fill({ color: 0xffffff, alpha: 0.5 });
+        g.ellipse(m.w * 0.8, 26, 52, 12).fill({ color: 0xffffff, alpha: 0.45 });
 
-        // 2. Neighborhood Buildings & GenRank LED Billboard
+        // 2. Across-the-street Neighborhood & GenRank Billboard
         const isHomogenized = cur.cityDiversityIndex < 42;
-        const blockW = isCompact ? Math.floor((w - 36) / 2) : Math.min(200, w * 0.24);
-        const bldgH = isCompact ? 46 : 58;
-        const bldgTop = skyH - bldgH;
+        const blockW = m.isCompact ? Math.floor((m.w - 36) / 2) : Math.min(200, m.w * 0.24);
+        const bldgH = m.isCompact ? 46 : 58;
+        const bldgTop = m.skyH - bldgH;
 
-        // Left Neighbor
         g.roundRect(12, bldgTop, blockW, bldgH, 6)
           .fill(isHomogenized ? 0xe2e8f0 : 0xf6dccb)
           .stroke({ color: 0x334155, width: 1.5 });
         g.rect(12, bldgTop, blockW, 15).fill(isHomogenized ? 0x00b8d9 : 0xd96b43);
         const leftSign = new Text({
           text: isHomogenized ? 'ALGO CHAIN #12' : '골목 작은 공방',
-          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: isCompact ? 10 : 11, fontWeight: '700', fill: '#ffffff' }),
+          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: m.isCompact ? 10 : 11, fontWeight: '700', fill: '#ffffff' }),
         });
         leftSign.position.set(18, bldgTop + 1);
         sceneLayer.addChild(leftSign);
 
-        // Center GenRank Billboard
-        const boardW = isCompact ? w - 24 : Math.min(340, w * 0.4);
-        const boardH = isCompact ? 38 : 46;
-        const boardX = (w - boardW) / 2;
-        const boardY = isCompact ? 6 : Math.max(6, skyH - 64);
+        const boardW = m.isCompact ? m.w - 24 : Math.min(340, m.w * 0.4);
+        const boardH = m.isCompact ? 38 : 46;
+        const boardX = (m.w - boardW) / 2;
+        const boardY = m.isCompact ? 6 : Math.max(6, m.skyH - 64);
         g.roundRect(boardX, boardY, boardW, boardH, 8)
           .fill(0x0f172a)
           .stroke({ color: 0x00b8d9, width: 2 });
@@ -484,32 +574,30 @@ export function ShopCanvas({
         b1.position.set(boardX + 10, boardY + 4);
         const b2Txt = topItem ? `#1 ${topItem.nameKo} (${Math.round(topItem.aiVisibility * 100)}%)` : curPack.nameKo;
         const b2 = new Text({
-          text: isCompact && b2Txt.length > 26 ? `${b2Txt.slice(0, 25)}…` : b2Txt,
-          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: isCompact ? 10.5 : 11.5, fontWeight: '700', fill: '#f8fafc' }),
+          text: m.isCompact && b2Txt.length > 26 ? `${b2Txt.slice(0, 25)}…` : b2Txt,
+          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: m.isCompact ? 10.5 : 11.5, fontWeight: '700', fill: '#f8fafc' }),
         });
-        b2.position.set(boardX + 10, boardY + (isCompact ? 18 : 22));
+        b2.position.set(boardX + 10, boardY + (m.isCompact ? 18 : 22));
         sceneLayer.addChild(b1, b2);
 
-        // Right Rival Shop
-        const rightX = w - blockW - 12;
+        const rightX = m.w - blockW - 12;
         g.roundRect(rightX, bldgTop, blockW, bldgH, 6).fill(0xe0f2fe).stroke({ color: 0x0284c7, width: 1.6 });
         g.rect(rightX, bldgTop, blockW, 15).fill(0x0284c7);
         const rivalLabel = new Text({
-          text: isCompact ? `⚡ ${cur.rival.nameKo}` : `⚡ ${cur.rival.nameKo} (AI 1위 특가)`,
-          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: isCompact ? 10 : 11, fontWeight: '700', fill: '#ffffff' }),
+          text: m.isCompact ? `⚡ ${cur.rival.nameKo}` : `⚡ ${cur.rival.nameKo} (AI 1위 특가)`,
+          style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: m.isCompact ? 10 : 11, fontWeight: '700', fill: '#ffffff' }),
         });
         rivalLabel.position.set(rightX + 8, bldgTop + 1);
         sceneLayer.addChild(rivalLabel);
 
         // 3. Road & Sidewalk
-        g.rect(0, roadY, w, roadH * 0.44).fill(0xd6d3cd);
-        for (let sx = 12; sx < w; sx += 36) g.rect(sx, roadY + roadH * 0.2, 18, 3).fill(0xf5f5f4);
-        g.rect(0, roadY + roadH * 0.44, w, roadH * 0.56).fill(0xe7dfd1);
+        g.rect(0, roadY, m.w, m.roadH * 0.44).fill(0xd6d3cd);
+        for (let sx = 12; sx < m.w; sx += 36) g.rect(sx, roadY + m.roadH * 0.2, 18, 3).fill(0xf5f5f4);
+        g.rect(0, roadY + m.roadH * 0.44, m.w, m.roadH * 0.56).fill(0xe7dfd1);
 
-        // 4. Storefront Awning & Glass Entryway
-        const isWarmStyle = cur.algoAlignment < 12;
+        // 4. Storefront Awning & Door
         const stripeW = 22;
-        for (let sx = 0; sx < w; sx += stripeW) {
+        for (let sx = 0; sx < m.w; sx += stripeW) {
           if (sx + stripeW > doorX && sx < doorX + doorW) continue;
           const alt = Math.floor(sx / stripeW) % 2 === 0;
           const col =
@@ -520,23 +608,21 @@ export function ShopCanvas({
               : alt
                 ? 0xd96b43
                 : 0xfffbeb;
-          g.rect(sx, shopY, Math.min(stripeW, w - sx), 14).fill(col);
+          g.rect(sx, m.shopY, Math.min(stripeW, m.w - sx), 14).fill(col);
         }
-        // Glass reflection bar & Open/Prep door sign
-        g.rect(0, shopY + 14, doorX, 4).fill(0x44403c);
-        g.rect(doorX + doorW, shopY + 14, w - (doorX + doorW), 4).fill(0x44403c);
-        g.roundRect(doorX + 6, shopY + 2, doorW - 12, 15, 4).fill(running ? 0x16a34a : 0xb45309);
+        g.rect(0, m.shopY + 14, doorX, 4).fill(0x44403c);
+        g.rect(doorX + doorW, m.shopY + 14, m.w - (doorX + doorW), 4).fill(0x44403c);
+        g.roundRect(doorX + 6, m.shopY + 2, doorW - 12, 15, 4).fill(running ? 0x16a34a : 0xb45309);
         const doorTxt = new Text({
           text: running ? 'OPEN' : '준비중',
           style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 9.5, fontWeight: '800', fill: '#ffffff' }),
         });
         doorTxt.anchor.set(0.5, 0.5);
-        doorTxt.position.set(w / 2, shopY + 9.5);
+        doorTxt.position.set(m.w / 2, m.shopY + 9.5);
         sceneLayer.addChild(doorTxt);
 
-        // Shop Signboard above door
-        const signW = Math.min(250, w * 0.52);
-        g.roundRect((w - signW) / 2, shopY - 22, signW, 22, 6)
+        const signW = Math.min(250, m.w * 0.52);
+        g.roundRect((m.w - signW) / 2, m.shopY - 22, signW, 22, 6)
           .fill(cur.startupType === 'franchise' ? 0x0369a1 : 0x5c3d2e)
           .stroke({ color: cur.startupType === 'franchise' ? 0x38bdf8 : 0xfbbf24, width: 1.6 });
         const shopTitle = new Text({
@@ -544,63 +630,54 @@ export function ShopCanvas({
           style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 11.5, fontWeight: '800', fill: '#ffffff' }),
         });
         shopTitle.anchor.set(0.5, 0.5);
-        shopTitle.position.set(w / 2, shopY - 11);
+        shopTitle.position.set(m.w / 2, m.shopY - 11);
         sceneLayer.addChild(shopTitle);
 
-        // 5. Interior Architectural Back Wall (Menu Board / Kitchen Appliances / Wall Decorations!)
-        const wallY = shopY + 18;
-        g.rect(0, wallY, w, backWallH).fill(isWarmStyle ? 0xede0cc : 0xe2eef5);
-        g.rect(0, wallY + backWallH - 5, w, 5).fill(isWarmStyle ? 0x8c6239 : 0x64748b); // Baseboard molding
+        // 5. Interior Back Wall + Menu Board + Wall Equipment
+        const wallY = m.shopY + 18;
+        g.rect(0, wallY, m.w, m.backWallH).fill(theme.wallColor);
+        g.rect(0, wallY + m.backWallH - 5, m.w, 5).fill(0x8c6239);
 
-        // Chalkboard Menu / Brand Poster on Back Wall
-        const menuW = Math.min(180, w * 0.28);
-        const menuX = 24;
-        g.roundRect(menuX, wallY + 5, menuW, backWallH - 12, 4)
+        const menuW = Math.min(185, m.w * 0.28);
+        g.roundRect(22, wallY + 5, menuW, m.backWallH - 12, 4)
           .fill(0x1f2937)
           .stroke({ color: 0xb45309, width: 2 });
         const menuTxt = new Text({
           text: `${curPack.nameKo} · ★${cur.reputation.toFixed(1)}`,
           style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 10, fontWeight: '700', fill: '#fef3c7' }),
         });
-        menuTxt.position.set(menuX + 8, wallY + (backWallH - 18) / 2);
+        menuTxt.position.set(30, wallY + (m.backWallH - 18) / 2);
         sceneLayer.addChild(menuTxt);
 
-        // Equipment Visual Icons mounted along the Back Wall! (Fridge / Fryer / Demo Gear / Machines)
-        const eqStartX = w - (isCompact ? 175 : 320);
-        const eqSlotW = isCompact ? 54 : 98;
+        const eqStartX = m.w - (m.isCompact ? 175 : 320);
+        const eqSlotW = m.isCompact ? 54 : 98;
         curPack.equipments.forEach((eq, i) => {
           const lvl = cur.equipmentLevels[eq.id] ?? 1;
           const ex = eqStartX + i * (eqSlotW + 6);
-          if (ex > menuX + menuW + 10) {
-            g.roundRect(ex, wallY + 4, eqSlotW, backWallH - 9, 4)
+          if (ex > 22 + menuW + 10) {
+            g.roundRect(ex, wallY + 4, eqSlotW, m.backWallH - 9, 4)
               .fill(lvl >= 3 ? 0xfef3c7 : lvl === 2 ? 0xe0f2fe : 0xf5f5f4)
               .stroke({ color: lvl >= 2 ? 0xd97706 : 0x78716c, width: 1.3 });
             const elbl = new Text({
-              text: isCompact ? `Lv.${lvl}` : `${eq.nameKo.slice(0, 6)} Lv.${lvl}`,
+              text: m.isCompact ? `Lv.${lvl}` : `${eq.nameKo.slice(0, 6)} Lv.${lvl}`,
               style: new TextStyle({ fontFamily: 'Pretendard, sans-serif', fontSize: 9, fontWeight: '700', fill: '#1c1917' }),
             });
-            elbl.position.set(ex + 5, wallY + (backWallH - 16) / 2);
+            elbl.position.set(ex + 5, wallY + (m.backWallH - 16) / 2);
             sceneLayer.addChild(elbl);
           }
         });
 
-        // 6. Warm Wood Plank / Tile Shop Floor
-        g.rect(0, floorTop, w, h - floorTop).fill(isWarmStyle ? 0xf3e4cd : 0xeef5fa);
+        // 6. Custom Theme Interior Floor
+        g.rect(0, m.floorTop, m.w, m.h - m.floorTop).fill(theme.floorColor);
         const plankH = 26;
-        for (let ty = floorTop; ty < h; ty += plankH) {
-          g.moveTo(0, ty).lineTo(w, ty).stroke({ color: isWarmStyle ? 0xe4d0b2 : 0xdbeafe, width: 1 });
+        for (let ty = m.floorTop; ty < m.h; ty += plankH) {
+          g.moveTo(0, ty).lineTo(m.w, ty).stroke({ color: theme.plankColor, width: 1 });
         }
-        for (let tx = 0; tx < w; tx += 72) {
-          g.moveTo(tx, floorTop).lineTo(tx, h).stroke({ color: isWarmStyle ? 0xe4d0b2 : 0xdbeafe, width: 0.7, alpha: 0.6 });
-        }
-
-        // Potted plants grow with trust!
-        if (cur.trustOrientation >= 0) {
-          drawPottedPlant(g, 18, floorTop + 14);
-          if (cur.trustOrientation >= 14) drawPottedPlant(g, w - 18, floorTop + 14);
+        for (let tx = 0; tx < m.w; tx += 72) {
+          g.moveTo(tx, m.floorTop).lineTo(tx, m.h).stroke({ color: theme.plankColor, width: 0.7, alpha: 0.6 });
         }
 
-        // Clickable Curation Pill when visitors are waiting for owner advice
+        // Clickable Curation Pill
         if (cur.curationQueue.length > 0 && !cur.isUnmannedMode && !running) {
           const pill = new Container();
           pill.eventMode = 'static';
@@ -613,7 +690,7 @@ export function ShopCanvas({
           });
           pt.position.set(14, 6);
           pill.addChild(pg, pt);
-          pill.position.set(w - 188, floorTop + 6);
+          pill.position.set(m.w - 188, m.floorTop + 6);
           pill.on('pointerdown', () => propsRef.current.onClickCurationHint());
           sceneLayer.addChild(pill);
         }
@@ -637,8 +714,6 @@ export function ShopCanvas({
             y,
             vx: (idx % 2 === 0 ? 1 : -1) * (0.45 + (idx % 3) * 0.14),
             bobPhase: idx,
-            isAiType: cit.archetype === 'ai_devotee' || cit.archetype === 'trend_chaser',
-            isRegular: cit.isRegular,
           });
         });
       };
@@ -693,34 +768,49 @@ export function ShopCanvas({
       };
 
       drawStaticArchitecture();
-      drawPhysicalDioramaShelves();
+      drawCustomShopFloor();
+      drawGridOverlay();
       spawnAmbientStreet();
 
       let lastArchKey = '';
-      let lastStockKey = '';
+      let lastFloorKey = '';
+      let lastBuildKey = '';
 
       app.ticker.add((ticker) => {
         const dt = ticker.deltaTime;
-        const { state: cur, pack: curPack, isDayAnimating: running, livePlayback: pb, simSpeed: spd } = propsRef.current;
+        const {
+          state: cur,
+          pack: curPack,
+          isDayAnimating: running,
+          livePlayback: pb,
+          simSpeed: spd,
+          buildTool: tool,
+          manualCheckoutEnabled: isManual,
+        } = propsRef.current;
         const w = app.screen.width;
         const h = app.screen.height;
 
-        const archKey = `${cur.day}-${running}-${cur.shopLevel}-${cur.reputation.toFixed(1)}-${cur.trustOrientation}-${cur.algoAlignment}-${cur.curationQueue.length}-${cur.cityDiversityIndex}-${cur.weather}-${Object.values(cur.equipmentLevels).join(',')}-${w}x${h}`;
+        const archKey = `${cur.day}-${running}-${cur.shopLevel}-${cur.reputation.toFixed(1)}-${cur.layout.floorTheme}-${cur.curationQueue.length}-${cur.cityDiversityIndex}-${cur.weather}-${Object.values(cur.equipmentLevels).join(',')}-${w}x${h}`;
         if (archKey !== lastArchKey) {
           lastArchKey = archKey;
           drawStaticArchitecture();
-          drawPhysicalDioramaShelves();
+          drawCustomShopFloor();
+          drawGridOverlay();
         }
 
-        const stockSig = pb
-          ? Object.values(pb.liveStockByItemId).join(',')
-          : cur.items.map((i) => `${i.shelfSlot}:${i.stock}:${i.playerPrice}`).join(',');
-        if (stockSig !== lastStockKey) {
-          lastStockKey = stockSig;
-          drawPhysicalDioramaShelves();
+        const floorKey = `${cur.layout.objects.map((o) => `${o.id}@${o.col},${o.row}`).join('|')}-${pb ? Object.values(pb.liveStockByItemId).join(',') : cur.items.map((i) => `${i.shelfSlot}:${i.stock}`).join(',')}-${pb?.pendingCheckoutQueue.length ?? 0}-${isManual}`;
+        if (floorKey !== lastFloorKey) {
+          lastFloorKey = floorKey;
+          drawCustomShopFloor();
+          drawGridOverlay();
         }
 
-        // Reset event spawn tracking when day finishes
+        const buildKey = `${tool.mode}-${tool.defId ?? ''}-${tool.movingObjectId ?? ''}-${running}`;
+        if (buildKey !== lastBuildKey) {
+          lastBuildKey = buildKey;
+          drawGridOverlay();
+        }
+
         if (!pb && spawnedEventIds.size > 0) {
           spawnedEventIds.clear();
           while (activeShoppers.length > 0) {
@@ -730,7 +820,6 @@ export function ShopCanvas({
           }
         }
 
-        // Spawn REAL timeline shoppers as business hours tick!
         if (pb) {
           for (const ev of pb.dispatchedEvents) {
             if (!spawnedEventIds.has(ev.id)) {
@@ -740,7 +829,6 @@ export function ShopCanvas({
           }
         }
 
-        // Ambient sidewalk pedestrians
         for (const aw of ambientWalkers) {
           aw.bobPhase += dt * 0.11;
           aw.x += aw.vx * dt * (running ? 1.1 : 0.7);
@@ -749,13 +837,36 @@ export function ShopCanvas({
           aw.container.position.set(aw.x, aw.y + Math.sin(aw.bobPhase) * 1.4);
         }
 
-        // Real timeline shoppers walking Door -> Shelf -> Counter -> Exit!
         const moveSpeed = 2.6 * spd;
         for (let i = activeShoppers.length - 1; i >= 0; i--) {
           const sh = activeShoppers[i];
           sh.bobPhase += dt * 0.2 * spd;
 
-          if (sh.phase === 'browsing' || sh.phase === 'paying') {
+          if (sh.phase === 'waiting_checkout') {
+            // Waiting at Checkout Counter for manual click/Space! Auto-completes cleanly if player switches to auto or waits 4.5s.
+            const completed = pb?.completedCheckoutIds.includes(sh.eventId);
+            sh.timer -= dt;
+            if (completed || !isManual || cur.isUnmannedMode || sh.timer <= 0) {
+              if (!completed && pb) {
+                // Auto-ring if timer expired so queue never jams
+                propsRef.current.onClickCheckoutCounter();
+              }
+              if (sh.event.price) {
+                spawnFloatingCash(
+                  sh.counterX,
+                  sh.counterY - 26,
+                  sh.event.price,
+                  sh.event.isRegular,
+                  Boolean(sh.event.wasAiDriven),
+                  Boolean(completed),
+                );
+              }
+              sh.bubble.visible = true;
+              sh.phase = 'exiting';
+              sh.targetX = sh.doorX;
+              sh.targetY = sh.sidewalkY;
+            }
+          } else if (sh.phase === 'browsing' || sh.phase === 'paying') {
             sh.timer -= dt * spd;
             if (sh.timer <= 0) {
               if (sh.phase === 'browsing') {
@@ -771,7 +882,6 @@ export function ShopCanvas({
                   sh.targetY = sh.sidewalkY;
                 }
               } else {
-                // Finished paying at register -> pop floating +₩ & sparkle!
                 if (sh.event.price) {
                   spawnFloatingCash(
                     sh.counterX,
@@ -800,12 +910,17 @@ export function ShopCanvas({
                 sh.targetY = sh.shelfY;
               } else if (sh.phase === 'to_shelf') {
                 sh.phase = 'browsing';
-                sh.timer = 26;
+                sh.timer = 24;
               } else if (sh.phase === 'to_counter') {
-                sh.phase = 'paying';
-                sh.timer = 18;
+                if (isManual && !cur.isUnmannedMode) {
+                  sh.phase = 'waiting_checkout';
+                  sh.timer = 220; // ~3.7s friendly window to click/Space!
+                  propsRef.current.onCustomerArriveCounter(sh.event);
+                } else {
+                  sh.phase = 'paying';
+                  sh.timer = 16;
+                }
               } else {
-                // Reached sidewalk / left street -> despawn cleanly
                 walkerLayer.removeChild(sh.container);
                 sh.container.destroy({ children: true });
                 activeShoppers.splice(i, 1);
@@ -819,7 +934,6 @@ export function ShopCanvas({
 
           sh.container.position.set(sh.x, sh.y + Math.sin(sh.bobPhase) * 1.8);
 
-          // Trail sparkles: Gold for regulars, Cyan AR for AI-driven buyers
           if (Math.random() < 0.08) {
             const dot = new Graphics();
             if (sh.event.isRegular) {
@@ -836,7 +950,6 @@ export function ShopCanvas({
           }
         }
 
-        // Kitchen cooking steam wisps during live open hours
         if (curPack.engineType === 'kitchen' && running && Math.random() < 0.14) {
           const puff = new Graphics();
           puff.circle(0, 0, 5).fill({ color: 0xffffff, alpha: 0.45 });
@@ -845,7 +958,6 @@ export function ShopCanvas({
           fxList.push({ node: puff, vx: (Math.random() - 0.5) * 0.3, vy: -0.75, life: 32, maxLife: 32 });
         }
 
-        // Weather particles
         if (cur.weather === 'rainy' && Math.random() < 0.4) {
           const drop = new Graphics();
           drop.moveTo(0, 0).lineTo(-3, 12).stroke({ color: 0x60a5fa, width: 1.2, alpha: 0.5 });
@@ -867,7 +979,6 @@ export function ShopCanvas({
           }
         }
 
-        // Time-of-day atmospheric lighting synced to real clockHour (09:00 -> 17:30 Sunset -> 20:30 Night!)
         moodLayer.clear();
         if (pb) {
           const hr = pb.clockHour;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GameState, SectorPack, ShelfSlot } from '../sim/types.ts';
 import { ALL_SECTOR_PACKS } from '../sim/sectors/index.ts';
 import { GENRANK_KO_SURFACES } from '../sim/genrank.ts';
+import { DECOR_CATALOG, FLOOR_THEMES } from '../sim/decor.ts';
 import { useGameStore, type DrawerTab } from '../store/gameStore.ts';
 
 interface ActionDrawerProps {
@@ -33,6 +34,9 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
   const pickGrowthBranch = useGameStore((s) => s.pickGrowthBranch);
   const syncLiveGenRank = useGameStore((s) => s.syncLiveGenRank);
   const syncingGenRank = useGameStore((s) => s.syncingGenRank);
+  const buildTool = useGameStore((s) => s.buildTool);
+  const setBuildTool = useGameStore((s) => s.setBuildTool);
+  const selectFloorTheme = useGameStore((s) => s.selectFloorTheme);
 
   // Recipe lab local state
   const bases = pack.recipeComponents?.filter((c) => c.kind === 'base') ?? [];
@@ -54,6 +58,7 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
 
   const titles: Record<Exclude<DrawerTab, 'none'>, string> = {
     stock: pack.engineType === 'space' ? '🎫 이용권·상품 & 공간 관리' : '📦 발주 · 진열 · 가격 책정',
+    decor: '🛠️ 매대 설치 · 인테리어 꾸미기',
     recipe: '✨ 시그니처 신메뉴 개발실',
     facility: '⚙️ 설비 · 코너 해금 · 성장 분기',
     market: '📰 주간 시장 브리핑 (GenRank.com)',
@@ -217,6 +222,126 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
                 </div>
               );
             })}
+          </>
+        )}
+
+        {/* ===== TAB: DECORATE & SHELF PLACEMENT ===== */}
+        {tab === 'decor' && (
+          <>
+            <div className="panel-card" style={{ background: '#fff7f2', borderColor: '#d96b43' }}>
+              <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
+                🛠️ 바닥 타일 편집 도구 (매장 화면의 초록 칸을 직접 클릭!)
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={`btn-sm ${buildTool.mode === 'move' ? 'active' : ''}`}
+                  onClick={() =>
+                    setBuildTool(buildTool.mode === 'move' ? { mode: 'none' } : { mode: 'move' })
+                  }
+                >
+                  ✋ 매대·계산대 이동
+                </button>
+                <button
+                  type="button"
+                  className={`btn-sm ${buildTool.mode === 'remove' ? 'active' : ''}`}
+                  onClick={() =>
+                    setBuildTool(buildTool.mode === 'remove' ? { mode: 'none' } : { mode: 'remove' })
+                  }
+                >
+                  🧹 철거 (50% 환급)
+                </button>
+                {buildTool.mode !== 'none' && (
+                  <button type="button" className="btn-sm" onClick={() => setBuildTool({ mode: 'none' })}>
+                    선택 해제
+                  </button>
+                )}
+              </div>
+              {buildTool.mode !== 'none' && (
+                <div style={{ fontSize: 11, color: '#b8522d', marginTop: 6, fontWeight: 700 }}>
+                  {buildTool.mode === 'place'
+                    ? '👉 왼쪽 매장 바닥의 빈 초록 타일을 클릭해 설치하세요!'
+                    : buildTool.mode === 'move'
+                      ? buildTool.movingObjectId
+                        ? '👉 이동할 빈 초록 타일을 클릭하세요!'
+                        : '👉 옮기고 싶은 매대·계산대·소품을 먼저 클릭하세요!'
+                      : '👉 철거할 소품이나 매대를 클릭하세요! (계산대는 이동만 가능)'}
+                </div>
+              )}
+            </div>
+
+            <div className="panel-card">
+              <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>
+                🪑 매대 & 인테리어 소품 설치 (현재 매대 {state.layout.objects.filter((o) => o.kind === 'shelf').length}/8칸)
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {DECOR_CATALOG.map((dec) => {
+                  const selected = buildTool.mode === 'place' && buildTool.defId === dec.id;
+                  return (
+                    <div
+                      key={dec.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: selected ? '#fff3eb' : '#fff',
+                        border: selected ? '1.5px solid #d96b43' : '1px solid #e7e5e4',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 13 }}>
+                          {dec.icon} {dec.nameKo}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#57534e' }}>{dec.description}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className={`btn-sm ${selected ? 'active' : 'cyan'}`}
+                        style={{ whiteSpace: 'nowrap' }}
+                        disabled={state.cash < dec.cost}
+                        onClick={() =>
+                          setBuildTool(selected ? { mode: 'none' } : { mode: 'place', defId: dec.id })
+                        }
+                      >
+                        {selected ? '배치중…' : `₩${dec.cost.toLocaleString()}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="panel-card">
+              <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>🎨 바닥재 & 벽지 테마</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {FLOOR_THEMES.map((th) => {
+                  const active = state.layout.floorTheme === th.id;
+                  const owned = state.layout.unlockedThemes.includes(th.id);
+                  return (
+                    <div
+                      key={th.id}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                    >
+                      <div style={{ fontSize: 12 }}>
+                        <strong>{th.nameKo}</strong>
+                        <div style={{ fontSize: 11, color: '#57534e' }}>{th.accentDesc}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className={`btn-sm ${active ? 'active' : ''}`}
+                        disabled={active || (!owned && state.cash < th.cost)}
+                        onClick={() => selectFloorTheme(th.id)}
+                      >
+                        {active ? '적용중' : owned ? '적용' : `₩${th.cost.toLocaleString()}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </>
         )}
 

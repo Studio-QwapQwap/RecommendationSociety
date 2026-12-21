@@ -25,6 +25,12 @@ export function App() {
   const livePlayback = useGameStore((s) => s.livePlayback);
   const simSpeed = useGameStore((s) => s.simSpeed);
   const cycleSimSpeed = useGameStore((s) => s.cycleSimSpeed);
+  const manualCheckoutEnabled = useGameStore((s) => s.manualCheckoutEnabled);
+  const toggleManualCheckout = useGameStore((s) => s.toggleManualCheckout);
+  const buildTool = useGameStore((s) => s.buildTool);
+  const handleFloorTileClick = useGameStore((s) => s.handleFloorTileClick);
+  const enqueueCustomerAtCounter = useGameStore((s) => s.enqueueCustomerAtCounter);
+  const ringUpNextCustomer = useGameStore((s) => s.ringUpNextCustomer);
   const openBusinessDay = useGameStore((s) => s.openBusinessDay);
   const skipToCloseDay = useGameStore((s) => s.skipToCloseDay);
   const setCurationModalOpen = useGameStore((s) => s.setCurationModalOpen);
@@ -44,6 +50,21 @@ export function App() {
     const t = window.setTimeout(clearToast, 3400);
     return () => window.clearTimeout(t);
   }, [toast, eventOutcomeToast, clearToast]);
+
+  // Spacebar shortcut for tactile manual checkout during live business hours!
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+      const pb = useGameStore.getState().livePlayback;
+      if (pb && pb.pendingCheckoutQueue.length > 0) {
+        e.preventDefault();
+        useGameStore.getState().ringUpNextCustomer();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   if (screen === 'title') return <TitleScreen />;
   if (screen === 'wizard' || !state) return <StartupWizard />;
@@ -100,6 +121,16 @@ export function App() {
           <button type="button" className="btn-sm" onClick={() => setCityMapOpen(true)}>
             🗺️ 지도
           </button>
+          {!state.isUnmannedMode && (
+            <button
+              type="button"
+              className={`btn-sm ${manualCheckoutEnabled ? 'active' : ''}`}
+              onClick={toggleManualCheckout}
+              title="직접 계산 시 손님 친절 보너스 획득!"
+            >
+              {manualCheckoutEnabled ? '💳 직접계산' : '🤖 자동계산'}
+            </button>
+          )}
           <button type="button" className="btn-sm" onClick={cycleSimSpeed} title="영업 배속 전환">
             {simSpeed}x
           </button>
@@ -118,8 +149,32 @@ export function App() {
             isDayAnimating={isDayAnimating}
             livePlayback={livePlayback}
             simSpeed={simSpeed}
+            buildTool={buildTool}
+            manualCheckoutEnabled={manualCheckoutEnabled}
+            onClickFloorTile={handleFloorTileClick}
             onClickCurationHint={() => setCurationModalOpen(true)}
+            onCustomerArriveCounter={enqueueCustomerAtCounter}
+            onClickCheckoutCounter={ringUpNextCustomer}
           />
+
+          {/* Tactile Manual Checkout Action Button when customers wait at register! */}
+          {livePlayback && livePlayback.pendingCheckoutQueue.length > 0 && manualCheckoutEnabled && !state.isUnmannedMode && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={ringUpNextCustomer}
+              style={{
+                position: 'absolute',
+                right: 16,
+                bottom: 14,
+                background: '#16a34a',
+                zIndex: 22,
+                boxShadow: '0 8px 24px rgba(22, 163, 74, 0.42)',
+              }}
+            >
+              💳 손님 계산하기! ({livePlayback.pendingCheckoutQueue.length}명 대기 · Space)
+            </button>
+          )}
 
           {/* Live Sales Event Feed during Open Hours (bottom-left compact glass card) */}
           {livePlayback && (
@@ -208,6 +263,16 @@ export function App() {
           >
             <span className="icon">{pack.engineType === 'space' ? '🎫' : '📦'}</span>
             <span>{pack.engineType === 'space' ? '이용권' : '발주·진열'}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`dock-btn ${activeDrawer === 'decor' ? 'active' : ''}`}
+            disabled={isDayAnimating}
+            onClick={() => setDrawer('decor')}
+          >
+            <span className="icon">🛠️</span>
+            <span>꾸미기</span>
           </button>
 
           {pack.engineType === 'kitchen' && (

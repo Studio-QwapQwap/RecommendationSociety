@@ -2,6 +2,7 @@ import type {
   CurationOpportunity,
   DailyReceipt,
   DayTimelineEvent,
+  FloorThemeId,
   GameMode,
   GameState,
   GenRankMarketSnapshot,
@@ -9,9 +10,11 @@ import type {
   SectorPack,
   ShelfSlot,
   ShopItemState,
+  ShopLayoutState,
   StartupType,
   WeatherType,
 } from './types.ts';
+import { FLOOR_THEMES, getDecorDef } from './decor.ts';
 import { createRng, type SeededRng } from './prng.ts';
 import { AI_SURFACE_IDS, advanceHypeCycle, buildFallbackSnapshot } from './genrank.ts';
 import { createInitialCitizens, evaluatePurchase, evaluateShopEntry, resolvePostPurchase } from './npc.ts';
@@ -154,6 +157,162 @@ function createItemsFromPack(
   return items;
 }
 
+export function createDefaultShopLayout(startupType: StartupType): ShopLayoutState {
+  return {
+    cols: 6,
+    rows: 3,
+    floorTheme: startupType === 'franchise' ? 'cyber_cyan' : 'warm_oak',
+    unlockedThemes: startupType === 'franchise' ? ['warm_oak', 'cyber_cyan'] : ['warm_oak'],
+    objects: [
+      { id: 'sh-1', defId: 'shelf_unit', kind: 'shelf', col: 0, row: 0, shelfOrder: 0 },
+      { id: 'sh-2', defId: 'shelf_unit', kind: 'shelf', col: 1, row: 0, shelfOrder: 1 },
+      { id: 'sh-3', defId: 'shelf_unit', kind: 'shelf', col: 2, row: 0, shelfOrder: 2 },
+      { id: 'sh-4', defId: 'shelf_unit', kind: 'shelf', col: 0, row: 1, shelfOrder: 3 },
+      { id: 'dec-start-1', defId: 'monstera_plant', kind: 'decor', col: 5, row: 0 },
+      { id: 'counter-main', defId: 'counter', kind: 'counter', col: 5, row: 2 },
+    ],
+  };
+}
+
+export function getLayoutBonuses(layout: ShopLayoutState): {
+  shelfCapacity: number;
+  decorTrustBonus: number;
+  decorAiBonus: number;
+  decorComfortBonus: number;
+} {
+  let shelfCapacity = 0;
+  let decorTrustBonus = 0;
+  let decorAiBonus = 0;
+  let decorComfortBonus = 0;
+
+  for (const obj of layout.objects) {
+    if (obj.kind === 'shelf') {
+      shelfCapacity += 1;
+    } else if (obj.kind === 'decor') {
+      const def = getDecorDef(obj.defId);
+      if (def) {
+        decorTrustBonus += def.trustBonus;
+        decorAiBonus += def.aiAttractBonus;
+        decorComfortBonus += def.comfortBonus;
+      }
+    }
+  }
+  return {
+    shelfCapacity: Math.max(2, shelfCapacity),
+    decorTrustBonus: Math.min(0.35, decorTrustBonus),
+    decorAiBonus: Math.min(0.25, decorAiBonus),
+    decorComfortBonus: Math.min(0.35, decorComfortBonus),
+  };
+}
+
+export function placeNewTileObject(
+  state: GameState,
+  defId: string,
+  col: number,
+  row: number,
+): { success: boolean; cost: number; reason?: string } {
+  const layout = state.layout;
+  if (col < 0 || col >= layout.cols || row < 0 || row >= layout.rows) {
+    return { success: false, cost: 0, reason: '매장 바닥 범위를 벗어났습니다.' };
+  }
+  if (layout.objects.some((o) => o.col === col && o.row === row)) {
+    return { success: false, cost: 0, reason: '이미 다른 매대나 소품이 놓인 자리입니다.' };
+  }
+  const def = getDecorDef(defId);
+  if (!def) return { success: false, cost: 0, reason: '존재하지 않는 인테리어 아이템입니다.' };
+
+  if (def.kind === 'shelf') {
+    const curShelves = layout.objects.filter((o) => o.kind === 'shelf').length;
+    if (curShelves >= 8) {
+      return { success: false, cost: 0, reason: '매대는 최대 8개까지 설치할 수 있습니다.' };
+    }
+  }
+  if (state.cash < def.cost) {
+    return { success: false, cost: def.cost, reason: `설치 자금(₩${def.cost.toLocaleString()})이 부족합니다.` };
+  }
+
+  state.cash -= def.cost;
+  const shelfCount = layout.objects.filter((o) => o.kind === 'shelf').length;
+  layout.objects.push({
+    id: `${def.kind}-${Date.now()}-${col}-${row}`,
+    defId: def.id,
+    kind: def.kind,
+    col,
+    row,
+    shelfOrder: def.kind === 'shelf' ? shelfCount : undefined,
+  });
+
+  if (def.aiAttractBonus > 0) state.algoAlignment = Math.min(100, state.algoAlignment + 4);
+  if (def.trustBonus > 0) state.trustOrientation = Math.min(100, state.trustOrientation + 4);
+  return { success: true, cost: def.cost };
+}
+
+export function movePlacedObject(
+  state: GameState,
+  objectId: string,
+  newCol: number,
+  newRow: number,
+): { success: boolean; reason?: string } {
+  const layout = state.layout;
+  if (newCol < 0 || newCol >= layout.cols || newRow < 0 || newRow >= layout.rows) {
+    return { success: false, reason: '매장 바닥 범위를 벗어났습니다.' };
+  }
+  if (layout.objects.some((o) => o.id !== objectId && o.col === newCol && o.row === newRow)) {
+    return { success: false, reason: '해당 칸에 이미 다른 오브젝트가 있습니다.' };
+  }
+  const target = layout.objects.find((o) => o.id === objectId);
+  if (!target) return { success: false, reason: '이동할 오브젝트를 찾을 수 없습니다.' };
+  target.col = newCol;
+  target.row = newRow;
+  return { success: true };
+}
+
+export function removePlacedDecor(
+  state: GameState,
+  objectId: string,
+): { success: boolean; refund: number; reason?: string } {
+  const idx = state.layout.objects.findIndex((o) => o.id === objectId);
+  if (idx === -1) return { success: false, refund: 0, reason: '대상을 찾을 수 없습니다.' };
+  const obj = state.layout.objects[idx];
+  if (obj.kind === 'counter') {
+    return { success: false, refund: 0, reason: '계산대는 철거할 수 없습니다 (이동만 가능!).' };
+  }
+  if (obj.kind === 'shelf' && state.layout.objects.filter((o) => o.kind === 'shelf').length <= 2) {
+    return { success: false, refund: 0, reason: '최소 2개의 매대는 유지해야 합니다.' };
+  }
+  const def = getDecorDef(obj.defId);
+  const refund = def ? Math.round(def.cost * 0.5) : 0;
+  state.layout.objects.splice(idx, 1);
+  // Re-index shelfOrder cleanly
+  let order = 0;
+  for (const o of state.layout.objects) {
+    if (o.kind === 'shelf') {
+      o.shelfOrder = order++;
+    }
+  }
+  state.cash += refund;
+  return { success: true, refund };
+}
+
+export function applyFloorTheme(
+  state: GameState,
+  themeId: FloorThemeId,
+): { success: boolean; cost: number; reason?: string } {
+  const theme = FLOOR_THEMES.find((t) => t.id === themeId);
+  if (!theme) return { success: false, cost: 0, reason: '테마를 찾을 수 없습니다.' };
+  if (state.layout.unlockedThemes.includes(themeId)) {
+    state.layout.floorTheme = themeId;
+    return { success: true, cost: 0 };
+  }
+  if (state.cash < theme.cost) {
+    return { success: false, cost: theme.cost, reason: `인테리어 시공비(₩${theme.cost.toLocaleString()})가 부족합니다.` };
+  }
+  state.cash -= theme.cost;
+  state.layout.unlockedThemes.push(themeId);
+  state.layout.floorTheme = themeId;
+  return { success: true, cost: theme.cost };
+}
+
 export function createNewGame(options: CreateGameOptions): GameState {
   const { seed, pack, mode, startupType } = options;
   const rng = createRng(seed);
@@ -261,6 +420,7 @@ export function createNewGame(options: CreateGameOptions): GameState {
     weather: 'sunny',
     marketSnapshots,
     activeHypeBanner: `📡 GenRank.com (${primarySnapshot.weekStart} · ${primarySnapshot.status}) — ${pack.nameKo} 주간 순위 반영 중`,
+    layout: createDefaultShopLayout(startupType),
     curationQueue: [],
     pendingEvent: null,
     triggeredEventIds: [],
@@ -635,11 +795,12 @@ export function runBusinessDay(
   const retailBonus = pack.engineType === 'retail' ? getRetailBonuses(state, pack) : null;
   const spaceBonus = pack.engineType === 'space' ? getSpaceBonuses(state, pack) : null;
 
+  const layoutBonuses = getLayoutBonuses(state.layout ?? createDefaultShopLayout(state.startupType));
   const freshnessLevel = kitchenBonus?.freshnessLevel ?? (state.equipmentLevels[pack.equipments[0]?.id] ?? 1);
   const qualityBonus = (kitchenBonus?.qualityBonus ?? 0) + (spaceBonus?.qualityCapBonus ?? 0);
   const throughputBonus = (kitchenBonus?.throughputBonus ?? 0) + (retailBonus?.throughputBonus ?? 0);
-  const demoBoost = retailBonus?.demoBoost ?? 0;
-  const comfortBonus = spaceBonus?.comfortBonus ?? 0;
+  const demoBoost = (retailBonus?.demoBoost ?? 0) + layoutBonuses.decorTrustBonus * 0.5;
+  const comfortBonus = (spaceBonus?.comfortBonus ?? 0) + layoutBonuses.decorComfortBonus;
 
   // Quick-14 mode scales daily footfall slightly faster so players experience full arc in 14 days
   const modePaceMult = state.mode === 'quick_14' ? 1.3 : 1.0;
@@ -667,9 +828,10 @@ export function runBusinessDay(
       ? displayedItems.reduce((a, b) => a + b.wordOfMouth, 0) / displayedItems.length
       : 0;
 
-  // Franchise Day-1 AI visibility boost vs Independent starting from 0
+  // Franchise Day-1 AI visibility boost + placed AI Hologram decor bonus
   const shopAiVisibilityBonus =
-    state.startupType === 'franchise' && franchise ? 0.24 : Math.max(0, (state.belovedMeter - 65) / 140);
+    (state.startupType === 'franchise' && franchise ? 0.24 : Math.max(0, (state.belovedMeter - 65) / 140)) +
+    layoutBonuses.decorAiBonus;
 
   // Number of citizens walking down the street today (gradual ramp from scrappy Lv.1 to thriving Lv.3!)
   const basePassers = Math.round(
