@@ -15,7 +15,7 @@ interface ProxyMarketResponse extends RawGenRankRankingsPayload {
 }
 
 const DEFAULT_PROXY_URL = import.meta.env.VITE_API_PROXY_URL || 'http://127.0.0.1:8787';
-const LOCAL_CACHE_PREFIX = 'recsoc_genrank_cache_v1_';
+const LOCAL_CACHE_PREFIX = 'recsoc_genrank_cache_v2_';
 const LOCAL_CACHE_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours browser cache
 
 function readLocalCache(key: string): GenRankMarketSnapshot | null {

@@ -35,6 +35,16 @@ interface NormalizedProxyResponse {
     score: number;
     previous_rank: number | null;
   }>;
+  historyWeeks: Array<{
+    week_start: string;
+    methodology_version: string | null;
+    rankings: Array<{
+      id: string;
+      name: string;
+      rank: number;
+      score: number;
+    }>;
+  }>;
   matrixByEntityId: Record<string, Record<string, number>>;
   topCitations: string[];
   fetchedAt: string;
@@ -207,8 +217,8 @@ async function fetchCategoryBundle(
     return null;
   }
 
-  // 2. Optional enrichment: 6-AI matrix & top citations (best-effort to stay gentle on quota)
-  const [matrixRes, citeRes] = await Promise.all([
+  // 2. Enrichment: 6-AI matrix, citations, chronological weekly history, and completed runs check
+  const [matrixRes, citeRes, histRes, runsRes] = await Promise.all([
     fetchGenRank(`/categories/${encodeURIComponent(key)}/matrix?language=ko&limit=15`, env).catch(() => ({
       ok: false,
       data: null,
@@ -221,7 +231,63 @@ async function fetchCategoryBundle(
       stale: false,
       status: 500,
     })),
+    fetchGenRank(`/categories/${encodeURIComponent(key)}/history?language=ko&weeks=26&top=12`, env).catch(() => ({
+      ok: false,
+      data: null,
+      stale: false,
+      status: 500,
+    })),
+    fetchGenRank(`/runs?language=ko&weeks=26`, env).catch(() => ({
+      ok: false,
+      data: null,
+      stale: false,
+      status: 500,
+    })),
   ]);
+
+  const completedWeeks = new Set<string>();
+  if (runsRes.ok && Array.isArray(runsRes.data?.runs)) {
+    for (const r of runsRes.data.runs) {
+      if (r?.status === 'completed' && r?.week_start) {
+        completedWeeks.add(String(r.week_start));
+      }
+    }
+  }
+
+  const historyWeeks: NormalizedProxyResponse['historyWeeks'] = [];
+  if (histRes.ok && Array.isArray(histRes.data?.weeks) && Array.isArray(histRes.data?.points)) {
+    const entityNameMap = new Map<string, string>();
+    if (Array.isArray(histRes.data?.entities)) {
+      for (const e of histRes.data.entities) {
+        entityNameMap.set(String(e.id), String(e.name));
+      }
+    }
+    const pointsByWeek = new Map<string, Array<{ id: string; name: string; rank: number; score: number }>>();
+    for (const pt of histRes.data.points) {
+      const ws = String(pt.week_start);
+      if (completedWeeks.size > 0 && !completedWeeks.has(ws)) continue;
+      const arr = pointsByWeek.get(ws) ?? [];
+      arr.push({
+        id: String(pt.entity_id),
+        name: entityNameMap.get(String(pt.entity_id)) ?? String(pt.entity_id),
+        rank: Number(pt.rank),
+        score: Number(pt.score),
+      });
+      pointsByWeek.set(ws, arr);
+    }
+    // Preserve exact chronological order (oldest -> newest)
+    for (const w of histRes.data.weeks) {
+      const ws = String(w.week_start);
+      const pts = pointsByWeek.get(ws);
+      if (!pts || pts.length === 0) continue;
+      pts.sort((a, b) => a.rank - b.rank);
+      historyWeeks.push({
+        week_start: ws,
+        methodology_version: w.methodology_version ? String(w.methodology_version) : null,
+        rankings: pts,
+      });
+    }
+  }
 
   const matrixByEntityId: Record<string, Record<string, number>> = {};
   if (matrixRes.ok && Array.isArray(matrixRes.data?.rows)) {
@@ -264,6 +330,7 @@ async function fetchCategoryBundle(
       score: Number(r.score),
       previous_rank: r.previous_rank === null || r.previous_rank === undefined ? null : Number(r.previous_rank),
     })),
+    historyWeeks,
     matrixByEntityId,
     topCitations: topCitations.length > 0 ? topCitations : ['blog.naver.com', 'map.naver.com', 'youtube.com'],
     fetchedAt: new Date().toISOString(),

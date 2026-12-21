@@ -1,4 +1,5 @@
 export type GameMode = 'standard_28' | 'quick_14' | 'endless';
+export type MarketMode = 'historical_replay' | 'free_sandbox';
 export type StartupType = 'franchise' | 'independent';
 export type EngineType = 'kitchen' | 'retail' | 'space';
 export type SectorGroup = 'food_kitchen' | 'retail_shop' | 'space_service';
@@ -55,12 +56,21 @@ export interface GenRankOriginalFact {
 }
 
 export interface GenRankNormalizedEntry {
-  rank: number;
+  entityId?: string;
+  rank: number | null; // null = explicitly unranked (미집계) vs low rank
   previousRank: number | null;
+  unranked?: boolean;
   aiVisibility: number; // 0..1 normalized within same category & edition
   trendMomentum: number; // -1..+1 weekly shift + hype wave
   surfaceBias: Record<AiSurfaceId, number>;
   originalFact?: GenRankOriginalFact;
+}
+
+export interface GenRankHistoricalWeek {
+  weekStart: string;
+  methodologyVersion: string | null;
+  isMajorMethodBreak: boolean; // true when major methodology version changed vs previous week
+  entries: GenRankNormalizedEntry[];
 }
 
 export interface GenRankMarketSnapshot {
@@ -75,6 +85,42 @@ export interface GenRankMarketSnapshot {
   sourceUrl: string;
   topCitations: string[];
   entries: GenRankNormalizedEntry[];
+  historyWeeks: GenRankHistoricalWeek[];
+}
+
+export interface DeliveryBox {
+  id: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  arrivedDay: number;
+  inspected: boolean;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: 'stocker' | 'cashier';
+  skill: number; // 1..5
+  dailyWage: number;
+  hiredDay: number;
+}
+
+export interface CustomerConsultPrompt {
+  id: string;
+  citizenId: string;
+  citizenName: string;
+  archetype: NpcArchetype;
+  preferredAi: AiSurfaceId;
+  budget: number;
+  requestedItemId: string;
+  requestedItemName: string;
+  requestedInStock: boolean;
+  hiddenAltItemId: string | null;
+  hiddenAltItemName: string | null;
+  purposeRevealed: boolean;
+  purposeHint: string;
+  resolved: boolean;
 }
 
 export interface SubCategoryDef {
@@ -175,6 +221,7 @@ export interface SectorPack {
 export interface ShopItemState {
   id: string;
   brandDefId: string;
+  mappedEntityId?: string;
   nameKo: string;
   sectorId: string;
   subCategoryId: string;
@@ -394,6 +441,14 @@ export interface QuarterlyChronicle {
 export interface GameState {
   seed: number;
   mode: GameMode;
+  marketMode: MarketMode;
+  useTestMarketData?: boolean;
+  trendLockedDay: number;
+  historicalWeekCursor: number; // index into snapshot.historyWeeks (1 real week = 1 game day!)
+  activeEditionWeek: string;
+  activeMethodologyVersion: string;
+  methodologyBreakNotice: string | null;
+  snapshotVersionTag: string;
   settlementDay: number | null; // 28, 14, or null for endless
   endlessContinued: boolean;
   day: number;
@@ -418,6 +473,11 @@ export interface GameState {
   comfortScore: number; // Type C space (0..1)
   activeSubscriberCount: number; // Type C space
   signatureRecipeCount: number;
+
+  // Physical delivery boxes waiting outside & hired employees
+  deliveryBoxes: DeliveryBox[];
+  staff: StaffMember[];
+  reservedOrderCount: number;
 
   items: ShopItemState[];
   citizens: Citizen[];

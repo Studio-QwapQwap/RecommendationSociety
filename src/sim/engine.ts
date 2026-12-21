@@ -1,5 +1,6 @@
 import type {
   CurationOpportunity,
+  CustomerConsultPrompt,
   DailyReceipt,
   DayTimelineEvent,
   FloorThemeId,
@@ -7,6 +8,7 @@ import type {
   GameState,
   GenRankMarketSnapshot,
   GrowthBranchType,
+  MarketMode,
   SectorPack,
   ShelfSlot,
   ShopItemState,
@@ -34,6 +36,9 @@ export interface CreateGameOptions {
   seed: number;
   pack: SectorPack;
   mode: GameMode;
+  marketMode?: MarketMode;
+  useTestMarketData?: boolean;
+  startWeekIndex?: number;
   startupType: StartupType;
   franchiseId?: string | null;
   shopName?: string;
@@ -79,6 +84,7 @@ function createItemsFromPack(
     const item: ShopItemState = {
       id: `${pack.id}-${brand.id}`,
       brandDefId: brand.id,
+      mappedEntityId: mappedEntry?.entityId,
       nameKo: brand.nameKo,
       sectorId: pack.id,
       subCategoryId: brand.subCategoryId,
@@ -383,9 +389,27 @@ export function createNewGame(options: CreateGameOptions): GameState {
     options.shopName?.trim() ||
     (franchise ? `${franchise.nameKo} 네오거리점` : `나의 작은 ${pack.nameKo}`);
 
-  return {
+  const marketMode: MarketMode = options.marketMode ?? 'historical_replay';
+  const histLen = primarySnapshot.historyWeeks?.length ?? 0;
+  const historicalWeekCursor =
+    marketMode === 'historical_replay' && histLen > 0
+      ? Math.max(0, Math.min(histLen - 1, options.startWeekIndex ?? 0))
+      : Math.max(0, histLen - 1);
+  const activeHistWeek = primarySnapshot.historyWeeks?.[historicalWeekCursor];
+  const activeEditionWeek = activeHistWeek?.weekStart ?? primarySnapshot.weekStart;
+  const activeMethodologyVersion = activeHistWeek?.methodologyVersion ?? primarySnapshot.methodologyVersion;
+
+  const createdState: GameState = {
     seed,
     mode,
+    marketMode,
+    useTestMarketData: options.useTestMarketData ?? false,
+    trendLockedDay: 1,
+    historicalWeekCursor,
+    activeEditionWeek,
+    activeMethodologyVersion,
+    methodologyBreakNotice: null,
+    snapshotVersionTag: `${primarySnapshot.weekStart}:${primarySnapshot.methodologyVersion}:${primarySnapshot.status}`,
     settlementDay,
     endlessContinued: false,
     day: 1,
@@ -408,6 +432,9 @@ export function createNewGame(options: CreateGameOptions): GameState {
     comfortScore: 0.85,
     activeSubscriberCount: 0,
     signatureRecipeCount: 0,
+    deliveryBoxes: [],
+    staff: [],
+    reservedOrderCount: 0,
     items,
     citizens,
     rival,
@@ -427,6 +454,286 @@ export function createNewGame(options: CreateGameOptions): GameState {
     receipts: [],
     chronicles: [],
     ending: null,
+  };
+
+  // Immediately lock Day 1 to its chronological historical week!
+  if (createdState.marketMode === 'historical_replay') {
+    applyHistoricalWeekAtCursor(createdState, pack);
+    const recomputed = computeDualThematicMeters(
+      createdState.items,
+      createdState.citizens,
+      createdState.startupType,
+      franchise,
+    );
+    createdState.aiVisibilityMeter = recomputed.aiVisibilityMeter;
+    createdState.belovedMeter = recomputed.belovedMeter;
+  }
+  createdState.trendLockedDay = createdState.day;
+
+  return createdState;
+}
+
+/**
+ * Applies a specific chronological GenRank historical week to the shop's items (1 real week = 1 game day!).
+ */
+export function applyHistoricalWeekAtCursor(state: GameState, pack: SectorPack): void {
+  const snap = state.marketSnapshots[pack.genrankPrimaryKey];
+  if (!snap || !snap.historyWeeks || snap.historyWeeks.length === 0) return;
+
+  if (state.historicalWeekCursor >= snap.historyWeeks.length) {
+    // Past historical data exhausted -> smoothly transition to internal dynamic simulation!
+    state.methodologyBreakNotice = '과거 실데이터 주차 완료 → 자체 동적 시장 시뮬레이션으로 이어서 진행 중';
+    return;
+  }
+
+  const hw = snap.historyWeeks[state.historicalWeekCursor];
+  const franchise = pack.franchiseTemplates.find((f) => f.id === state.franchiseId) ?? null;
+  state.activeEditionWeek = hw.weekStart;
+  state.activeMethodologyVersion = hw.methodologyVersion ?? snap.methodologyVersion;
+  state.methodologyBreakNotice = hw.isMajorMethodBreak
+    ? `⚠️ GenRank 측정 방법론 개편 (${hw.methodologyVersion}) — 이전 주차와 단순 순위 비교를 중단합니다.`
+    : null;
+
+  for (const item of state.items) {
+    if (item.isSignatureRecipe) continue;
+    const brandDef = pack.brandCatalog.find((b) => b.id === item.brandDefId);
+    if (!brandDef || brandDef.mappedRank === null) continue;
+
+    // Bind stably to the GenRank entityId (from snapshot.entries) so rank swaps across weeks truly move item trends!
+    const canonicalEntityId =
+      item.mappedEntityId ??
+      snap.entries[Math.min(snap.entries.length - 1, Math.max(0, brandDef.mappedRank - 1))]?.entityId;
+    if (canonicalEntityId) item.mappedEntityId = canonicalEntityId;
+
+    const entry =
+      (canonicalEntityId ? hw.entries.find((e) => e.entityId === canonicalEntityId) : undefined) ??
+      hw.entries[Math.min(hw.entries.length - 1, Math.max(0, brandDef.mappedRank - 1))];
+
+    if (!entry) {
+      // Explicitly distinguish unranked (미집계) from low rank
+      item.aiVisibility = 0.08;
+      item.trendMomentum = -0.35;
+      item.originalFact = undefined;
+    } else {
+      item.aiVisibility = entry.aiVisibility;
+      item.trendMomentum = entry.trendMomentum;
+      item.originalFact = entry.originalFact;
+    }
+    item.currentWholesaleCost = computeDynamicWholesaleCost(
+      item,
+      franchise?.supplyCostMultiplier ?? 1.0,
+    );
+  }
+
+  const topTrendItem = [...state.items].sort((a, b) => b.aiVisibility - a.aiVisibility)[0];
+  const topHint = topTrendItem ? ` · #1 ${topTrendItem.nameKo} (${Math.round(topTrendItem.aiVisibility * 100)}%)` : '';
+  state.activeHypeBanner =
+    snap.status === 'LIVE'
+      ? `📅 [역사 재현 · LIVE] ${hw.weekStart} (${state.historicalWeekCursor + 1}/${snap.historyWeeks.length}주차)${topHint}`
+      : `📅 [역사 재현 · 테스트 데이터] ${hw.weekStart} (${state.historicalWeekCursor + 1}/${snap.historyWeeks.length}주차)${topHint}`;
+}
+
+/**
+ * Orders wholesale stock that arrives physically as a Cardboard Delivery Box outside the shop door!
+ */
+export function orderDeliveryBox(
+  state: GameState,
+  itemId: string,
+  quantity: number,
+): { success: boolean; cost: number; boxId?: string; reason?: string } {
+  if (quantity <= 0) return { success: false, cost: 0, reason: '수량은 1 이상이어야 합니다.' };
+  const item = state.items.find((i) => i.id === itemId);
+  if (!item) return { success: false, cost: 0, reason: '상품을 찾을 수 없습니다.' };
+  if (state.deliveryBoxes.length >= 6) {
+    return { success: false, cost: 0, reason: '매장 앞 배송 구역이 가득 찼습니다! 먼저 박스를 입고해 주세요.' };
+  }
+
+  const totalCost = item.currentWholesaleCost * quantity;
+  if (state.cash < totalCost) {
+    return { success: false, cost: totalCost, reason: '보유 자금이 부족합니다.' };
+  }
+
+  state.cash -= totalCost;
+  const boxId = `box-${state.day}-${Date.now()}-${state.deliveryBoxes.length}`;
+  state.deliveryBoxes.push({
+    id: boxId,
+    itemId: item.id,
+    itemName: item.nameKo,
+    quantity,
+    arrivedDay: state.day,
+    inspected: item.inspected,
+  });
+  return { success: true, cost: totalCost, boxId };
+}
+
+/**
+ * Unpacks & stocks a physical delivery box onto the shelf (also inspects quality!).
+ */
+export function stockDeliveryBox(
+  state: GameState,
+  boxId: string,
+): { success: boolean; itemName?: string; quantity?: number; quality?: number; reason?: string } {
+  const idx = state.deliveryBoxes.findIndex((b) => b.id === boxId);
+  if (idx === -1) return { success: false, reason: '배송 박스를 찾을 수 없습니다.' };
+  const box = state.deliveryBoxes[idx];
+  const item = state.items.find((i) => i.id === box.itemId);
+  if (!item) return { success: false, reason: '해당 상품을 찾을 수 없습니다.' };
+
+  const prevStock = item.stock;
+  item.stock += box.quantity;
+  item.freshness = (prevStock * item.freshness + box.quantity * 1.0) / Math.max(1, item.stock);
+  item.inspected = true;
+  item.estimatedQualityRange = [item.trueQuality, item.trueQuality];
+  if (item.shelfSlot === 'none') item.shelfSlot = 'main';
+  state.deliveryBoxes.splice(idx, 1);
+
+  return {
+    success: true,
+    itemName: item.nameKo,
+    quantity: box.quantity,
+    quality: Math.round(item.trueQuality * 100),
+  };
+}
+
+const STAFF_NAMES = ['민지', '준호', '서연', '태윤', '하은', '도현'];
+
+export function hireStaffMember(
+  state: GameState,
+  role: 'stocker' | 'cashier',
+): { success: boolean; cost: number; name?: string; reason?: string } {
+  if (state.staff.some((s) => s.role === role)) {
+    return {
+      success: false,
+      cost: 0,
+      reason: role === 'stocker' ? '이미 진열 직원이 근무 중입니다.' : '이미 계산 직원이 근무 중입니다.',
+    };
+  }
+  const hireFee = role === 'cashier' ? 320000 : 280000;
+  const dailyWage = role === 'cashier' ? 42000 : 36000;
+  if (state.cash < hireFee) {
+    return { success: false, cost: hireFee, reason: `채용 계약금(₩${hireFee.toLocaleString()})이 부족합니다.` };
+  }
+  state.cash -= hireFee;
+  const name = STAFF_NAMES[(state.staff.length + state.day) % STAFF_NAMES.length];
+  state.staff.push({
+    id: `staff-${role}-${Date.now()}`,
+    name,
+    role,
+    skill: 1,
+    dailyWage,
+    hiredDay: state.day,
+  });
+  return { success: true, cost: hireFee, name };
+}
+
+export function buildCustomerConsultPrompt(state: GameState): CustomerConsultPrompt | null {
+  const displayed = state.items.filter((i) => i.shelfSlot !== 'none');
+  if (displayed.length === 0) return null;
+
+  const topAi = [...displayed].sort((a, b) => b.aiVisibility - a.aiVisibility)[0];
+  const hiddenAlt = [...displayed]
+    .filter((i) => i.id !== topAi.id && i.stock > 0)
+    .sort((a, b) => a.aiVisibility - b.aiVisibility)[0] ?? null;
+
+  const citizen = state.citizens[(state.day * 7 + state.receipts.length) % state.citizens.length];
+  const purposeHints: Record<string, string> = {
+    ai_devotee: '사실 스펙은 잘 모르겠고, 그냥 AI가 제일 많이 추천하는 걸로 실패 없이 사고 싶어요.',
+    rational: '가격 대비 실제 내구성과 품질이 좋은지 꼼꼼히 따져보고 있어요. 거품 낀 유행템은 싫어요.',
+    taste_driven: `남들 다 쓰는 것보다 내 취향(${citizen.tasteTags.join('·')})에 딱 맞는 개성 있는 걸 찾고 있어요.`,
+    trend_chaser: '요즘 친구들 사이에서 제일 핫한 거 아니면 별로 눈이 안 가요!',
+    regular: '사장님 안목을 믿고 왔어요! 진짜 좋은 걸로 솔직하게 추천해 주세요.',
+    explorer: 'AI가 맨날 추천하는 뻔한 1위 말고, 숨은 보석 같은 제품이 있나요?',
+  };
+
+  return {
+    id: `consult-${state.day}-${citizen.id}`,
+    citizenId: citizen.id,
+    citizenName: citizen.name,
+    archetype: citizen.archetype,
+    preferredAi: citizen.preferredAi,
+    budget: citizen.budget,
+    requestedItemId: topAi.id,
+    requestedItemName: topAi.nameKo,
+    requestedInStock: topAi.stock > 0,
+    hiddenAltItemId: hiddenAlt?.id ?? null,
+    hiddenAltItemName: hiddenAlt?.nameKo ?? null,
+    purposeRevealed: false,
+    purposeHint: purposeHints[citizen.archetype] ?? '실용적이면서도 오래 쓸 수 있는 걸 찾고 있어요.',
+    resolved: false,
+  };
+}
+
+export function resolveCustomerConsultChoice(
+  state: GameState,
+  consult: CustomerConsultPrompt,
+  choice: 'sell_ai' | 'recommend_hidden' | 'take_reservation',
+): { outcomeText: string; cashDelta: number; soldItemId?: string } {
+  const citizen = state.citizens.find((c) => c.id === consult.citizenId);
+  const aiItem = state.items.find((i) => i.id === consult.requestedItemId);
+  const altItem = consult.hiddenAltItemId
+    ? state.items.find((i) => i.id === consult.hiddenAltItemId)
+    : undefined;
+
+  if (choice === 'sell_ai') {
+    if (!aiItem || aiItem.stock <= 0) {
+      return {
+        outcomeText: `${consult.citizenName}: "어, 재고가 없네요… 옆 가게 가볼게요."`,
+        cashDelta: 0,
+      };
+    }
+    aiItem.stock = Math.max(0, aiItem.stock - 1);
+    state.cash += aiItem.playerPrice;
+    state.algoAlignment = Math.min(100, state.algoAlignment + 4);
+    if (citizen) {
+      citizen.visits += 1;
+      citizen.shopTrust = Math.min(1, citizen.shopTrust + (aiItem.trueQuality >= 0.65 ? 0.08 : -0.06));
+    }
+    return {
+      outcomeText: `${consult.citizenName}: "역시 AI 추천 1위라 바로 결정했어요!" (+₩${aiItem.playerPrice.toLocaleString()})`,
+      cashDelta: aiItem.playerPrice,
+      soldItemId: aiItem.id,
+    };
+  }
+
+  if (choice === 'recommend_hidden' && altItem && altItem.stock > 0) {
+    const receptive =
+      !citizen ||
+      citizen.archetype !== 'ai_devotee' ||
+      consult.purposeRevealed ||
+      citizen.shopTrust >= 0.25;
+    if (receptive) {
+      altItem.stock = Math.max(0, altItem.stock - 1);
+      state.cash += altItem.playerPrice;
+      state.algoAlignment = Math.max(-100, state.algoAlignment - 6);
+      state.trustOrientation = Math.min(100, state.trustOrientation + 8);
+      altItem.wordOfMouth = Math.min(1, altItem.wordOfMouth + 0.1);
+      if (citizen) {
+        citizen.visits += 1;
+        citizen.shopTrust = Math.min(1, citizen.shopTrust + 0.24);
+        if (citizen.shopTrust >= 0.5) citizen.isRegular = true;
+        citizen.aiDependency = Math.max(0.1, citizen.aiDependency - 0.07);
+      }
+      return {
+        outcomeText: `${consult.citizenName}: "와, AI엔 안 뜨던 '${altItem.nameKo}'인데 훨씬 마음에 들어요! 단골 할게요!" (+₩${altItem.playerPrice.toLocaleString()})`,
+        cashDelta: altItem.playerPrice,
+        soldItemId: altItem.id,
+      };
+    }
+    if (citizen) citizen.shopTrust = Math.max(-1, citizen.shopTrust - 0.05);
+    return {
+      outcomeText: `${consult.citizenName}: "음… 그래도 AI가 추천 안 한 건 좀 불안하네요. 다음에 올게요." (먼저 사용 목적을 물어보면 설득률이 올라갑니다!)`,
+      cashDelta: 0,
+    };
+  }
+
+  // Reservation order
+  state.reservedOrderCount += 1;
+  state.trustOrientation = Math.min(100, state.trustOrientation + 5);
+  state.reputation = Math.min(5, state.reputation + 0.05);
+  if (citizen) citizen.shopTrust = Math.min(1, citizen.shopTrust + 0.14);
+  return {
+    outcomeText: `${consult.citizenName}: "친절하게 예약까지 받아주시네요! 입고되면 꼭 다시 올게요." (신뢰도 상승!)`,
+    cashDelta: 0,
   };
 }
 
@@ -448,6 +755,7 @@ export function applyLiveGenRankSnapshot(
     const entry = snapshot.entries[Math.min(snapshot.entries.length - 1, Math.max(0, brandDef.mappedRank - 1))];
     if (!entry) continue;
 
+    if (entry.entityId) item.mappedEntityId = entry.entityId;
     item.aiVisibility = entry.aiVisibility;
     item.trendMomentum = entry.trendMomentum;
     item.surfaceBias = { ...entry.surfaceBias };
@@ -577,6 +885,7 @@ export function unlockSubCategory(
     const item: ShopItemState = {
       id: `${pack.id}-${brand.id}`,
       brandDefId: brand.id,
+      mappedEntityId: entry?.entityId,
       nameKo: brand.nameKo,
       sectorId: pack.id,
       subCategoryId: brand.subCategoryId,
@@ -1017,13 +1326,50 @@ export function runBusinessDay(
     }
   }
 
+  // Guarantee at least 1 curious neighborhood shopper buys on open days when shelves have stock
+  if (buyers === 0 && displayedItems.length > 0) {
+    const stocked = displayedItems.find((d) => d.stock > 0);
+    const localCit = state.citizens.find((c) => c.archetype === 'explorer' || c.archetype === 'taste_driven') ?? state.citizens[0];
+    if (stocked && localCit) {
+      if (pack.engineType !== 'space') stocked.stock = Math.max(0, stocked.stock - 1);
+      stocked.dailySold += 1;
+      stocked.totalSold += 1;
+      visitors = Math.max(1, visitors + 1);
+      buyers += 1;
+      organicRegularSales += 1;
+      grossRevenue += stocked.playerPrice;
+      const shelfIndex = Math.max(0, displayedItems.findIndex((d) => d.id === stocked.id));
+      timeline.unshift({
+        id: `ev-${state.day}-guaranteed-local`,
+        hour: 9.45,
+        kind: 'buy',
+        citizenId: localCit.id,
+        citizenName: localCit.name,
+        archetype: localCit.archetype,
+        isRegular: localCit.isRegular,
+        itemId: stocked.id,
+        itemName: stocked.nameKo,
+        shelfIndex: shelfIndex % 6,
+        price: stocked.playerPrice,
+        wasAiDriven: false,
+        bubbleText: '새로 열린 가게네! 구경 왔어요~',
+        tone: 'positive',
+      });
+      reviews.push({
+        citizenName: localCit.name,
+        text: `"${stocked.nameKo}" 첫 손님으로 사 가요! 번창하세요!`,
+        tone: 'positive',
+      });
+    }
+  }
+
   // Unmanned shrinkage (small random loss mitigated by CCTV/sensors)
   let spoilageLoss = applyDailyFreshnessAndSpoilage(state.items, freshnessLevel);
   if (retailBonus && retailBonus.shrinkageRisk > 0 && dayRng.chance(retailBonus.shrinkageRisk)) {
     spoilageLoss += Math.round(grossRevenue * 0.04);
   }
 
-  const { rentCost, staffCost, royaltyCost } = computeDailyOperatingCosts(
+  const { rentCost, staffCost: baseStaffCost, royaltyCost } = computeDailyOperatingCosts(
     pack,
     state.shopLevel,
     state.isUnmannedMode,
@@ -1031,6 +1377,12 @@ export function runBusinessDay(
     grossRevenue,
     franchise,
   );
+  const hiredWages = (state.staff ?? []).reduce((sum, s) => sum + s.dailyWage, 0);
+  const staffCost = baseStaffCost + hiredWages;
+  // Hired staff gain skill over time
+  for (const s of state.staff ?? []) {
+    if (state.day % 5 === 0 && s.skill < 5) s.skill += 1;
+  }
 
   // Kitchen ingredient daily prep cost for sold items
   const kitchenPrepCost =
@@ -1171,6 +1523,22 @@ export function runBusinessDay(
   state.week = Math.floor((state.day - 1) / 7) + 1;
   state.weather = nextWeather;
   state.actionPoints = state.maxActionPoints;
+
+  // In Historical Replay Mode: 1 real GenRank week = 1 game day in chronological order!
+  if (state.marketMode === 'historical_replay') {
+    state.historicalWeekCursor += 1;
+    applyHistoricalWeekAtCursor(state, pack);
+    const recomputed = computeDualThematicMeters(
+      state.items,
+      state.citizens,
+      state.startupType,
+      franchise,
+    );
+    state.aiVisibilityMeter = recomputed.aiVisibilityMeter;
+    state.belovedMeter = recomputed.belovedMeter;
+  }
+  state.trendLockedDay = state.day;
+
   state.phase = state.pendingEvent ? 'event' : 'morning';
 
   return receipt;

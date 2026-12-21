@@ -1,6 +1,7 @@
 import type {
   AiSurfaceId,
   DataSourceStatus,
+  GenRankHistoricalWeek,
   GenRankMarketSnapshot,
   GenRankNormalizedEntry,
   GenRankOriginalFact,
@@ -34,13 +35,31 @@ export interface RawGenRankRankingRow {
   previous_rank: number | null;
 }
 
+export interface RawGenRankHistoryWeek {
+  week_start: string;
+  methodology_version: string | null;
+  rankings: Array<{
+    id: string;
+    name: string;
+    rank: number;
+    score: number;
+  }>;
+}
+
 export interface RawGenRankRankingsPayload {
   week_start: string;
   previous_week?: string | null;
   methodology_version?: string;
   rankings: RawGenRankRankingRow[];
+  historyWeeks?: RawGenRankHistoryWeek[];
   matrixByEntityId?: Record<string, Partial<Record<AiSurfaceId, number>>>;
   topCitations?: string[];
+}
+
+function majorVersionOf(ver: string | null | undefined): string | null {
+  if (!ver) return null;
+  const m = ver.replace(/^v/i, '').split('.')[0];
+  return m || null;
 }
 
 /**
@@ -105,6 +124,7 @@ export function normalizeGenRankPayload(
     };
 
     return {
+      entityId: row.id,
       rank: row.rank,
       previousRank: row.previous_rank,
       aiVisibility,
@@ -119,6 +139,55 @@ export function normalizeGenRankPayload(
       ? `https://www.genrank.com/ko-kr/c/${sourceKey}`
       : `https://www.genrank.com/ko-kr/q/${sourceKey}`;
 
+  // Normalize chronological weekly history (oldest -> newest) with methodology-break detection!
+  const historyWeeks: GenRankHistoricalWeek[] = [];
+  if (Array.isArray(payload.historyWeeks) && payload.historyWeeks.length > 0) {
+    let prevMajor: string | null = null;
+    let prevRankMap = new Map<string, number>();
+
+    for (const hw of payload.historyWeeks) {
+      const curMajor = majorVersionOf(hw.methodology_version);
+      const isMajorMethodBreak = Boolean(prevMajor && curMajor && prevMajor !== curMajor);
+      const sorted = [...hw.rankings].sort((a, b) => a.rank - b.rank);
+      const wMax = Math.max(1, sorted[0]?.score ?? 1);
+      const nextRankMap = new Map<string, number>();
+
+      const weekEntries: GenRankNormalizedEntry[] = sorted.slice(0, 15).map((r) => {
+        nextRankMap.set(r.id, r.rank);
+        const vis = Math.min(1, Math.max(0.05, Math.pow(Math.max(0, r.score) / wMax, 0.72)));
+        const prevR = isMajorMethodBreak ? null : (prevRankMap.get(r.id) ?? null);
+        const mom = prevR === null ? 0 : Math.max(-1, Math.min(1, (prevR - r.rank) / 5));
+        const sb = {} as Record<AiSurfaceId, number>;
+        for (const s of AI_SURFACE_IDS) sb[s] = vis;
+        return {
+          entityId: r.id,
+          rank: r.rank,
+          previousRank: prevR,
+          unranked: false,
+          aiVisibility: vis,
+          trendMomentum: mom,
+          surfaceBias: sb,
+          originalFact: {
+            rank: r.rank,
+            previousRank: prevR,
+            realBrandName: r.name,
+            score: r.score,
+          },
+        };
+      });
+
+      historyWeeks.push({
+        weekStart: hw.week_start,
+        methodologyVersion: hw.methodology_version,
+        isMajorMethodBreak,
+        entries: weekEntries,
+      });
+
+      prevMajor = curMajor ?? prevMajor;
+      prevRankMap = nextRankMap;
+    }
+  }
+
   return {
     sourceKey,
     sourceType,
@@ -131,6 +200,7 @@ export function normalizeGenRankPayload(
     sourceUrl,
     topCitations: payload.topCitations ?? ['blog.naver.com', 'map.naver.com', 'youtube.com'],
     entries,
+    historyWeeks,
   };
 }
 
@@ -204,6 +274,41 @@ export function buildFallbackSnapshot(
     matrixByEntityId[row.id] = m;
   }
 
+  // Build a deterministic 8-week chronological offline fallback history (clearly marked SIMULATION_FALLBACK)
+  // Each consecutive week rotates the surging #1 brand clearly so Day 1 vs Day 2 trends visibly shift!
+  const fallbackDates = [
+    '2026-11-01', '2026-11-08', '2026-11-15', '2026-11-22',
+    '2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20',
+  ];
+  const historyWeeks: RawGenRankHistoryWeek[] = fallbackDates.map((ws, wi) => {
+    const ver = wi < 5 ? '4.3' : `7.${wi - 5}`;
+    const topPool = Math.min(4, rankings.length);
+    const surgingSlot = wi % Math.max(1, topPool);
+    const coolingSlot = (wi + topPool - 1) % Math.max(1, topPool);
+    const baseTop = rankings[0]?.score ?? 120;
+
+    const shifted = rankings
+      .map((r, ri) => {
+        let score = r.score;
+        if (ri === surgingSlot) {
+          score = baseTop * 1.18;
+        } else if (ri === coolingSlot && ri !== surgingSlot) {
+          score = baseTop * 0.62;
+        } else {
+          score = r.score * (0.88 + ((wi * 3 + ri * 5) % 7) * 0.03);
+        }
+        return {
+          id: r.id,
+          name: r.name,
+          score: Number(Math.max(12, score).toFixed(1)),
+          rank: 0,
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .map((r, idx) => ({ ...r, rank: idx + 1 }));
+    return { week_start: ws, methodology_version: ver, rankings: shifted };
+  });
+
   return normalizeGenRankPayload(
     sourceKey,
     sourceType,
@@ -212,6 +317,7 @@ export function buildFallbackSnapshot(
       previous_week: '2026-12-13',
       methodology_version: 'v7.2',
       rankings,
+      historyWeeks,
       matrixByEntityId,
       topCitations: ['blog.naver.com', 'map.naver.com', 'youtube.com', 'tistory.com'],
     },

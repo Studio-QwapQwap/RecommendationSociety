@@ -7,13 +7,18 @@ import {
 import {
   applyLiveGenRankSnapshot,
   assignShelfSlot,
+  buildCustomerConsultPrompt,
   chooseGrowthBranch,
   continueEndlessMode,
   createNewGame,
+  movePlacedObject,
+  orderDeliveryBox,
   orderStock,
+  resolveCustomerConsultChoice,
   resolveSocialEvent,
   runBusinessDay,
   setItemPrice,
+  stockDeliveryBox,
   upgradeEquipment,
 } from '../src/sim/engine.ts';
 import { developSignatureRecipe } from '../src/sim/engines/kitchen.ts';
@@ -339,5 +344,81 @@ describe('Recommendation Society — Phase 1 Simulation & Balance Tests', () => 
       runBusinessDay(state, elec);
     }
     assert.ok(state.chronicles.length >= 1, 'Endless mode should issue Quarterly City Chronicles');
+  });
+
+  it('verifies end-to-end tycoon loop: shelf move, delivery box stock, consult, Day 1->Day 2 carryover & distinct trend lock', () => {
+    const elec = getSectorPackById('electronics');
+    const state = createNewGame({
+      seed: 20270501,
+      pack: elec,
+      mode: 'standard_28',
+      marketMode: 'historical_replay',
+      useTestMarketData: true,
+      startWeekIndex: 0,
+      startupType: 'independent',
+      shopName: '테스트 전자상점',
+    });
+
+    // 1. Verify Day 1 trend is locked
+    assert.equal(state.day, 1);
+    assert.equal(state.trendLockedDay, 1);
+    const day1Week = state.activeEditionWeek;
+    const day1TopItem = [...state.items].sort((a, b) => b.aiVisibility - a.aiVisibility)[0];
+    assert.ok(day1TopItem, 'Day 1 must have a #1 trending item');
+
+    // 2. Move a shelf on the 6x3 floor grid
+    const shelf1 = state.layout.objects.find((o) => o.kind === 'shelf')!;
+    const moveRes = movePlacedObject(state, shelf1.id, 3, 2);
+    assert.equal(moveRes.success, true);
+    assert.equal(shelf1.col, 3);
+    assert.equal(shelf1.row, 2);
+
+    // 3. Order two delivery boxes: stock 1 box today, leave 1 box outside to carry over into Day 2!
+    const targetItem = state.items[0];
+    const stockBeforeOrder = targetItem.stock;
+    const box1Res = orderDeliveryBox(state, targetItem.id, 5);
+    const box2Res = orderDeliveryBox(state, targetItem.id, 3);
+    assert.equal(box1Res.success, true);
+    assert.equal(box2Res.success, true);
+    assert.equal(state.deliveryBoxes.length, 2);
+
+    const stockRes = stockDeliveryBox(state, box1Res.boxId!);
+    assert.equal(stockRes.success, true);
+    assert.equal(targetItem.stock, stockBeforeOrder + 5);
+    assert.equal(state.deliveryBoxes.length, 1);
+
+    // 4. Customer consultation: ask purpose & sell AI item -> stock decreases & cash increases
+    const consult = buildCustomerConsultPrompt(state)!;
+    assert.ok(consult !== null);
+    consult.purposeRevealed = true;
+    const cashBeforeConsult = state.cash;
+    const reqItem = state.items.find((i) => i.id === consult.requestedItemId)!;
+    const reqStockBefore = reqItem.stock;
+    const consultRes = resolveCustomerConsultChoice(state, consult, 'sell_ai');
+    assert.ok(consultRes.cashDelta > 0);
+    assert.equal(state.cash, cashBeforeConsult + consultRes.cashDelta);
+    assert.equal(reqItem.stock, reqStockBefore - 1);
+
+    // 5. Run Day 1 -> Day 2 transition
+    const receipt = runBusinessDay(state, elec);
+    assert.equal(receipt.day, 1);
+    assert.ok(receipt.buyers >= 1, 'Day 1 must have at least 1 buyer');
+
+    // 6. Verify Day 2 carryover: moved shelf, unstocked delivery box, remaining stock
+    assert.equal(state.day, 2);
+    assert.equal(state.trendLockedDay, 2);
+    const movedShelfDay2 = state.layout.objects.find((o) => o.id === shelf1.id)!;
+    assert.equal(movedShelfDay2.col, 3);
+    assert.equal(movedShelfDay2.row, 2);
+    assert.equal(state.deliveryBoxes.length, 1, 'Unstocked Day 1 delivery box must carry over to Day 2');
+
+    // 7. Verify Day 2 GenRank trend DIFFERS from Day 1 trend!
+    assert.notEqual(state.activeEditionWeek, day1Week, 'Day 2 edition week must advance from Day 1');
+    const day2TopItem = [...state.items].sort((a, b) => b.aiVisibility - a.aiVisibility)[0];
+    assert.notEqual(
+      day2TopItem.id,
+      day1TopItem.id,
+      `Day 2 #1 trend (${day2TopItem.nameKo}) must differ from Day 1 #1 trend (${day1TopItem.nameKo})`,
+    );
   });
 });

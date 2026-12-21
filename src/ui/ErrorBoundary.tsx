@@ -40,6 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="btn-secondary"
                 onClick={() => {
                   localStorage.removeItem('recommendation_society_save_v1');
+                  localStorage.removeItem('recommendation_society_save_v2');
                   window.location.reload();
                 }}
               >

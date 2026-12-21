@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { GameMode, SectorGroup, StartupType } from '../sim/types.ts';
+import type { GameMode, MarketMode, SectorGroup, StartupType } from '../sim/types.ts';
 import { ALL_SECTOR_PACKS, getSectorPackById } from '../sim/sectors/index.ts';
 import { useGameStore } from '../store/gameStore.ts';
 
@@ -18,6 +18,9 @@ export function StartupWizard() {
   const [startupType, setStartupType] = useState<StartupType>('independent');
   const [franchiseId, setFranchiseId] = useState<string>('');
   const [mode, setMode] = useState<GameMode>('standard_28');
+  const [marketMode, setMarketMode] = useState<MarketMode>('historical_replay');
+  const [useTestMarketData, setUseTestMarketData] = useState<boolean>(true);
+  const [startWeekIndex, setStartWeekIndex] = useState<number>(0);
   const [shopName, setShopName] = useState<string>('');
   const [launching, setLaunching] = useState(false);
 
@@ -57,6 +60,9 @@ export function StartupWizard() {
       startupType,
       franchiseId: startupType === 'franchise' ? activeFranchise?.id : null,
       mode,
+      marketMode,
+      useTestMarketData,
+      startWeekIndex,
       shopName,
     });
     setLaunching(false);
@@ -185,7 +191,61 @@ export function StartupWizard() {
             </div>
           )}
 
-          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>2. 진행 방식 (결산 후 무한 이어하기 지원!)</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>2. GenRank 시장 데이터 방식 (1주 = 1영업일)</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+            <button
+              type="button"
+              className={`btn-sm ${marketMode === 'historical_replay' && useTestMarketData ? 'active' : ''}`}
+              onClick={() => {
+                setMarketMode('historical_replay');
+                setUseTestMarketData(true);
+              }}
+            >
+              🧪 역사 재현 (테스트 데이터 · 1·2일차 변동 검증)
+            </button>
+            <button
+              type="button"
+              className={`btn-sm ${marketMode === 'historical_replay' && !useTestMarketData ? 'active' : ''}`}
+              onClick={() => {
+                setMarketMode('historical_replay');
+                setUseTestMarketData(false);
+              }}
+            >
+              📡 역사 재현 (GenRank 실데이터)
+            </button>
+            <button
+              type="button"
+              className={`btn-sm ${marketMode === 'free_sandbox' ? 'active' : ''}`}
+              onClick={() => {
+                setMarketMode('free_sandbox');
+                setUseTestMarketData(true);
+              }}
+            >
+              🎲 자유 경영 (동적 엔진)
+            </button>
+          </div>
+
+          {marketMode === 'historical_replay' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, fontSize: 12 }}>
+              <span style={{ color: '#57534e', fontWeight: 700 }}>시작 주차:</span>
+              {[
+                { idx: 0, label: '1주차 (2026-11-01)' },
+                { idx: 2, label: '3주차 (2026-11-15)' },
+                { idx: 4, label: '5주차 (2026-11-29)' },
+              ].map((w) => (
+                <button
+                  key={w.idx}
+                  type="button"
+                  className={`btn-sm ${startWeekIndex === w.idx ? 'active' : ''}`}
+                  onClick={() => setStartWeekIndex(w.idx)}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>3. 진행 방식 (결산 후 무한 이어하기 지원!)</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
             <button
               type="button"
@@ -210,7 +270,7 @@ export function StartupWizard() {
             </button>
           </div>
 
-          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>3. 상점 이름 (선택)</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>4. 상점 이름 (선택)</div>
           <input
             type="text"
             className="text-input"

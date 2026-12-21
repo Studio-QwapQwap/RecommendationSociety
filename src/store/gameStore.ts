@@ -1,30 +1,37 @@
 import { create } from 'zustand';
 import type {
+  CustomerConsultPrompt,
   DailyReceipt,
   DayTimelineEvent,
   FloorThemeId,
   GameMode,
   GameState,
   GrowthBranchType,
+  MarketMode,
   ShelfSlot,
   StartupType,
 } from '../sim/types.ts';
 import { getSectorPackById } from '../sim/sectors/index.ts';
 import {
   applyFloorTheme,
+  applyHistoricalWeekAtCursor,
   applyLiveGenRankSnapshot,
   assignShelfSlot,
+  buildCustomerConsultPrompt,
   chooseGrowthBranch,
   continueEndlessMode,
   createDefaultShopLayout,
   createNewGame,
+  hireStaffMember,
   movePlacedObject,
-  orderStock,
+  orderDeliveryBox,
   placeNewTileObject,
   removePlacedDecor,
+  resolveCustomerConsultChoice,
   resolveSocialEvent,
   runBusinessDay,
   setItemPrice,
+  stockDeliveryBox,
   unlockSubCategory,
   upgradeEquipment,
 } from '../sim/engine.ts';
@@ -36,7 +43,7 @@ import { fetchSectorMarketSnapshot } from '../api/genrankClient.ts';
 import { soundEngine } from '../audio/soundEngine.ts';
 
 export type ScreenMode = 'title' | 'wizard' | 'playing';
-export type DrawerTab = 'none' | 'stock' | 'decor' | 'facility' | 'market' | 'citizens' | 'recipe';
+export type OfficeAppTab = 'order' | 'price' | 'recipe' | 'market' | 'staff' | 'decor' | 'growth' | 'citizens';
 
 export interface BuildToolSelection {
   mode: 'none' | 'place' | 'move' | 'remove';
@@ -58,9 +65,11 @@ export interface LiveDayPlayback {
   liveStockByItemId: Record<string, number>;
   dispatchedEvents: DayTimelineEvent[];
   recentLog: Array<{ id: string; text: string; tone: 'positive' | 'neutral' | 'negative' }>;
+  consultSpawned: boolean;
+  consultReady: boolean;
 }
 
-const SAVE_KEY = 'recommendation_society_save_v1';
+const SAVE_KEY = 'recommendation_society_save_v2';
 let playbackTimerId: number | null = null;
 
 function clearPlaybackTimer(): void {
@@ -78,21 +87,29 @@ function persistState(state: GameState | null): void {
     }
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch {
-    // Ignore storage quota issues
+    // Ignore quota issues
   }
 }
 
 function loadPersistedState(): GameState | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_KEY) ?? localStorage.getItem('recommendation_society_save_v1');
     if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
     if (!parsed || typeof parsed.sectorId !== 'string' || !Array.isArray(parsed.items)) return null;
     getSectorPackById(parsed.sectorId);
-    // Backward-compatible migration for older saved games before layout existed
+    // Migrate older saves seamlessly
     if (!parsed.layout || !Array.isArray(parsed.layout.objects)) {
       parsed.layout = createDefaultShopLayout(parsed.startupType ?? 'independent');
     }
+    if (!Array.isArray(parsed.deliveryBoxes)) parsed.deliveryBoxes = [];
+    if (!Array.isArray(parsed.staff)) parsed.staff = [];
+    if (!parsed.marketMode) parsed.marketMode = 'historical_replay';
+    if (typeof parsed.historicalWeekCursor !== 'number') parsed.historicalWeekCursor = 0;
+    if (!parsed.activeEditionWeek) parsed.activeEditionWeek = '2026-12-20';
+    if (!parsed.activeMethodologyVersion) parsed.activeMethodologyVersion = 'v7.2';
+    if (typeof parsed.reservedOrderCount !== 'number') parsed.reservedOrderCount = 0;
+    if (typeof parsed.trendLockedDay !== 'number') parsed.trendLockedDay = parsed.day;
     return parsed;
   } catch {
     return null;
@@ -106,38 +123,43 @@ function cloneState(s: GameState): GameState {
 interface GameStore {
   screen: ScreenMode;
   state: GameState | null;
-  activeDrawer: DrawerTab;
-  selectedCurations: Record<string, string>;
-  curationModalOpen: boolean;
+
+  // Diegetic In-Game UI Modals (NO website sidebars!)
+  officePcOpen: boolean;
+  officePcTab: OfficeAppTab;
+  checkoutRegisterOpen: boolean;
+  activeConsult: CustomerConsultPrompt | null;
   cityMapOpen: boolean;
-  tutorialDismissed: boolean;
-  soundMuted: boolean;
   lastReceipt: DailyReceipt | null;
-  eventOutcomeToast: string | null;
-  toast: string | null;
+
+  // Player physical interaction state in 2D top-down world
+  carryingBoxId: string | null;
+  nearbyPrompt: string | null;
+  buildTool: BuildToolSelection;
+
+  // Live day playback & audio
   isDayAnimating: boolean;
   livePlayback: LiveDayPlayback | null;
   simSpeed: 1 | 2 | 3;
-  manualCheckoutEnabled: boolean;
-  buildTool: BuildToolSelection;
+  soundMuted: boolean;
+  bgmEnabled: boolean;
+  toast: string | null;
+  eventOutcomeToast: string | null;
   syncingGenRank: boolean;
   hasSavedGame: boolean;
 
   goToTitle: () => void;
   goToWizard: () => void;
   resumeSavedGame: () => void;
-  setDrawer: (tab: DrawerTab) => void;
-  cycleSimSpeed: () => void;
-  toggleManualCheckout: () => void;
-  setBuildTool: (tool: BuildToolSelection) => void;
-  handleFloorTileClick: (col: number, row: number) => void;
-  selectFloorTheme: (themeId: FloorThemeId) => void;
-  ringUpNextCustomer: () => void;
-  enqueueCustomerAtCounter: (ev: DayTimelineEvent) => void;
-  setCurationModalOpen: (open: boolean) => void;
+  openOfficePc: (tab?: OfficeAppTab) => void;
+  closeOfficePc: () => void;
+  setOfficePcTab: (tab: OfficeAppTab) => void;
+  setCheckoutRegisterOpen: (open: boolean) => void;
   setCityMapOpen: (open: boolean) => void;
-  dismissTutorial: () => void;
+  setNearbyPrompt: (prompt: string | null) => void;
+  cycleSimSpeed: () => void;
   toggleSoundMute: () => void;
+  toggleBgm: () => void;
   clearToast: () => void;
 
   startNewShop: (opts: {
@@ -145,12 +167,21 @@ interface GameStore {
     startupType: StartupType;
     franchiseId?: string | null;
     mode: GameMode;
+    marketMode: MarketMode;
+    useTestMarketData?: boolean;
+    startWeekIndex: number;
     shopName: string;
   }) => Promise<void>;
 
   syncLiveGenRank: (forceRefresh?: boolean) => Promise<void>;
 
-  orderItem: (itemId: string, qty: number) => void;
+  // Physical Delivery Boxes & Stocking (Supermarket Simulator loop!)
+  orderBox: (itemId: string, qty: number) => void;
+  pickupDeliveryBox: (boxId?: string) => void;
+  stockCarriedBoxOnShelf: () => void;
+  autoStockAllBoxesByStaff: () => void;
+
+  // Shop Operations
   updateItemPrice: (itemId: string, price: number) => void;
   moveShelfSlot: (itemId: string, slot: ShelfSlot) => void;
   inspectItem: (itemId: string) => void;
@@ -160,9 +191,23 @@ interface GameStore {
   buyEquipmentUpgrade: (equipId: string) => void;
   unlockSubCat: (subCatId: string) => void;
   pickGrowthBranch: (branch: GrowthBranchType, annexSectorId?: string) => void;
-  queueCuration: (citizenId: string, itemId: string) => void;
+  hireStaff: (role: 'stocker' | 'cashier') => void;
 
-  openBusinessDay: (instant?: boolean) => void;
+  // Interactive Build/Decor Mode
+  setBuildTool: (tool: BuildToolSelection) => void;
+  handleFloorTileClick: (col: number, row: number) => void;
+  selectFloorTheme: (themeId: FloorThemeId) => void;
+
+  // Interactive Checkout Register & Customer Consultations
+  enqueueCustomerAtCounter: (ev: DayTimelineEvent) => void;
+  completeCheckoutForHead: (isManualBonus?: boolean) => void;
+  triggerCustomerConsult: () => void;
+  askConsultPurpose: () => void;
+  chooseConsultAction: (choice: 'sell_ai' | 'recommend_hidden' | 'take_reservation') => void;
+  closeConsult: () => void;
+
+  // Day Progression
+  openBusinessDay: () => void;
   skipToCloseDay: () => void;
   closeReceiptModal: () => void;
   chooseSocialEventOption: (choiceId: string) => void;
@@ -172,189 +217,103 @@ interface GameStore {
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'title',
   state: null,
-  activeDrawer: 'none',
-  selectedCurations: {},
-  curationModalOpen: false,
+  officePcOpen: false,
+  officePcTab: 'order',
+  checkoutRegisterOpen: false,
+  activeConsult: null,
   cityMapOpen: false,
-  tutorialDismissed: false,
-  soundMuted: false,
   lastReceipt: null,
-  eventOutcomeToast: null,
-  toast: null,
+  carryingBoxId: null,
+  nearbyPrompt: null,
+  buildTool: { mode: 'none' },
   isDayAnimating: false,
   livePlayback: null,
   simSpeed: 1,
-  manualCheckoutEnabled: true,
-  buildTool: { mode: 'none' },
+  soundMuted: false,
+  bgmEnabled: false,
+  toast: null,
+  eventOutcomeToast: null,
   syncingGenRank: false,
   hasSavedGame: Boolean(loadPersistedState()),
 
   goToTitle: () => {
     clearPlaybackTimer();
-    set({ screen: 'title', activeDrawer: 'none', isDayAnimating: false, livePlayback: null });
+    set({
+      screen: 'title',
+      officePcOpen: false,
+      checkoutRegisterOpen: false,
+      activeConsult: null,
+      isDayAnimating: false,
+      livePlayback: null,
+    });
   },
   goToWizard: () => {
     clearPlaybackTimer();
-    set({ screen: 'wizard', activeDrawer: 'none', isDayAnimating: false, livePlayback: null });
+    set({
+      screen: 'wizard',
+      officePcOpen: false,
+      checkoutRegisterOpen: false,
+      activeConsult: null,
+      isDayAnimating: false,
+      livePlayback: null,
+    });
   },
   resumeSavedGame: () => {
     const saved = loadPersistedState();
     if (!saved) return;
+    // IMPORTANT: Never overwrite the locked same-day trend on reload/reopen!
     set({
       state: saved,
       screen: 'playing',
-      activeDrawer: 'none',
+      officePcOpen: false,
+      checkoutRegisterOpen: false,
+      activeConsult: null,
       lastReceipt: null,
       livePlayback: null,
       isDayAnimating: false,
-      toast: `다시 돌아오셨네요! "${saved.shopName}" ${saved.day}일차 영업을 이어갑니다.`,
+      carryingBoxId: null,
+      toast: `"${saved.shopName}" Day ${saved.day} (${saved.activeEditionWeek} 트렌드 고정) 출근 완료!`,
     });
-    void get().syncLiveGenRank(false);
   },
-  setDrawer: (tab) =>
+
+  openOfficePc: (tab) => {
+    soundEngine.playClick();
     set((s) => ({
-      activeDrawer: s.activeDrawer === tab ? 'none' : tab,
-      buildTool: s.activeDrawer === tab || tab !== 'decor' ? { mode: 'none' } : s.buildTool,
-    })),
-  cycleSimSpeed: () =>
-    set((s) => ({ simSpeed: s.simSpeed === 1 ? 2 : s.simSpeed === 2 ? 3 : 1 })),
-  toggleManualCheckout: () =>
-    set((s) => ({
-      manualCheckoutEnabled: !s.manualCheckoutEnabled,
-      toast: !s.manualCheckoutEnabled
-        ? '💳 직접 계산 모드 ON — 계산대 손님을 직접 클릭(또는 Space)하면 친절 보너스!'
-        : '🤖 자동 계산 모드 ON — 손님이 계산대에서 자동으로 결제합니다.',
-    })),
-  setBuildTool: (tool) => set({ buildTool: tool }),
-  handleFloorTileClick: (col, row) => {
-    const cur = get().state;
-    const tool = get().buildTool;
-    if (!cur || get().isDayAnimating || tool.mode === 'none') return;
-    const cloned = cloneState(cur);
-
-    if (tool.mode === 'place' && tool.defId) {
-      const res = placeNewTileObject(cloned, tool.defId, col, row);
-      if (!res.success) {
-        set({ toast: res.reason ?? '설치할 수 없는 위치입니다.' });
-        return;
-      }
-      persistState(cloned);
-      soundEngine.playSuccessSparkle();
-      set({
-        state: cloned,
-        toast: `🛠️ 바닥 (${col + 1}, ${row + 1})에 설치 완료! (-₩${res.cost.toLocaleString()})`,
-      });
-      return;
-    }
-
-    if (tool.mode === 'move') {
-      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
-      if (!tool.movingObjectId) {
-        if (!existing) {
-          set({ toast: '이동할 매대·계산대·소품을 먼저 클릭해 선택하세요!' });
-          return;
-        }
-        soundEngine.playClick();
-        set({
-          buildTool: { mode: 'move', movingObjectId: existing.id },
-          toast: '이동할 빈 바닥 타일을 클릭하세요!',
-        });
-        return;
-      }
-      const res = movePlacedObject(cloned, tool.movingObjectId, col, row);
-      if (!res.success) {
-        set({ toast: res.reason ?? '해당 위치로 이동할 수 없습니다.' });
-        return;
-      }
-      persistState(cloned);
-      soundEngine.playClick();
-      set({
-        state: cloned,
-        buildTool: { mode: 'move', movingObjectId: undefined },
-        toast: '✅ 위치를 깔끔하게 이동했습니다!',
-      });
-      return;
-    }
-
-    if (tool.mode === 'remove') {
-      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
-      if (!existing) return;
-      const res = removePlacedDecor(cloned, existing.id);
-      if (!res.success) {
-        set({ toast: res.reason ?? '철거할 수 없습니다.' });
-        return;
-      }
-      persistState(cloned);
-      soundEngine.playClick();
-      set({
-        state: cloned,
-        toast: `🧹 철거 완료! (+₩${res.refund.toLocaleString()} 환급)`,
-      });
-    }
+      officePcOpen: true,
+      officePcTab: tab ?? s.officePcTab,
+      buildTool: { mode: 'none' },
+    }));
   },
-  selectFloorTheme: (themeId) => {
-    const cur = get().state;
-    if (!cur || get().isDayAnimating) return;
-    const cloned = cloneState(cur);
-    const res = applyFloorTheme(cloned, themeId);
-    if (!res.success) {
-      set({ toast: res.reason ?? '인테리어 변경에 실패했습니다.' });
-      return;
-    }
-    persistState(cloned);
-    soundEngine.playSuccessSparkle();
-    set({
-      state: cloned,
-      toast: res.cost > 0 ? `🎨 매장 인테리어 시공 완료! (-₩${res.cost.toLocaleString()})` : '🎨 매장 인테리어를 변경했습니다!',
-    });
+  closeOfficePc: () => set({ officePcOpen: false }),
+  setOfficePcTab: (tab) => {
+    soundEngine.playClick();
+    set({ officePcTab: tab });
   },
-  enqueueCustomerAtCounter: (ev) => {
-    const pb = get().livePlayback;
-    if (!pb) return;
-    if (pb.pendingCheckoutQueue.some((e) => e.id === ev.id) || pb.completedCheckoutIds.includes(ev.id)) return;
-    set({
-      livePlayback: {
-        ...pb,
-        pendingCheckoutQueue: [...pb.pendingCheckoutQueue, ev],
-      },
-    });
+  setCheckoutRegisterOpen: (open) => {
+    soundEngine.playClick();
+    set({ checkoutRegisterOpen: open });
   },
-  ringUpNextCustomer: () => {
-    const pb = get().livePlayback;
-    if (!pb || pb.pendingCheckoutQueue.length === 0) return;
-    const [head, ...rest] = pb.pendingCheckoutQueue;
-    const tip = Math.max(500, Math.round((head.price ?? 5000) * 0.04));
-    soundEngine.playCoin();
-    set({
-      livePlayback: {
-        ...pb,
-        pendingCheckoutQueue: rest,
-        completedCheckoutIds: [...pb.completedCheckoutIds, head.id],
-        liveRevenue: pb.liveRevenue + (head.price ?? 0) + tip,
-        liveSoldCount: pb.liveSoldCount + 1,
-        manualCheckoutBonusCash: pb.manualCheckoutBonusCash + tip,
-        manualCheckedCount: pb.manualCheckedCount + 1,
-        recentLog: [
-          {
-            id: `chk-${head.id}`,
-            text: `💳 직접 계산 완료! ${head.citizenName} → "${head.itemName}" (+₩${((head.price ?? 0) + tip).toLocaleString()} 친절팁 포함!)`,
-            tone: 'positive' as const,
-          },
-          ...pb.recentLog,
-        ].slice(0, 4),
-      },
-    });
-  },
-  setCurationModalOpen: (open) => set({ curationModalOpen: open }),
   setCityMapOpen: (open) => {
     soundEngine.playClick();
     set({ cityMapOpen: open });
   },
-  dismissTutorial: () => set({ tutorialDismissed: true }),
+  setNearbyPrompt: (prompt) => set({ nearbyPrompt: prompt }),
+  cycleSimSpeed: () =>
+    set((s) => ({ simSpeed: s.simSpeed === 1 ? 2 : s.simSpeed === 2 ? 3 : 1 })),
   toggleSoundMute: () => set({ soundMuted: soundEngine.toggleMute() }),
+  toggleBgm: () => set({ bgmEnabled: soundEngine.toggleBgm() }),
   clearToast: () => set({ toast: null, eventOutcomeToast: null }),
 
-  startNewShop: async ({ sectorId, startupType, franchiseId, mode, shopName }) => {
+  startNewShop: async ({
+    sectorId,
+    startupType,
+    franchiseId,
+    mode,
+    marketMode,
+    useTestMarketData = true,
+    startWeekIndex,
+    shopName,
+  }) => {
     clearPlaybackTimer();
     const pack = getSectorPackById(sectorId);
     const seed = Math.floor(Date.now() % 100000000);
@@ -362,40 +321,74 @@ export const useGameStore = create<GameStore>((set, get) => ({
       seed,
       pack,
       mode,
+      marketMode,
+      useTestMarketData,
+      startWeekIndex,
       startupType,
       franchiseId,
       shopName,
     });
+    // If live API mode is chosen, unlock Day 1 temporarily so initial fetch can populate live history before locking
+    if (!useTestMarketData) {
+      nextState.trendLockedDay = 0;
+    }
     persistState(nextState);
     set({
       state: nextState,
       screen: 'playing',
-      activeDrawer: 'none',
-      selectedCurations: {},
+      officePcOpen: false,
+      checkoutRegisterOpen: false,
+      activeConsult: null,
       lastReceipt: null,
       livePlayback: null,
       isDayAnimating: false,
+      carryingBoxId: null,
+      buildTool: { mode: 'none' },
       hasSavedGame: true,
-      toast:
-        startupType === 'franchise'
-          ? `"${nextState.shopName}" 프랜차이즈 개업! AI 추천 버프로 첫날부터 손님이 몰립니다.`
-          : `"${nextState.shopName}" 개인 창업 완료! AI 추천 0점에서 나만의 단골을 만들어 보세요.`,
+      toast: `🏪 "${nextState.shopName}" 개업! [WASD]로 이동하고 [E]로 PC·박스·문을 조작하세요!`,
     });
 
-    await get().syncLiveGenRank(false);
+    if (!useTestMarketData) {
+      await get().syncLiveGenRank(false);
+    }
   },
 
   syncLiveGenRank: async (forceRefresh = false) => {
     const current = get().state;
     if (!current) return;
+    // Strict Same-Day Trend Lock: NEVER mutate today's trend while open OR once today is locked!
+    if (get().isDayAnimating) {
+      set({ toast: '🔒 영업 중에는 당일 시장 트렌드가 변경되지 않습니다.' });
+      return;
+    }
+    if (current.useTestMarketData && !forceRefresh) {
+      return;
+    }
+    if (current.trendLockedDay === current.day) {
+      if (forceRefresh) {
+        set({
+          toast: `🔒 Day ${current.day} (${current.activeEditionWeek}) 트렌드가 고정되어 있습니다. 다음 영업일에 반영됩니다.`,
+        });
+      }
+      return;
+    }
+
     const pack = getSectorPackById(current.sectorId);
     set({ syncingGenRank: true });
     try {
       const snap = await fetchSectorMarketSnapshot(pack, current.seed, forceRefresh);
       const latest = get().state;
-      if (!latest || latest.sectorId !== pack.id) return;
+      if (!latest || latest.sectorId !== pack.id || get().isDayAnimating || latest.trendLockedDay === latest.day) {
+        set({ syncingGenRank: false });
+        return;
+      }
       const cloned = cloneState(latest);
       applyLiveGenRankSnapshot(cloned, pack, snap);
+      if (cloned.marketMode === 'historical_replay' && snap.historyWeeks.length > 0) {
+        cloned.historicalWeekCursor = Math.min(cloned.historicalWeekCursor, snap.historyWeeks.length - 1);
+        applyHistoricalWeekAtCursor(cloned, pack);
+      }
+      cloned.trendLockedDay = cloned.day;
       persistState(cloned);
       if (snap.status === 'LIVE' || snap.status === 'CACHED') soundEngine.playAiPing();
       set({
@@ -403,30 +396,94 @@ export const useGameStore = create<GameStore>((set, get) => ({
         syncingGenRank: false,
         toast:
           snap.status === 'LIVE'
-            ? `📡 GenRank.com 실시간 데이터(${snap.weekStart}) 연동 완료!`
-            : snap.status === 'CACHED'
-              ? `📡 GenRank.com 캐시 데이터(${snap.weekStart}) 적용 완료`
-              : forceRefresh
-                ? '프록시 미연결 상태 — 검증된 오프라인 기준 스냅샷으로 실행 중입니다.'
-                : get().toast,
+            ? `📡 GenRank.com 실데이터(${snap.historyWeeks.length}주 이력 포함) 동기화 & Day ${cloned.day} 고정 완료!`
+            : forceRefresh
+              ? '프록시 미연결 — 오프라인 기준 스냅샷으로 실행 중입니다.'
+              : get().toast,
       });
     } catch {
-      set({ syncingGenRank: false });
+      const latest = get().state;
+      if (latest && latest.trendLockedDay !== latest.day) {
+        const cloned = cloneState(latest);
+        cloned.trendLockedDay = cloned.day;
+        persistState(cloned);
+        set({ state: cloned, syncingGenRank: false });
+      } else {
+        set({ syncingGenRank: false });
+      }
     }
   },
 
-  orderItem: (itemId, qty) => {
+  orderBox: (itemId, qty) => {
     const cur = get().state;
     if (!cur || get().isDayAnimating) return;
     const cloned = cloneState(cur);
-    const res = orderStock(cloned, itemId, qty);
+    const res = orderDeliveryBox(cloned, itemId, qty);
     if (!res.success) {
       set({ toast: res.reason ?? '발주에 실패했습니다.' });
       return;
     }
     persistState(cloned);
-    soundEngine.playClick();
-    set({ state: cloned, toast: `재고 +${qty}개 발주 완료 (-₩${res.cost.toLocaleString()})` });
+    soundEngine.playBoxPickup();
+    set({
+      state: cloned,
+      toast: `🚚 배송 도착! 매장 앞 배송 구역에 박스(${qty}개)가 놓였습니다. [E]로 들고 선반에 진열하세요!`,
+    });
+  },
+
+  pickupDeliveryBox: (boxId) => {
+    const cur = get().state;
+    if (!cur) return;
+    if (get().carryingBoxId) {
+      set({ toast: '이미 박스를 들고 있습니다! 선반 앞에서 [E]를 눌러 먼저 진열하세요.' });
+      return;
+    }
+    const target = boxId
+      ? cur.deliveryBoxes.find((b) => b.id === boxId)
+      : cur.deliveryBoxes[0];
+    if (!target) {
+      set({ toast: '배송 구역에 대기 중인 박스가 없습니다. 사무실 PC에서 발주해 보세요!' });
+      return;
+    }
+    soundEngine.playBoxPickup();
+    set({
+      carryingBoxId: target.id,
+      toast: `📦 "${target.itemName}" 박스(${target.quantity}개)를 들었습니다! 매장 선반 앞에서 [E]로 진열하세요.`,
+    });
+  },
+
+  stockCarriedBoxOnShelf: () => {
+    const cur = get().state;
+    const boxId = get().carryingBoxId;
+    if (!cur || !boxId) return;
+    const cloned = cloneState(cur);
+    const res = stockDeliveryBox(cloned, boxId);
+    if (!res.success) {
+      set({ carryingBoxId: null, toast: res.reason ?? '진열 실패' });
+      return;
+    }
+    persistState(cloned);
+    soundEngine.playShelfStock();
+    set({
+      state: cloned,
+      carryingBoxId: null,
+      toast: `✅ "${res.itemName}" +${res.quantity}개 검수 및 선반 진열 완료! (품질 ${res.quality}점)`,
+    });
+  },
+
+  autoStockAllBoxesByStaff: () => {
+    const cur = get().state;
+    if (!cur || cur.deliveryBoxes.length === 0) return;
+    const cloned = cloneState(cur);
+    const first = cloned.deliveryBoxes[0];
+    const res = stockDeliveryBox(cloned, first.id);
+    if (!res.success) return;
+    persistState(cloned);
+    soundEngine.playShelfStock();
+    set({
+      state: cloned,
+      toast: `👷 진열 직원이 "${res.itemName}" +${res.quantity}개를 선반에 입고했습니다!`,
+    });
   },
 
   updateItemPrice: (itemId, price) => {
@@ -443,7 +500,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!cur || get().isDayAnimating) return;
     const cloned = cloneState(cur);
     if (!assignShelfSlot(cloned, itemId, slot)) {
-      set({ toast: '해당 진열 슬롯이 가득 찼습니다. 매장을 확장하거나 다른 상품을 내려주세요.' });
+      set({ toast: '해당 진열 슬롯이 가득 찼습니다. 매대를 추가 설치하거나 다른 상품을 내려주세요.' });
       return;
     }
     persistState(cloned);
@@ -457,7 +514,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cloned = cloneState(cur);
     const res = inspectRetailItem(cloned, itemId);
     if (!res.success) {
-      set({ toast: res.reason ?? '검수에 실패했습니다.' });
+      set({ toast: res.reason ?? '검수 실패' });
       return;
     }
     const item = cloned.items.find((i) => i.id === itemId);
@@ -465,7 +522,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     soundEngine.playClick();
     set({
       state: cloned,
-      toast: `🔍 "${item?.nameKo}" 검수 완료! 실제 품질 ${Math.round((item?.trueQuality ?? 0) * 100)}점 확인`,
+      toast: `🔍 "${item?.nameKo}" 품질 검수 완료: ${Math.round((item?.trueQuality ?? 0) * 100)}점`,
     });
   },
 
@@ -476,7 +533,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     cloned.ingredientTiers[ingredientId] = tier;
     persistState(cloned);
     soundEngine.playClick();
-    set({ state: cloned, toast: `식자재 등급을 ${tier}단계로 변경했습니다.` });
+    set({ state: cloned, toast: `식자재 등급을 ${tier}단계로 설정했습니다.` });
   },
 
   createSignatureRecipe: (baseId, accentId, styleId, name) => {
@@ -487,14 +544,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const rng = createRng(cloned.seed + cloned.day * 37 + cloned.signatureRecipeCount * 13);
     const res = developSignatureRecipe(cloned, pack, baseId, accentId, styleId, name, rng);
     if (!res.success) {
-      set({ toast: res.reason ?? '신메뉴 개발에 실패했습니다.' });
+      set({ toast: res.reason ?? '신메뉴 개발 실패' });
       return;
     }
     persistState(cloned);
     soundEngine.playSuccessSparkle();
     set({
       state: cloned,
-      toast: `✨ 시그니처 신메뉴 "${res.newItem?.nameKo}" 개발 완료! (실제 품질 ${Math.round((res.newItem?.trueQuality ?? 0) * 100)}점)`,
+      toast: `✨ 시그니처 "${res.newItem?.nameKo}" 출시 완료! (실제 품질 ${Math.round((res.newItem?.trueQuality ?? 0) * 100)}점)`,
     });
   },
 
@@ -504,7 +561,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cloned = cloneState(cur);
     const res = maintainSpaceFacility(cloned);
     if (!res.success) {
-      set({ toast: res.reason ?? '시설 정비에 실패했습니다.' });
+      set({ toast: res.reason ?? '시설 정비 실패' });
       return;
     }
     persistState(cloned);
@@ -519,7 +576,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cloned = cloneState(cur);
     const res = upgradeEquipment(cloned, pack, equipId);
     if (!res.success) {
-      set({ toast: res.reason ?? '업그레이드에 실패했습니다.' });
+      set({ toast: res.reason ?? '업그레이드 실패' });
       return;
     }
     persistState(cloned);
@@ -535,7 +592,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const rng = createRng(cloned.seed + cloned.day * 19);
     const res = unlockSubCategory(cloned, pack, subCatId, rng);
     if (!res.success) {
-      set({ toast: res.reason ?? '세부 카테고리 해금 실패' });
+      set({ toast: res.reason ?? '코너 해금 실패' });
       return;
     }
     persistState(cloned);
@@ -552,54 +609,235 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const rng = createRng(cloned.seed + cloned.day * 53);
     const res = chooseGrowthBranch(cloned, pack, branch, annexPack, rng);
     if (!res.success) {
-      set({ toast: res.reason ?? '성장 분기 확장에 실패했습니다.' });
+      set({ toast: res.reason ?? '성장 확장 실패' });
       return;
     }
     persistState(cloned);
     soundEngine.playSuccessSparkle();
-    const msg =
-      branch === 'flagship'
-        ? '🏆 본점 플래그십 확장 완료! 매장 규모와 브랜드 위상이 크게 상승했습니다.'
-        : branch === 'franchise_2nd'
-          ? '🏢 프랜차이즈 2호점 출점 완료! 내일부터 2호점 매출이 합산됩니다.'
-          : `🌈 신규 업종 별관("${annexPack?.nameKo}") 개업! 새로운 시장 손님이 유입됩니다.`;
-    set({ state: cloned, toast: msg });
+    set({ state: cloned, toast: '🚀 사업 확장 완료! 상점이 새로운 단계로 도약했습니다.' });
   },
 
-  queueCuration: (citizenId, itemId) => {
+  hireStaff: (role) => {
+    const cur = get().state;
+    if (!cur || get().isDayAnimating) return;
+    const cloned = cloneState(cur);
+    const res = hireStaffMember(cloned, role);
+    if (!res.success) {
+      set({ toast: res.reason ?? '채용 실패' });
+      return;
+    }
+    persistState(cloned);
+    soundEngine.playSuccessSparkle();
+    set({
+      state: cloned,
+      toast:
+        role === 'cashier'
+          ? `🧑‍💼 계산 직원 ${res.name} 채용 완료! 계산대에서 자동 스캔·결제를 돕습니다.`
+          : `👷 진열 직원 ${res.name} 채용 완료! 배송 박스를 자동으로 입고합니다.`,
+    });
+  },
+
+  setBuildTool: (tool) =>
+    set({
+      buildTool: tool,
+      officePcOpen: tool.mode !== 'none' ? false : get().officePcOpen,
+    }),
+
+  handleFloorTileClick: (col, row) => {
+    const cur = get().state;
+    const tool = get().buildTool;
+    if (!cur || get().isDayAnimating || tool.mode === 'none') return;
+    const cloned = cloneState(cur);
+
+    if (tool.mode === 'place' && tool.defId) {
+      const res = placeNewTileObject(cloned, tool.defId, col, row);
+      if (!res.success) {
+        set({ toast: res.reason ?? '설치 불가 위치' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playSuccessSparkle();
+      set({ state: cloned, toast: `🛠️ 설치 완료! (-₩${res.cost.toLocaleString()})` });
+      return;
+    }
+
+    if (tool.mode === 'move') {
+      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
+      if (!tool.movingObjectId) {
+        if (!existing) {
+          set({ toast: '이동할 가구·매대·계산대를 먼저 클릭하세요!' });
+          return;
+        }
+        soundEngine.playClick();
+        set({ buildTool: { mode: 'move', movingObjectId: existing.id }, toast: '이동할 빈 초록 타일을 클릭하세요!' });
+        return;
+      }
+      const res = movePlacedObject(cloned, tool.movingObjectId, col, row);
+      if (!res.success) {
+        set({ toast: res.reason ?? '이동 불가' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playClick();
+      set({ state: cloned, buildTool: { mode: 'move', movingObjectId: undefined }, toast: '✅ 가구 이동 완료!' });
+      return;
+    }
+
+    if (tool.mode === 'remove') {
+      const existing = cloned.layout.objects.find((o) => o.col === col && o.row === row);
+      if (!existing) return;
+      const res = removePlacedDecor(cloned, existing.id);
+      if (!res.success) {
+        set({ toast: res.reason ?? '철거 불가' });
+        return;
+      }
+      persistState(cloned);
+      soundEngine.playClick();
+      set({ state: cloned, toast: `🧹 철거 완료 (+₩${res.refund.toLocaleString()} 환급)` });
+    }
+  },
+
+  selectFloorTheme: (themeId) => {
+    const cur = get().state;
+    if (!cur || get().isDayAnimating) return;
+    const cloned = cloneState(cur);
+    const res = applyFloorTheme(cloned, themeId);
+    if (!res.success) {
+      set({ toast: res.reason ?? '테마 변경 실패' });
+      return;
+    }
+    persistState(cloned);
+    soundEngine.playSuccessSparkle();
+    set({ state: cloned, toast: '🎨 매장 바닥·벽지 인테리어 적용 완료!' });
+  },
+
+  enqueueCustomerAtCounter: (ev) => {
+    const pb = get().livePlayback;
+    if (!pb) return;
+    if (pb.pendingCheckoutQueue.some((e) => e.id === ev.id) || pb.completedCheckoutIds.includes(ev.id)) return;
+    set({
+      livePlayback: {
+        ...pb,
+        pendingCheckoutQueue: [...pb.pendingCheckoutQueue, ev],
+      },
+    });
+  },
+
+  completeCheckoutForHead: (isManualBonus = true) => {
+    const pb = get().livePlayback;
+    const cur = get().state;
+    if (!pb || !cur || pb.pendingCheckoutQueue.length === 0) return;
+    const pack = getSectorPackById(cur.sectorId);
+    const [head, ...rest] = pb.pendingCheckoutQueue;
+    const tip = isManualBonus ? Math.max(500, Math.round((head.price ?? 5000) * 0.05)) : 0;
+    const nextStockMap = { ...pb.liveStockByItemId };
+    if (pack.engineType !== 'space' && head.itemId && nextStockMap[head.itemId] !== undefined) {
+      nextStockMap[head.itemId] = Math.max(0, nextStockMap[head.itemId] - 1);
+    }
+    soundEngine.playCoin();
+    set({
+      checkoutRegisterOpen: rest.length > 0 ? get().checkoutRegisterOpen : false,
+      livePlayback: {
+        ...pb,
+        pendingCheckoutQueue: rest,
+        completedCheckoutIds: [...pb.completedCheckoutIds, head.id],
+        liveStockByItemId: nextStockMap,
+        liveRevenue: pb.liveRevenue + (head.price ?? 0) + tip,
+        liveSoldCount: pb.liveSoldCount + 1,
+        manualCheckoutBonusCash: pb.manualCheckoutBonusCash + tip,
+        manualCheckedCount: pb.manualCheckedCount + (isManualBonus ? 1 : 0),
+        recentLog: [
+          {
+            id: `chk-${head.id}`,
+            text: isManualBonus
+              ? `💳 바코드 결제 완료! ${head.citizenName} → "${head.itemName}" (-1재고 · +₩${((head.price ?? 0) + tip).toLocaleString()})`
+              : `🧑‍💼 직원 결제: ${head.citizenName} → "${head.itemName}" (+₩${(head.price ?? 0).toLocaleString()})`,
+            tone: 'positive' as const,
+          },
+          ...pb.recentLog,
+        ].slice(0, 4),
+      },
+    });
+  },
+
+  triggerCustomerConsult: () => {
+    const cur = get().state;
+    const pb = get().livePlayback;
+    if (!cur || get().activeConsult) return;
+    const prompt = buildCustomerConsultPrompt(cur);
+    if (!prompt) return;
+    soundEngine.playEventChime();
+    set({
+      activeConsult: prompt,
+      livePlayback: pb ? { ...pb, consultReady: false } : pb,
+    });
+  },
+
+  askConsultPurpose: () => {
+    const active = get().activeConsult;
+    if (!active) return;
     soundEngine.playClick();
-    set((s) => ({
-      selectedCurations: { ...s.selectedCurations, [citizenId]: itemId },
-      toast: '💬 점주 추천 메모를 준비했습니다! 오늘 영업 시 해당 손님에게 전달됩니다.',
-    }));
+    set({ activeConsult: { ...active, purposeRevealed: true } });
   },
 
-  openBusinessDay: (instant = false) => {
+  chooseConsultAction: (choice) => {
+    const cur = get().state;
+    const active = get().activeConsult;
+    const pb = get().livePlayback;
+    if (!cur || !active) return;
+
+    const targetState = pb ? cloneState(pb.pendingNextState) : cloneState(cur);
+    const res = resolveCustomerConsultChoice(targetState, active, choice);
+    soundEngine.playCoin();
+
+    if (pb) {
+      const nextStockMap = { ...pb.liveStockByItemId };
+      if (res.soldItemId && nextStockMap[res.soldItemId] !== undefined) {
+        nextStockMap[res.soldItemId] = Math.max(0, nextStockMap[res.soldItemId] - 1);
+      }
+      const nextReceipt = { ...pb.receipt };
+      if (res.cashDelta > 0) {
+        nextReceipt.buyers += 1;
+        nextReceipt.grossRevenue += res.cashDelta;
+        nextReceipt.netProfit += res.cashDelta;
+        nextReceipt.endingCash = targetState.cash;
+      }
+      set({
+        activeConsult: null,
+        toast: res.outcomeText,
+        livePlayback: {
+          ...pb,
+          pendingNextState: targetState,
+          receipt: nextReceipt,
+          liveStockByItemId: nextStockMap,
+          liveRevenue: pb.liveRevenue + res.cashDelta,
+          liveSoldCount: pb.liveSoldCount + (res.cashDelta > 0 ? 1 : 0),
+          recentLog: [
+            {
+              id: `cns-${Date.now()}`,
+              text: `💬 ${res.outcomeText}`,
+              tone: (res.cashDelta > 0 ? 'positive' : 'neutral') as 'positive' | 'neutral' | 'negative',
+            },
+            ...pb.recentLog,
+          ].slice(0, 4),
+        },
+      });
+    } else {
+      persistState(targetState);
+      set({ state: targetState, activeConsult: null, toast: res.outcomeText });
+    }
+  },
+
+  closeConsult: () => set({ activeConsult: null }),
+
+  openBusinessDay: () => {
     const cur = get().state;
     if (!cur || get().isDayAnimating || cur.pendingEvent || cur.ending) return;
 
     const pack = getSectorPackById(cur.sectorId);
     const nextState = cloneState(cur);
-    const receipt = runBusinessDay(nextState, pack, {
-      curatedSelections: get().selectedCurations,
-    });
+    const receipt = runBusinessDay(nextState, pack);
 
-    if (instant) {
-      persistState(nextState);
-      if (receipt.netProfit >= 0) soundEngine.playCoin();
-      else soundEngine.playEventChime();
-      set({
-        state: nextState,
-        isDayAnimating: false,
-        livePlayback: null,
-        lastReceipt: receipt,
-        selectedCurations: {},
-        activeDrawer: 'none',
-      });
-      return;
-    }
-
-    // Initialize real-time 09:00 -> 21:00 live business-day playback!
     const liveStockByItemId: Record<string, number> = {};
     for (const it of cur.items) liveStockByItemId[it.id] = it.stock;
 
@@ -619,19 +857,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
       recentLog: [
         {
           id: `open-${cur.day}`,
-          text: `🔔 09:00 "${cur.shopName}" 오픈! 오늘 영업을 시작합니다.`,
+          text: `🔔 09:00 "${cur.shopName}" 개점! (${cur.activeEditionWeek} 시장 데이터 반영)`,
           tone: 'neutral',
         },
       ],
+      consultSpawned: false,
+      consultReady: false,
     };
 
-    soundEngine.playClick();
+    soundEngine.playDoorBell();
     set({
       isDayAnimating: true,
       livePlayback: initialPlayback,
-      activeDrawer: 'none',
+      officePcOpen: false,
       buildTool: { mode: 'none' },
-      curationModalOpen: false,
     });
 
     clearPlaybackTimer();
@@ -643,10 +882,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
         return;
       }
 
-      const stepHours = 0.075 * store.simSpeed;
+      // Pause clock smoothly while player is inside the Barcode Checkout Register or Customer Consultation Dialogue!
+      if (store.checkoutRegisterOpen || store.activeConsult) return;
+
+      const hasCashier = Boolean(store.state?.staff.some((s) => s.role === 'cashier')) || Boolean(store.state?.isUnmannedMode);
+      const stepHours = 0.032 * store.simSpeed;
       const nextHour = pb.clockHour + stepHours;
       const timeline = pb.receipt.timeline;
-      const isManual = store.manualCheckoutEnabled && !cur.isUnmannedMode;
 
       let idx = pb.nextEventIdx;
       let rev = pb.liveRevenue;
@@ -654,22 +896,23 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const stockMap = { ...pb.liveStockByItemId };
       const newlyDispatched: DayTimelineEvent[] = [];
       const newLogs = [...pb.recentLog];
+      let nextQueue = [...pb.pendingCheckoutQueue];
 
       while (idx < timeline.length && timeline[idx].hour <= nextHour) {
         const ev = timeline[idx];
         newlyDispatched.push(ev);
         if (ev.kind === 'buy' && ev.itemId && ev.price) {
-          if (pack.engineType !== 'space' && stockMap[ev.itemId] !== undefined) {
-            stockMap[ev.itemId] = Math.max(0, stockMap[ev.itemId] - 1);
-          }
-          // In auto-checkout mode, ring up immediately; in manual mode, customer waits at register for click/Space!
-          if (!isManual) {
+          soundEngine.playDoorBell();
+          if (hasCashier) {
+            if (pack.engineType !== 'space' && stockMap[ev.itemId] !== undefined) {
+              stockMap[ev.itemId] = Math.max(0, stockMap[ev.itemId] - 1);
+            }
             rev += ev.price;
             sold += 1;
-            soundEngine.playCoin();
+            soundEngine.playBarcodeBeep();
             newLogs.unshift({
               id: ev.id,
-              text: `${ev.isRegular ? '♥ ' : ev.wasAiDriven ? '📡 ' : ''}${ev.citizenName} → "${ev.itemName}" (+₩${ev.price.toLocaleString()})`,
+              text: `🧑‍💼 자동 결제: ${ev.citizenName} → "${ev.itemName}" (+₩${ev.price.toLocaleString()})`,
               tone: ev.tone,
             });
           } else {
@@ -680,22 +923,63 @@ export const useGameStore = create<GameStore>((set, get) => ({
             });
           }
         } else if (ev.kind === 'browse_leave') {
-          newLogs.unshift({
-            id: ev.id,
-            text: `🚶 ${ev.citizenName}: "${ev.bubbleText}"`,
-            tone: 'negative',
-          });
+          newLogs.unshift({ id: ev.id, text: `🚶 ${ev.citizenName}: "${ev.bubbleText}"`, tone: 'negative' });
         } else if (ev.kind === 'pass_ignored') {
-          newLogs.unshift({
-            id: ev.id,
-            text: `👻 ${ev.citizenName}님이 가게 앞을 스쳐 지나갔습니다 ("${ev.bubbleText}")`,
-            tone: 'neutral',
-          });
+          newLogs.unshift({ id: ev.id, text: `👻 ${ev.citizenName}: "${ev.bubbleText}"`, tone: 'neutral' });
         }
         idx += 1;
       }
 
-      if (nextHour >= 21.8) {
+      // Ensure dispatched buying shoppers reliably step up to the checkout counter even if rAF is throttled!
+      const allDispatched = newlyDispatched.length > 0 ? [...pb.dispatchedEvents, ...newlyDispatched] : pb.dispatchedEvents;
+      if (!hasCashier) {
+        for (const ev of allDispatched) {
+          if (
+            ev.kind === 'buy' &&
+            nextHour >= ev.hour + 0.35 &&
+            !pb.completedCheckoutIds.includes(ev.id) &&
+            !nextQueue.some((q) => q.id === ev.id)
+          ) {
+            nextQueue.push(ev);
+          }
+        }
+      }
+
+      // Around 10:15, trigger an interactive Discounty-style Customer Consultation inside the shop!
+      let consultSpawned = pb.consultSpawned;
+      let consultReady = pb.consultReady;
+      if (!consultSpawned && nextHour >= 10.2 && !store.state?.isUnmannedMode) {
+        consultSpawned = true;
+        consultReady = true;
+        soundEngine.playEventChime();
+        newLogs.unshift({
+          id: `consult-ready-${cur.day}`,
+          text: '💬 손님이 매장에서 상담을 요청하고 있습니다! 다가가서 [E]로 대화하세요!',
+          tone: 'positive',
+        });
+      }
+
+      // Never auto-close while customers are still waiting at the checkout counter!
+      if (nextHour >= 21.0 && nextQueue.length > 0) {
+        set({
+          livePlayback: {
+            ...pb,
+            clockHour: 21.0,
+            nextEventIdx: idx,
+            liveRevenue: rev,
+            liveSoldCount: sold,
+            liveStockByItemId: stockMap,
+            pendingCheckoutQueue: nextQueue,
+            dispatchedEvents: allDispatched,
+            recentLog: newLogs.slice(0, 4),
+            consultSpawned,
+            consultReady,
+          },
+        });
+        return;
+      }
+
+      if (nextHour >= 22.0) {
         get().skipToCloseDay();
         return;
       }
@@ -708,11 +992,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
           liveRevenue: rev,
           liveSoldCount: sold,
           liveStockByItemId: stockMap,
-          dispatchedEvents:
-            newlyDispatched.length > 0
-              ? [...pb.dispatchedEvents, ...newlyDispatched]
-              : pb.dispatchedEvents,
+          pendingCheckoutQueue: nextQueue,
+          dispatchedEvents: allDispatched,
           recentLog: newLogs.slice(0, 4),
+          consultSpawned,
+          consultReady,
         },
       });
     }, 100);
@@ -722,12 +1006,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     clearPlaybackTimer();
     const pb = get().livePlayback;
     if (!pb) return;
-    // Apply friendly manual-checkout bonus earned during live business hours!
     const finalState = pb.pendingNextState;
     const finalReceipt = { ...pb.receipt };
     if (pb.manualCheckoutBonusCash > 0) {
       finalState.cash += pb.manualCheckoutBonusCash;
-      finalState.trustOrientation = Math.min(100, finalState.trustOrientation + Math.min(6, pb.manualCheckedCount));
+      finalState.trustOrientation = Math.min(100, finalState.trustOrientation + Math.min(8, pb.manualCheckedCount));
       finalReceipt.grossRevenue += pb.manualCheckoutBonusCash;
       finalReceipt.netProfit += pb.manualCheckoutBonusCash;
       finalReceipt.endingCash = finalState.cash;
@@ -739,9 +1022,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       state: finalState,
       isDayAnimating: false,
       livePlayback: null,
+      checkoutRegisterOpen: false,
+      activeConsult: null,
       lastReceipt: finalReceipt,
-      selectedCurations: {},
-      activeDrawer: 'none',
+      officePcOpen: false,
     });
   },
 
@@ -755,10 +1039,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!res.success) return;
     persistState(cloned);
     soundEngine.playEventChime();
-    set({
-      state: cloned,
-      eventOutcomeToast: res.outcomeText ?? null,
-    });
+    set({ state: cloned, eventOutcomeToast: res.outcomeText ?? null });
   },
 
   continueEndless: () => {
@@ -768,9 +1049,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     continueEndlessMode(cloned);
     persistState(cloned);
     soundEngine.playSuccessSparkle();
-    set({
-      state: cloned,
-      toast: '🌟 무한 확장 모드 시작! 이제 기한 없이 프랜차이즈와 신업종을 마음껏 키워보세요.',
-    });
+    set({ state: cloned, toast: '🌟 무한 확장 모드! 계속해서 나만의 상권을 넓혀가세요.' });
   },
 }));
