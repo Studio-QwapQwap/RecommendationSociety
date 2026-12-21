@@ -26,6 +26,7 @@ import { inspectRetailItem } from '../sim/engines/retail.ts';
 import { maintainSpaceFacility } from '../sim/engines/space.ts';
 import { createRng } from '../sim/prng.ts';
 import { fetchSectorMarketSnapshot } from '../api/genrankClient.ts';
+import { soundEngine } from '../audio/soundEngine.ts';
 
 export type ScreenMode = 'title' | 'wizard' | 'playing';
 export type DrawerTab = 'none' | 'stock' | 'facility' | 'market' | 'citizens' | 'recipe';
@@ -68,6 +69,9 @@ interface GameStore {
   activeDrawer: DrawerTab;
   selectedCurations: Record<string, string>;
   curationModalOpen: boolean;
+  cityMapOpen: boolean;
+  tutorialDismissed: boolean;
+  soundMuted: boolean;
   lastReceipt: DailyReceipt | null;
   eventOutcomeToast: string | null;
   toast: string | null;
@@ -82,6 +86,9 @@ interface GameStore {
   setDrawer: (tab: DrawerTab) => void;
   setSimSpeed: (speed: 1 | 2) => void;
   setCurationModalOpen: (open: boolean) => void;
+  setCityMapOpen: (open: boolean) => void;
+  dismissTutorial: () => void;
+  toggleSoundMute: () => void;
   clearToast: () => void;
 
   startNewShop: (opts: {
@@ -120,6 +127,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
   activeDrawer: 'none',
   selectedCurations: {},
   curationModalOpen: false,
+  cityMapOpen: false,
+  tutorialDismissed: false,
+  soundMuted: false,
   lastReceipt: null,
   eventOutcomeToast: null,
   toast: null,
@@ -146,6 +156,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set((s) => ({ activeDrawer: s.activeDrawer === tab ? 'none' : tab })),
   setSimSpeed: (speed) => set({ simSpeed: speed }),
   setCurationModalOpen: (open) => set({ curationModalOpen: open }),
+  setCityMapOpen: (open) => {
+    soundEngine.playClick();
+    set({ cityMapOpen: open });
+  },
+  dismissTutorial: () => set({ tutorialDismissed: true }),
+  toggleSoundMute: () => set({ soundMuted: soundEngine.toggleMute() }),
   clearToast: () => set({ toast: null, eventOutcomeToast: null }),
 
   startNewShop: async ({ sectorId, startupType, franchiseId, mode, shopName }) => {
@@ -189,6 +205,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const cloned = cloneState(latest);
       applyLiveGenRankSnapshot(cloned, pack, snap);
       persistState(cloned);
+      if (snap.status === 'LIVE' || snap.status === 'CACHED') soundEngine.playAiPing();
       set({
         state: cloned,
         syncingGenRank: false,
@@ -216,6 +233,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playClick();
     set({ state: cloned, toast: `재고 +${qty}개 발주 완료 (-₩${res.cost.toLocaleString()})` });
   },
 
@@ -278,6 +296,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playSuccessSparkle();
     set({
       state: cloned,
       toast: `✨ 시그니처 신메뉴 "${res.newItem?.nameKo}" 개발 완료! (실제 품질 ${Math.round((res.newItem?.trueQuality ?? 0) * 100)}점)`,
@@ -308,6 +327,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playSuccessSparkle();
     set({ state: cloned, toast: `⚙️ 설비 업그레이드 완료! (-₩${res.cost.toLocaleString()})` });
   },
 
@@ -368,6 +388,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         curatedSelections: get().selectedCurations,
       });
       persistState(cloned);
+      if (receipt.netProfit >= 0) soundEngine.playCoin();
+      else soundEngine.playEventChime();
       set({
         state: cloned,
         isDayAnimating: false,
@@ -396,6 +418,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const res = resolveSocialEvent(cloned, choiceId);
     if (!res.success) return;
     persistState(cloned);
+    soundEngine.playEventChime();
     set({
       state: cloned,
       eventOutcomeToast: res.outcomeText ?? null,

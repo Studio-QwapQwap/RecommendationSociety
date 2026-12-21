@@ -324,4 +324,20 @@ describe('Recommendation Society — Phase 1 Simulation & Balance Tests', () => 
     assert.notEqual(rank2A.currentWholesaleCost, rank2B.currentWholesaleCost);
     assert.equal(stateA.marketSnapshots['places-cafes'].status, 'LIVE');
   });
+
+  it('triggers rich multi-week social dilemma events and endless quarterly chronicles', () => {
+    const elec = getSectorPackById('electronics');
+    const state = runBotCampaign(elec, 'hybrid', 12345, 28);
+    assert.ok(
+      state.triggeredEventIds.length >= 6,
+      `Expected >=6 social events over 28 days, got ${state.triggeredEventIds.length}`,
+    );
+
+    continueEndlessMode(state);
+    for (let d = 0; d < 28; d++) {
+      if (state.pendingEvent) resolveSocialEvent(state, state.pendingEvent.choices[0].id);
+      runBusinessDay(state, elec);
+    }
+    assert.ok(state.chronicles.length >= 1, 'Endless mode should issue Quarterly City Chronicles');
+  });
 });

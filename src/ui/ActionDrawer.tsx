@@ -467,10 +467,14 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
             {showRawFacts ? (
               <div className="panel-card">
                 <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 4 }}>
-                  📡 현실 GenRank.com 순위 팩트 (가공 없음)
+                  {primarySnap.status === 'SIMULATION_FALLBACK'
+                    ? '📦 오프라인 기준 스냅샷 (프록시 미연결 — 참고 분포)'
+                    : `📡 현실 GenRank.com 순위 팩트 (${primarySnap.status} · 가공 없음)`}
                 </div>
                 <p style={{ fontSize: 11, color: '#57534e', margin: '0 0 8px' }}>
-                  아래 실존 브랜드 순위는 게임 내 가상 브랜드의 <strong>AI 주목도·유행 분포에만</strong> 반영되며, 게임 속 품질/리뷰 평가는 모두 가상 브랜드에 한해 적용됩니다.
+                  {primarySnap.status === 'SIMULATION_FALLBACK'
+                    ? '현재 API 프록시가 꺼져 있어 오프라인 검증용 스냅샷이 표시 중입니다. 로컬 Workers 프록시를 실행하고 [실데이터 갱신]을 누르면 실제 LIVE 순위로 전환됩니다.'
+                    : '아래 실존 브랜드 순위는 게임 내 가상 브랜드의 AI 주목도·유행 분포에만 반영되며, 게임 속 품질/리뷰 평가는 모두 가상 브랜드에 한해 적용됩니다.'}
                 </p>
                 {primarySnap.entries.slice(0, 10).map((e) => (
                   <div key={e.rank} className="receipt-line">

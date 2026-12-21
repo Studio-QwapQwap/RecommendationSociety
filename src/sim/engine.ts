@@ -297,7 +297,12 @@ export function applyLiveGenRankSnapshot(
     );
   }
 
-  state.activeHypeBanner = `📡 GenRank.com (${snapshot.weekStart} · ${snapshot.status}) — ${pack.nameKo} 실시간 지수 동기화 완료`;
+  state.activeHypeBanner =
+    snapshot.status === 'LIVE'
+      ? `📡 GenRank.com (${snapshot.weekStart} · LIVE) — ${pack.nameKo} 실시간 지수 동기화 완료`
+      : snapshot.status === 'CACHED'
+        ? `📡 GenRank.com (${snapshot.weekStart} · CACHED) — ${pack.nameKo} 주간 캐시 데이터 적용`
+        : `📦 오프라인 기준 스냅샷 (${snapshot.weekStart} · SIMULATION_FALLBACK) — 프록시 연결 시 LIVE 전환`;
 }
 
 export function orderStock(state: GameState, itemId: string, quantity: number): { success: boolean; cost: number; reason?: string } {

@@ -8,9 +8,9 @@ import type {
 } from './types.ts';
 
 /**
- * Generates sector-templated social satire events that automatically adapt
- * to ANY of the 29 sectors while highlighting extreme AI-recommendation dependency
- * (without painting AI itself as evil!).
+ * Generates 12 witty, balanced, sector-templated social dilemma events that adapt
+ * to ANY of the 29 sectors while satirizing extreme AI-recommendation over-dependency
+ * (without demonizing AI itself!).
  */
 export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): SocialEvent | null {
   if (state.pendingEvent) return state.pendingEvent;
@@ -20,15 +20,16 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
   const topName = topAiItem?.nameKo ?? '인기 1위 상품';
   const hiddenName = hiddenItem?.nameKo ?? '숨은 로컬 상품';
   const regularCount = state.citizens.filter((c) => c.isRegular).length;
+  const seen = (id: string) => state.triggeredEventIds.includes(id);
 
-  // 1. Day 3: Hyper-Trend Viral Surge ("빠바바바박 떴다가 훅 식는" 사회의 첫 체감!)
-  if (state.day === 3 && !state.triggeredEventIds.includes('evt_hyper_boom')) {
+  // 1. Day 2: First-week reality check — Hyper-Trend Viral Surge ("빠바바바박!")
+  if (state.day === 2 && !seen('evt_hyper_boom')) {
     return {
       id: 'evt_hyper_boom',
       day: state.day,
       category: 'hyper_trend',
-      title: `⚡ [속보] "${topName}", AI 추천 1위 싹쓸이!`,
-      body: `어젯밤 주요 AI 6곳의 답변에 "${topName}"이 나란히 1위로 등장했습니다. 아침부터 거리 전광판이 시안색으로 점멸하며 ${pack.nameKo} 앞이 술렁입니다. 다만 이 도시의 유행은 빠바바바박 떴다가 며칠 만에 훅 식기로 악명 높습니다.`,
+      title: `⚡ [속보] "${topName}", AI 6곳 추천 1위 싹쓸이!`,
+      body: `어젯밤 주요 AI 서비스들의 답변에 "${topName}"이 나란히 1위로 등장했습니다. 아침부터 거리 전광판이 시안색으로 점멸하며 ${pack.nameKo} 앞이 술렁입니다. 다만 이 도시의 유행은 빠바바바박 떴다가 며칠 만에 훅 식기로 악명 높습니다.`,
       choices: [
         {
           id: 'surf_wave',
@@ -54,8 +55,41 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 2. Day 6: Convenience Paradox (AI를 악마화하지 않고 '편리함 의존'의 양면을 조명)
-  if (state.day === 6 && !state.triggeredEventIds.includes('evt_convenience_paradox')) {
+  // 2. Day 4: Three-Day Crash ("훅 시들해진 유행과 재고 폭탄")
+  if (state.day === 4 && !seen('evt_three_day_crash')) {
+    return {
+      id: 'evt_three_day_crash',
+      day: state.day,
+      category: 'hyper_trend',
+      title: '📉 유행 3일 천하: "어제 그거 아직도 팔아요?"',
+      body: `며칠 전 줄을 서서 찾던 "${topName}" 키워드가 AI 인기 검색어에서 4계단 내려가자마자, 거짓말처럼 손님들이 "요즘 다들 다른 거 사던데…"라며 발길을 돌립니다. 이 도시의 소비 주기는 갈수록 짧아지고 있습니다.`,
+      choices: [
+        {
+          id: 'flash_clearance',
+          label: '과감히 반짝 세일로 털고 다음 유행을 준비한다',
+          description: '현금 일부 회수, 빠른 트렌드 전환(AI 동조 상승)',
+          cashDelta: Math.round(pack.startingCapital * 0.03),
+          algoDelta: 10,
+          trustDelta: -3,
+          diversityDelta: -3,
+          outcomeText: '발 빠르게 재고를 정리하고 다음 추천 키워드를 예의주시하기 시작했습니다.',
+        },
+        {
+          id: 'honest_story',
+          label: '"유행이 지나도 좋은 건 좋습니다" — 솔직한 손글씨 안내문 부착',
+          description: '합리적·취향형 손님 호감 상승, 단골 신뢰 강화',
+          algoDelta: -8,
+          trustDelta: 10,
+          reputationDelta: 0.12,
+          diversityDelta: 5,
+          outcomeText: '"사장님 말씀이 맞아요, 유행 지나니까 오히려 여유롭게 고를 수 있어 좋네요!"',
+        },
+      ],
+    };
+  }
+
+  // 3. Day 6: Convenience Paradox (AI 악마화 금지 — 현대인의 편리함 의존 조명)
+  if (state.day === 6 && !seen('evt_convenience_paradox')) {
     return {
       id: 'evt_convenience_paradox',
       day: state.day,
@@ -87,8 +121,42 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 3. Day 9: Citation Broker Temptation ("출처 도배로 AI 순위 올려드립니다")
-  if (state.day === 9 && !state.triggeredEventIds.includes('evt_citation_broker')) {
+  // 4. Day 8: AI Summary Misquote ("AI 한 줄 요약의 오해")
+  if (state.day === 8 && !seen('evt_ai_summary_glitch')) {
+    return {
+      id: 'evt_ai_summary_glitch',
+      day: state.day,
+      category: 'convenience_paradox',
+      title: '🤖 AI 요약 오류: "여기 매운맛만 판다던데요?"',
+      body: `어느 블로그의 농담 반 후기를 AI가 그대로 요약하는 바람에, 오늘 하루 종일 손님들이 "${state.shopName}"에 대해 엉뚱한 소문을 묻고 있습니다. AI 답변 한 줄이 상점의 첫인상을 통째로 바꿔놓는 시대입니다.`,
+      choices: [
+        {
+          id: 'playful_counter',
+          label: '유쾌하게 받아친다! "AI도 가끔 헛다리 짚어요 — 직접 확인해 보세요" 배너 설치',
+          description: '유머와 진정성으로 평판·신뢰 상승, 탐험형 손님 호응',
+          cashDelta: -Math.round(pack.startingCapital * 0.015),
+          algoDelta: -5,
+          trustDelta: 12,
+          reputationDelta: 0.18,
+          diversityDelta: 4,
+          outcomeText: '유쾌한 배너 사진이 동네 커뮤니티에 퍼지며 호기심 가득한 새 손님들이 찾아왔습니다!',
+        },
+        {
+          id: 'seo_cleanup',
+          label: '정확한 매장 소개글을 공식 채널과 지도에 꼼꼼히 등록한다',
+          description: 'AI 인용 출처 정확도 개선, 균형 잡힌 노출 상승',
+          cashDelta: -Math.round(pack.startingCapital * 0.02),
+          algoDelta: 6,
+          trustDelta: 6,
+          aiVisibilityBoost: 0.06,
+          outcomeText: '정확한 정보가 반영되며 오해가 깔끔하게 풀렸습니다. 기술도 결국 잘 다뤄야 빛납니다.',
+        },
+      ],
+    };
+  }
+
+  // 5. Day 10: Citation Broker Temptation ("출처 도배로 AI 순위 올려드립니다")
+  if (state.day === 10 && !seen('evt_citation_broker')) {
     const fee = Math.round(pack.startingCapital * 0.08);
     return {
       id: 'evt_citation_broker',
@@ -123,8 +191,8 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 4. Day 12: Franchise HQ Manual vs Independent Local Artisan Visit
-  if (state.day === 12 && !state.triggeredEventIds.includes('evt_midgame_dilemma')) {
+  // 6. Day 12: Franchise HQ Manual vs Independent Local Artisan Visit
+  if (state.day === 12 && !seen('evt_midgame_dilemma')) {
     if (state.startupType === 'franchise') {
       return {
         id: 'evt_midgame_dilemma',
@@ -190,12 +258,116 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
-  // 5. Day 18+: Late AI Irony ("뒤늦게 AI 추천 1위에 오른 내 개인 가게의 역설!")
+  // 7. Day 15: Neighboring Shop Closing ("옆 가게 셔터가 내려갔다")
+  if (state.day === 15 && !seen('evt_neighbor_shutter')) {
+    return {
+      id: 'evt_neighbor_shutter',
+      day: state.day,
+      category: 'local_artisan',
+      title: '🚪 이웃 가게의 셔터와 새로운 체인 간판',
+      body: `15년 동안 골목을 지키던 옆집 작은 가게가 결국 셔터를 내렸습니다. "우린 인터넷에 글 올릴 줄도 모르고, AI가 한 번도 추천을 안 해줘서…" 그 자리엔 대형 AI 체인점이 들어온다는 현수막이 걸렸습니다.`,
+      choices: [
+        {
+          id: 'alley_map_collab',
+          label: '남은 골목 상인들과 "동네 직접 발견 지도"를 함께 제작한다',
+          description: '소액 제작비 지출, 도시 다양성·단골 애정 크게 상승',
+          cashDelta: -Math.round(pack.startingCapital * 0.035),
+          algoDelta: -10,
+          trustDelta: 16,
+          reputationDelta: 0.2,
+          diversityDelta: 12,
+          outcomeText: '종이 지도를 들고 골목을 탐험하는 손님들이 늘어나며 거리에 다시 온기가 돌기 시작했습니다.',
+        },
+        {
+          id: 'focus_own_edge',
+          label: '새 체인점 유동인구를 흡수할 수 있게 쇼윈도 경쟁력을 강화한다',
+          description: '실리적 집객 강화, 경쟁 상권 적응',
+          algoDelta: 10,
+          trustDelta: 2,
+          aiVisibilityBoost: 0.07,
+          diversityDelta: -4,
+          outcomeText: '대형 체인점 옆에서도 밀리지 않는 영리한 상권 전략으로 매출을 방어했습니다.',
+        },
+      ],
+    };
+  }
+
+  // 8. Day 17: Viral Short-Form Creator Offer ("15초 숏폼으로 터뜨려 드릴게요")
+  if (state.day === 17 && !seen('evt_creator_collab')) {
+    return {
+      id: 'evt_creator_collab',
+      day: state.day,
+      category: 'hyper_trend',
+      title: '🎬 숏폼 크리에이터의 번개 협업 제안',
+      body: `구독자 40만 명을 보유한 크리에이터가 찾아왔습니다. "사장님, '${topName}'에 미친 토핑/옵션 얹어서 15초 숏폼 찍으면 내일부터 바로 AI 추천 1위 떡상합니다! 대신 자극적인 연출 좀 들어갈게요."`,
+      choices: [
+        {
+          id: 'viral_stunt',
+          label: '자극적이더라도 일단 화제성부터 잡는다!',
+          description: '즉시 큰 보너스 매출 + AI 노출 급등, 단 과장 기대감 리스크',
+          cashDelta: Math.round(pack.startingCapital * 0.08),
+          algoDelta: 18,
+          trustDelta: -10,
+          aiVisibilityBoost: 0.16,
+          diversityDelta: -5,
+          outcomeText: '영상이 하룻밤 만에 100만 조회수를 돌파했습니다! 가게 앞이 인증샷 줄로 가득 찼습니다.',
+        },
+        {
+          id: 'authentic_review',
+          label: '"과장 없이 평소 모습 그대로, 진짜 강점만 담아주세요"',
+          description: '화제성은 적당하지만 장기 신뢰와 평판이 단단히 상승',
+          cashDelta: Math.round(pack.startingCapital * 0.03),
+          algoDelta: -2,
+          trustDelta: 14,
+          reputationDelta: 0.2,
+          diversityDelta: 6,
+          outcomeText: '"광고 같지 않고 진심이 느껴진다"는 댓글이 달리며 질 좋은 신규 손님이 찾아옵니다.',
+        },
+      ],
+    };
+  }
+
+  // 9. Day 20: Major AI Algorithm Patch v8.0 ("AI 추천 알고리즘 대격변")
+  if (state.day === 20 && !seen('evt_algo_patch_v8')) {
+    return {
+      id: 'evt_algo_patch_v8',
+      day: state.day,
+      category: 'hyper_trend',
+      title: '🔄 긴급 공지: 도시 AI 추천 엔진 v8.0 대규모 패치',
+      body: `주요 AI 서비스들이 일제히 추천 가중치를 개편했습니다! 어제까지 부동의 1위였던 브랜드들이 흔들리고, 그동안 주목받지 못했던 중위권·로컬 출처들이 새롭게 노출되기 시작했습니다.`,
+      choices: [
+        {
+          id: 'rebalance_mix',
+          label: '실제 GenRank 변동을 분석해 인기 상품과 숨은 상품을 재편한다',
+          description: '데이터 기반 유연한 대응 — 자금 보너스 및 평판 상승',
+          cashDelta: Math.round(pack.startingCapital * 0.05),
+          algoDelta: 4,
+          trustDelta: 8,
+          reputationDelta: 0.15,
+          diversityDelta: 5,
+          outcomeText: '데이터의 변화를 맹신하지 않고 영리하게 해석해 상권 변화에 가장 먼저 적응했습니다!',
+        },
+        {
+          id: 'double_down_regulars',
+          label: '"알고리즘이 몇 번 바뀌든 우리 단골은 안 바뀝니다" — 단골 감사제 개최',
+          description: '소액 이벤트비 지출, 단골 애정과 도시 다양성 극대화',
+          cashDelta: -Math.round(pack.startingCapital * 0.03),
+          algoDelta: -12,
+          trustDelta: 20,
+          reputationDelta: 0.22,
+          diversityDelta: 9,
+          outcomeText: '알고리즘 대격변 속에서도 가게 안은 단골들의 웃음소리로 흔들림이 없었습니다.',
+        },
+      ],
+    };
+  }
+
+  // 10. Day 22+: Late AI Irony ("뒤늦게 AI 추천 1위에 오른 내 개인 가게의 역설!")
   if (
-    state.day >= 18 &&
-    regularCount >= 6 &&
-    state.belovedMeter >= 55 &&
-    !state.triggeredEventIds.includes('evt_late_ai_irony')
+    state.day >= 22 &&
+    regularCount >= 5 &&
+    state.belovedMeter >= 48 &&
+    !seen('evt_late_ai_irony')
   ) {
     return {
       id: 'evt_late_ai_irony',
@@ -228,6 +400,73 @@ export function maybeTriggerSocialEvent(state: GameState, pack: SectorPack): Soc
     };
   }
 
+  // 11. Day 25: Urban Diversity Festival ("도시 취향 발견 페스티벌")
+  if (state.day === 25 && !seen('evt_diversity_festival')) {
+    return {
+      id: 'evt_diversity_festival',
+      day: state.day,
+      category: 'local_artisan',
+      title: '🎪 주말 특별전: "AI 없이 고르는 하루" 골목 축제',
+      body: `시민 단체가 하루 동안 스마트폰 추천을 끄고 직접 발길 닿는 가게에 들어가는 골목 축제를 열었습니다. 거리가 모처럼 천천히 걷는 사람들로 활기를 띱니다.`,
+      choices: [
+        {
+          id: 'join_tasting_booth',
+          label: '체험·시식 부스를 열어 숨은 시그니처 매력을 마음껏 보여준다',
+          description: '축제 수익 + 단골 신뢰 및 도시 다양성 대폭 상승',
+          cashDelta: Math.round(pack.startingCapital * 0.06),
+          algoDelta: -8,
+          trustDelta: 15,
+          reputationDelta: 0.2,
+          diversityDelta: 10,
+          outcomeText: '"AI 없이 골랐는데 오늘이 제일 재밌었어요!" 수많은 시민들이 우리 가게를 기억했습니다.',
+        },
+        {
+          id: 'compare_booth',
+          label: '"AI 1위 vs 사장님 추천 블라인드 테스트" 이벤트를 연다',
+          description: '재치 있는 기획으로 큰 수익과 균형 철학 호평 획득',
+          cashDelta: Math.round(pack.startingCapital * 0.09),
+          algoDelta: 4,
+          trustDelta: 12,
+          reputationDelta: 0.22,
+          diversityDelta: 6,
+          outcomeText: '블라인드 테스트가 대박이 났습니다! AI 추천의 장점과 숨은 보석의 매력을 모두 즐겼습니다.',
+        },
+      ],
+    };
+  }
+
+  // 12. Day 34+ (Endless mode): Media Documentary Interview
+  if (state.day === 34 && !seen('evt_endless_docu')) {
+    return {
+      id: 'evt_endless_docu',
+      day: state.day,
+      category: 'convenience_paradox',
+      title: '📺 다큐멘터리 인터뷰: "추천사회에서 살아남은 가게"',
+      body: `1분기를 넘겨 도시의 명물이 된 "${state.shopName}"에 방송국 취재팀이 찾아왔습니다. 카메라 앞에서 진행자가 묻습니다. "사장님에게 AI 추천이란 어떤 의미인가요?"`,
+      choices: [
+        {
+          id: 'answer_tool',
+          label: '"훌륭한 나침반이지만, 목적지까지 대신 걸어주진 않죠."',
+          description: '명언으로 화제! 평판·신뢰·다양성 모두 상승',
+          cashDelta: Math.round(pack.startingCapital * 0.07),
+          trustDelta: 14,
+          reputationDelta: 0.2,
+          diversityDelta: 8,
+          outcomeText: '방송 이후 전국에서 찾아오는 손님들로 가게의 새 챕터가 열렸습니다!',
+        },
+        {
+          id: 'answer_wave',
+          label: '"거대한 파도입니다. 잘 읽고 서핑하면 최고의 기회가 되죠."',
+          description: '트렌드 감각 극찬! 수익과 AI 가시성 대폭 상승',
+          cashDelta: Math.round(pack.startingCapital * 0.11),
+          algoDelta: 12,
+          aiVisibilityBoost: 0.12,
+          outcomeText: '창업가들의 롤모델로 소개되며 2호점·프랜차이즈 문의가 쇄도합니다!',
+        },
+      ],
+    };
+  }
+
   return null;
 }
 
@@ -242,16 +481,16 @@ export function evaluateEnding(state: GameState, isBankrupt = false): EndingResu
     id = 'vanished_shop';
   } else if (
     state.startupType === 'independent' &&
-    state.belovedMeter >= 68 &&
-    state.aiVisibilityMeter >= 52 &&
-    regularCount >= 10
+    state.belovedMeter >= 65 &&
+    state.aiVisibilityMeter >= 48 &&
+    regularCount >= 9
   ) {
     id = 'made_the_ranking';
-  } else if (state.algoAlignment >= 20 && state.aiVisibilityMeter >= 58) {
+  } else if (state.algoAlignment >= 20 && state.aiVisibilityMeter >= 55) {
     id = 'algorithm_crown';
-  } else if (state.belovedMeter >= 58 && state.trustOrientation >= 18) {
+  } else if (state.belovedMeter >= 55 && state.trustOrientation >= 16) {
     id = 'unmapped_beloved';
-  } else if (state.cash >= 0 && state.reputation >= 3.2) {
+  } else if (state.cash >= 0 && state.reputation >= 3.1) {
     id = 'coexistence_curator';
   } else {
     id = 'vanished_shop';

@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test:sim": "node --test tests/sim-balance.test.ts"
+    "test:sim": "node --test tests/sim-balance.test.ts",
+    "verify:keys": "node scripts/verify-genrank-keys.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.9.2",
