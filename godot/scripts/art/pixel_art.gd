@@ -383,3 +383,23 @@ func get_soft_light_texture() -> ImageTexture:
 	var tex := _to_tex(img)
 	_cache["soft_light"] = tex
 	return tex
+
+
+## Warm dark-espresso horizontal vignette scrim for the Title Screen (no purple AI gradients!)
+func get_title_scrim_texture() -> ImageTexture:
+	if _cache.has("title_scrim"):
+		return _cache["title_scrim"]
+	var w := 128
+	var h := 4
+	var img := _make_img(w, h)
+	for x in range(w):
+		var t := float(x) / float(w - 1)
+		# Strong warm espresso anchor on left 0..0.38, smooth fade to clear pixel shop on right
+		var alpha := clampf(pow(1.0 - t, 1.75) * 0.90, 0.04, 0.88)
+		var col := Color(0.11, 0.08, 0.06, alpha)
+		for y in range(h):
+			img.set_pixel(x, y, col)
+	var tex := _to_tex(img)
+	_cache["title_scrim"] = tex
+	return tex
+

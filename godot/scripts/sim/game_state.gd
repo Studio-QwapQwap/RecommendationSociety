@@ -9,6 +9,7 @@ extends Node
 ## - Strict Same-Day GenRank Trend Lock (never mutates mid-day or on same-day reload!)
 
 signal state_changed
+signal shop_started
 signal layout_changed
 signal boxes_changed
 signal toast_emitted(text: String)
@@ -229,6 +230,7 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "ì¾ì
 	data["trend_locked_day"] = 1 if use_test_data else 0
 	_reset_live_day_vars()
 	save_game()
+	shop_started.emit()
 	state_changed.emit()
 	layout_changed.emit()
 	boxes_changed.emit()
@@ -336,6 +338,7 @@ func load_game() -> bool:
 	if not data.has("trend_locked_day"):
 		data["trend_locked_day"] = int(data.get("day", 1))
 	_reset_live_day_vars()
+	shop_started.emit()
 	state_changed.emit()
 	layout_changed.emit()
 	boxes_changed.emit()

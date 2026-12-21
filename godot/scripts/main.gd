@@ -7,6 +7,7 @@ var ui_layer: CanvasLayer
 var ui_root: Control
 
 # HUD controls
+var hud_container: Control
 var hud_day_lbl: Label
 var hud_week_lbl: Label
 var hud_cash_lbl: Label
@@ -33,18 +34,13 @@ var toast_lbl: Label
 var toast_timer: float = 0.0
 
 # Modals
-var title_overlay: Control
+var title_screen: TitleScreen
 var office_pc: OfficePcModal
 var dialogue_box: DialogueBox
 var checkout_pos: CheckoutPosModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
-
-# Title state
-var selected_sector_id: String = "electronics"
-var selected_use_test: bool = true
-var shop_name_input: LineEdit
 
 
 func _ready() -> void:
@@ -76,11 +72,15 @@ func _ready() -> void:
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
 
-	# Check for automated live GUI playtest capture flag: -- --playtest-capture=<dir>
+	# Check for automated live GUI capture flags
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--playtest-capture="):
 			var out_dir := arg.trim_prefix("--playtest-capture=")
 			call_deferred("_run_live_playtest_capture", out_dir)
+			return
+		elif arg.begins_with("--capture-title="):
+			var out_dir := arg.trim_prefix("--capture-title=")
+			call_deferred("_run_title_capture", out_dir)
 			return
 
 
@@ -89,12 +89,13 @@ func _process(delta: float) -> void:
 		toast_timer -= delta
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
-	var any_modal := title_overlay.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or receipt_overlay.visible
+	hud_container.visible = not title_screen.visible
+	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or receipt_overlay.visible
 	world.set_input_blocked(any_modal)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if title_overlay.visible or receipt_overlay.visible:
+	if title_screen.visible or receipt_overlay.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
@@ -114,12 +115,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_hud() -> void:
+	hud_container = Control.new()
+	hud_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_container.visible = false
+	ui_root.add_child(hud_container)
+
 	# Top Floating Game HUD Bar
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_bottom = 44
 	top_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(1.0, 0.992, 0.976, 0.96), Color("#d6cbb8"), 0, 1, 6))
-	ui_layer.add_child(top_bar)
+	hud_container.add_child(top_bar)
 
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
@@ -129,8 +136,7 @@ func _build_hud() -> void:
 	home_b.text = "🏠"
 	UiStyle.style_button(home_b, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
 	home_b.pressed.connect(func():
-		title_overlay.visible = true
-		_refresh_title_buttons()
+		title_screen.show_title()
 	)
 	h.add_child(home_b)
 
@@ -208,7 +214,7 @@ func _build_hud() -> void:
 	build_bar.position = Vector2(280, 54)
 	build_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.11, 0.09, 0.08, 0.94), Color("#f59e0b"), 14, 2, 8))
 	build_bar.visible = false
-	ui_layer.add_child(build_bar)
+	hud_container.add_child(build_bar)
 	var bbh := HBoxContainer.new()
 	bbh.add_theme_constant_override("separation", 8)
 	build_bar.add_child(bbh)
@@ -247,7 +253,7 @@ func _build_hud() -> void:
 	interact_lbl.add_theme_color_override("font_color", Color("#f8fafc"))
 	interact_lbl.add_theme_font_size_override("font_size", 13)
 	interact_chip.add_child(interact_lbl)
-	ui_layer.add_child(interact_chip)
+	hud_container.add_child(interact_chip)
 
 	# Bottom-Right Quick Action Stack (Box Pickup/Stock, Customer Consult, Barcode POS)
 	quick_actions_v = VBoxContainer.new()
@@ -258,7 +264,7 @@ func _build_hud() -> void:
 	quick_actions_v.offset_bottom = -36
 	quick_actions_v.alignment = BoxContainer.ALIGNMENT_END
 	quick_actions_v.add_theme_constant_override("separation", 6)
-	ui_layer.add_child(quick_actions_v)
+	hud_container.add_child(quick_actions_v)
 
 	# Bottom-Left Live Shop Feed / Controls Hint
 	feed_panel = PanelContainer.new()
@@ -274,7 +280,7 @@ func _build_hud() -> void:
 	feed_lbl.add_theme_color_override("font_color", Color("#f5f5f4"))
 	feed_lbl.add_theme_font_size_override("font_size", 11)
 	feed_panel.add_child(feed_lbl)
-	ui_layer.add_child(feed_panel)
+	hud_container.add_child(feed_panel)
 
 	# Bottom GenRank Attribution Ticker
 	var ticker := PanelContainer.new()
@@ -286,7 +292,7 @@ func _build_hud() -> void:
 	ticker_lbl.add_theme_color_override("font_color", Color("#38bdf8"))
 	ticker_lbl.add_theme_font_size_override("font_size", 11)
 	ticker.add_child(ticker_lbl)
-	ui_layer.add_child(ticker)
+	hud_container.add_child(ticker)
 
 	# Toast Notification Pill (positioned cleanly at bottom-center above [E] prompt, never covering GenRank billboard!)
 	toast_panel = PanelContainer.new()
@@ -302,7 +308,7 @@ func _build_hud() -> void:
 	toast_lbl.add_theme_color_override("font_color", Color.WHITE)
 	toast_lbl.add_theme_font_size_override("font_size", 12)
 	toast_panel.add_child(toast_lbl)
-	ui_root.add_child(toast_panel)
+	hud_container.add_child(toast_panel)
 
 
 func _build_grid_overlay() -> void:
@@ -409,131 +415,28 @@ func _build_modals() -> void:
 
 
 func _build_title_overlay() -> void:
-	title_overlay = Control.new()
-	title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var bg := ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color("#f6f1e7")
-	title_overlay.add_child(bg)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title_overlay.add_child(center)
-
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 460)
-	card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 22, 2, 26))
-	center.add_child(card)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	card.add_child(v)
-
-	var eyebrow := Label.new()
-	eyebrow.text = "📡 Powered by GenRank.com API v2  ·  Godot 4.7 + GDScript  ·  Studio QwapQwap"
-	eyebrow.add_theme_color_override("font_color", Color("#0284c7"))
-	eyebrow.add_theme_font_size_override("font_size", 12)
-	v.add_child(eyebrow)
-
-	var h1 := Label.new()
-	h1.text = "추천사회 (Recommendation Society)"
-	h1.add_theme_color_override("font_color", Color("#1c1917"))
-	h1.add_theme_font_size_override("font_size", 30)
-	v.add_child(h1)
-
-	var sub := Label.new()
-	sub.text = "AI에게 추천받지 못하면 존재하기조차 어려워지는 도시 — 직접 가게를 꾸미고 운영하는 2D 픽셀 타이쿤"
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_color_override("font_color", Color("#7c5832"))
-	sub.add_theme_font_size_override("font_size", 13)
-	v.add_child(sub)
-
-	# Sector picker
-	var sec_lbl := Label.new()
-	sec_lbl.text = "1. 창업 업종 선택"
-	sec_lbl.add_theme_color_override("font_color", Color("#1c1917"))
-	sec_lbl.add_theme_font_size_override("font_size", 13)
-	v.add_child(sec_lbl)
-
-	var sec_h := HBoxContainer.new()
-	sec_h.add_theme_constant_override("separation", 6)
-	var sec_btns: Dictionary = {}
-	for sid in ["electronics", "chicken", "coffee", "supermarket_daiso"]:
-		var b := Button.new()
-		b.text = GameState.SECTORS[sid]["name_ko"]
-		var s_id: String = sid
-		b.pressed.connect(func():
-			selected_sector_id = s_id
-			for k in sec_btns.keys():
-				UiStyle.style_button(sec_btns[k], Color("#d96b43") if k == selected_sector_id else Color("#efe7d8"), Color.WHITE if k == selected_sector_id else Color("#1c1917"), Color("#d6cbb8"), 12)
-		)
-		UiStyle.style_button(b, Color("#d96b43") if sid == selected_sector_id else Color("#efe7d8"), Color.WHITE if sid == selected_sector_id else Color("#1c1917"), Color("#d6cbb8"), 12)
-		sec_h.add_child(b)
-		sec_btns[sid] = b
-	v.add_child(sec_h)
-
-	# Data Mode picker
-	var mode_h := HBoxContainer.new()
-	mode_h.add_theme_constant_override("separation", 8)
-	var b_test := Button.new()
-	var b_live := Button.new()
-	b_test.text = "🧪 테스트 데이터 (1·2일차 트렌드 변동 검증)"
-	b_live.text = "📡 GenRank 실데이터 프록시 연동"
-	var refresh_mode_btns := func():
-		UiStyle.style_button(b_test, Color("#0284c7") if selected_use_test else Color("#efe7d8"), Color.WHITE if selected_use_test else Color("#1c1917"), Color("#7dd3fc"), 12)
-		UiStyle.style_button(b_live, Color("#0284c7") if not selected_use_test else Color("#efe7d8"), Color.WHITE if not selected_use_test else Color("#1c1917"), Color("#7dd3fc"), 12)
-	b_test.pressed.connect(func():
-		selected_use_test = true
-		refresh_mode_btns.call()
+	title_screen = TitleScreen.new()
+	title_screen.start_new_shop_requested.connect(func(sid: String, sname: String, stype: String, use_t: bool):
+		GameState.start_new_shop(sid, sname, stype, use_t)
+		title_screen.visible = false
+		hud_container.visible = true
 	)
-	b_live.pressed.connect(func():
-		selected_use_test = false
-		refresh_mode_btns.call()
-	)
-	refresh_mode_btns.call()
-	mode_h.add_child(b_test)
-	mode_h.add_child(b_live)
-	v.add_child(mode_h)
-
-	shop_name_input = LineEdit.new()
-	shop_name_input.text = "쾁쾁 전자 테스트점"
-	shop_name_input.placeholder_text = "상점 이름을 입력하세요"
-	shop_name_input.add_theme_font_size_override("font_size", 14)
-	v.add_child(shop_name_input)
-
-	var act_h := HBoxContainer.new()
-	act_h.name = "ActionRow"
-	act_h.add_theme_constant_override("separation", 10)
-	v.add_child(act_h)
-
-	var start_b := Button.new()
-	start_b.text = "🚀 새 상점 창업하기"
-	UiStyle.style_button(start_b, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 15)
-	start_b.pressed.connect(func():
-		GameState.start_new_shop(selected_sector_id, shop_name_input.text, "independent", selected_use_test)
-		title_overlay.visible = false
-	)
-	act_h.add_child(start_b)
-
-	var cont_b := Button.new()
-	cont_b.name = "ContinueBtn"
-	cont_b.text = "▶ 기존 상점 이어하기"
-	UiStyle.style_button(cont_b, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 14)
-	cont_b.pressed.connect(func():
+	title_screen.continue_shop_requested.connect(func():
 		if GameState.load_game():
-			title_overlay.visible = false
+			title_screen.visible = false
+			hud_container.visible = true
 	)
-	act_h.add_child(cont_b)
-	_refresh_title_buttons()
-
-	ui_root.add_child(title_overlay)
+	ui_root.add_child(title_screen)
 
 
-func _refresh_title_buttons() -> void:
-	var cont := title_overlay.find_child("ContinueBtn", true, false) as Button
-	if cont:
-		cont.visible = GameState.has_save()
+func _run_title_capture(out_dir: String) -> void:
+	await get_tree().process_frame
+	await get_tree().create_timer(0.4).timeout
+	await _save_shot(out_dir.path_join("godot_title_screen.png"))
+	title_screen.show_deed()
+	await get_tree().create_timer(0.3).timeout
+	await _save_shot(out_dir.path_join("godot_new_shop_deed.png"))
+	get_tree().quit(0)
 
 
 func _refresh_hud() -> void:
@@ -614,7 +517,7 @@ func _refresh_hud() -> void:
 
 
 func _on_nearby_prompt_changed(prompt: String) -> void:
-	interact_chip.visible = (prompt != "") and not title_overlay.visible
+	interact_chip.visible = (prompt != "") and not title_screen.visible
 	interact_lbl.text = prompt
 
 
@@ -651,7 +554,8 @@ func _run_live_playtest_capture(out_dir: String) -> void:
 
 	# 1. Start fresh Electronics shop in TEST mode
 	GameState.start_new_shop("electronics", "쾁쾁 전자 테스트점", "independent", true)
-	title_overlay.visible = false
+	title_screen.visible = false
+	hud_container.visible = true
 	await get_tree().create_timer(0.25).timeout
 
 	var day1_top_init := GameState.get_top_trend_item()

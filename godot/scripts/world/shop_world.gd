@@ -42,6 +42,7 @@ var billboard_main_lbl: Label
 var shop_sign_lbl: Label
 var door_status_lbl: Label
 var door_bg_rect: ColorRect
+var menu_board_bg: ColorRect
 var menu_board_lbl: Label
 
 
@@ -81,10 +82,83 @@ func _ready() -> void:
 	GameState.boxes_changed.connect(_rebuild_shop_floor)
 	GameState.consult_ready_changed.connect(_on_consult_ready_changed)
 	GameState.shopper_spawned.connect(_on_shopper_spawned)
+	GameState.shop_started.connect(_on_shop_started)
 
 	if not GameState.data.is_empty():
 		_rebuild_shop_floor()
 		_refresh_dynamic_signs()
+	else:
+		_build_title_preview_scene()
+
+
+## Populates a lively default shop diorama behind the Main Title Screen so the title is alive!
+func _build_title_preview_scene() -> void:
+	for ch in rug_layer.get_children():
+		ch.queue_free()
+	var floor_rect := TextureRect.new()
+	floor_rect.texture = PixelArt.get_floor_tile("warm_oak")
+	floor_rect.stretch_mode = TextureRect.STRETCH_TILE
+	floor_rect.position = Vector2(0, 152)
+	floor_rect.size = Vector2(WORLD_W, WORLD_H - 152)
+	rug_layer.add_child(floor_rect)
+
+	var rug := Sprite2D.new()
+	rug.texture = PixelArt.get_decor_texture("warm_rug")
+	rug.position = get_cell_center(3, 1)
+	rug_layer.add_child(rug)
+
+	for ch in ysort_layer.get_children():
+		if ch != player and ch != consult_npc and not (ch is ShopperNpc):
+			ch.queue_free()
+
+	# Warm cozy right-side showcase (visible clearly next to left-aligned Title Menu!)
+	var preview_shelves := [
+		[3, 0, 7, 0, true],
+		[4, 0, 6, 1, false],
+		[3, 1, 5, 2, false],
+		[4, 1, 8, 3, false],
+	]
+	for ps in preview_shelves:
+		var sp := Sprite2D.new()
+		sp.texture = PixelArt.get_shelf_texture(ps[2], ps[3], ps[4], false)
+		sp.position = get_cell_center(ps[0], ps[1]) + Vector2(0, -10)
+		ysort_layer.add_child(sp)
+
+	var plant := Sprite2D.new()
+	plant.texture = PixelArt.get_decor_texture("monstera_plant")
+	plant.position = get_cell_center(5, 0) + Vector2(0, -10)
+	ysort_layer.add_child(plant)
+
+	var lamp := Sprite2D.new()
+	lamp.texture = PixelArt.get_decor_texture("neon_lamp")
+	lamp.position = get_cell_center(5, 1) + Vector2(0, -10)
+	ysort_layer.add_child(lamp)
+
+	var counter := Sprite2D.new()
+	counter.texture = PixelArt.get_counter_texture()
+	counter.position = get_cell_center(4, 2) + Vector2(0, -10)
+	ysort_layer.add_child(counter)
+
+	var pc := Sprite2D.new()
+	pc.texture = PixelArt.get_office_pc_texture()
+	pc.position = OFFICE_PC_POS + Vector2(0, -10)
+	ysort_layer.add_child(pc)
+
+	var box := Sprite2D.new()
+	box.texture = PixelArt.get_delivery_box_texture()
+	box.position = get_cell_center(5, 2) + Vector2(-8, -4)
+	ysort_layer.add_child(box)
+
+	player.position = get_cell_center(4, 2) + Vector2(0, -24)
+	player.facing = "down"
+	billboard_top_lbl.text = "GenRank.com  ·  LIVE RANKING CITY"
+	billboard_main_lbl.text = "#1 네오프로 초경량 게이밍마우스  (AI 100%)"
+	shop_sign_lbl.text = "네오거리 작은 상점"
+	door_bg_rect.color = Color("#16a34a")
+	door_status_lbl.text = "OPEN"
+	menu_board_bg.visible = false
+	menu_board_lbl.visible = false
+	canvas_mod.color = Color("#fff0dc")
 
 
 func set_input_blocked(blocked: bool) -> void:
@@ -232,11 +306,11 @@ func _build_static_backdrop() -> void:
 	wainscot.color = PixelArt.WOOD_DARK
 	bg_layer.add_child(wainscot)
 
-	var menu_bg := ColorRect.new()
-	menu_bg.position = Vector2(46, 128)
-	menu_bg.size = Vector2(146, 16)
-	menu_bg.color = Color("#1f2937")
-	bg_layer.add_child(menu_bg)
+	menu_board_bg = ColorRect.new()
+	menu_board_bg.position = Vector2(46, 128)
+	menu_board_bg.size = Vector2(146, 16)
+	menu_board_bg.color = Color("#1f2937")
+	bg_layer.add_child(menu_board_bg)
 	menu_board_lbl = _make_world_label("전자기기 · ★3.0", Vector2(52, 130), 7, Color("#fef3c7"))
 	bg_layer.add_child(menu_board_lbl)
 
@@ -490,7 +564,18 @@ func _refresh_dynamic_signs() -> void:
 	door_bg_rect.color = Color("#16a34a") if GameState.is_open else Color("#d97706")
 	door_status_lbl.text = "🟢 OPEN" if GameState.is_open else "☀️ [E] 개점"
 	var sec: Dictionary = GameState.SECTORS.get(GameState.data["sector_id"], GameState.SECTORS["electronics"])
+	menu_board_bg.visible = true
+	menu_board_lbl.visible = true
 	menu_board_lbl.text = "%s · ★%.1f" % [sec["name_ko"], float(GameState.data["reputation"])]
+
+
+func _on_shop_started() -> void:
+	if player:
+		player.position = Vector2(320.0, 168.0)
+		player.facing = "down"
+		player.has_move_target = false
+	_rebuild_shop_floor()
+	_refresh_dynamic_signs()
 
 
 func _on_consult_ready_changed(is_ready: bool) -> void:
@@ -557,8 +642,10 @@ func _process(delta: float) -> void:
 	if GameState.is_open:
 		GameState.tick_business_day(delta)
 
-	# Day -> Sunset -> Evening CanvasModulate lighting!
-	if GameState.is_open and GameState.clock_hour >= 17.0:
+	# Day -> Sunset -> Evening CanvasModulate lighting! (Keep warm golden hour on Title preview)
+	if GameState.data.is_empty():
+		canvas_mod.color = Color("#ffe8cc")
+	elif GameState.is_open and GameState.clock_hour >= 17.0:
 		var t := clampf((GameState.clock_hour - 17.0) / 4.0, 0.0, 1.0)
 		canvas_mod.color = Color.WHITE.lerp(Color("#ffd1a4") if GameState.clock_hour < 19.5 else Color("#aebcd6"), t * 0.45)
 	else:
