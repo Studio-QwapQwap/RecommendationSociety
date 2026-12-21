@@ -1,0 +1,16 @@
+name = "recommendation-society-genrank-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+GENRANK_BASE_URL = "https://www.genrank.com/api/v2"
+ALLOWED_ORIGINS = "http://localhost:5173,https://recommendation-society.pages.dev"
+
+# Secrets (set via `wrangler secret put`, NEVER hardcode here):
+# - GENRANK_API_KEY
+# - SUPABASE_URL
+# - SUPABASE_SERVICE_ROLE_KEY
+
+[triggers]
+# Refresh Korean weekly edition cache every Sunday 04:00 UTC (13:00 KST)
+crons = ["0 4 * * 0"]
