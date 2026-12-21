@@ -17,8 +17,8 @@ Purchase utility combines multiple factors (AI rank is only one input):
 - Price-to-quality value & budget fit
 - `shopTrust`, past `memories`, and local `wordOfMouth`
 
-## 2. In-World Shopper & Staff State Machine (`ShopCanvas`)
-- **Shoppers**: `entering` (sidewalk → door) → `to_shelf` (walk to actual placed shelf coordinate) → `browsing` (inspect item, show thought bubble) → `to_counter` (carry item box to placed counter coordinate) → `waiting_checkout` (wait in queue until player or Cashier scans) → `paying` (floating cash & satisfaction icon) → `exiting` (counter → door → sidewalk).
+## 2. In-World Shopper & Staff State Machine (`ShopWorld` / `ShopperNPC`)
+- **Shoppers**: `ENTERING` (sidewalk → door) → `TO_SHELF` (walk to actual placed shelf coordinate) → `BROWSING` (inspect item, show pixel thought bubble) → `TO_COUNTER` (carry item box to placed counter coordinate) → `WAITING_CHECKOUT` (wait in queue until player or Cashier scans) → `PAYING` (floating cash & satisfaction icon) → `EXITING` (counter → door → sidewalk).
 - **Consulting Customer**: Walks into the shop floor, displays a pulsing `💬` overhead marker, waits for the player to approach and press `[E]` (or click), and reacts dynamically to the player's dialogue choices (`sell_ai`, `ask_purpose`, `recommend_hidden`, `take_reservation`).
 - **Hired Staff**:
   - `stocker`: Walks between delivery zone and shelves, unpacking `DeliveryBox` items automatically.

@@ -6,7 +6,7 @@ description: Core playable tycoon game loop for Recommendation Society (추천�
 # Game Loop — Recommendation Society (추천사회)
 
 ## Core Invariant
-This project is a **playable 2D top-down shop tycoon video game** (Vite + React 19 + TypeScript + Zustand + PixiJS v8 — never swap engines without explicit user approval).
+This project is a **playable 2D top-down shop tycoon video game** built with **Godot 4.7 + GDScript** (`godot/`, sharing `workers/genrank-proxy/` for live GenRank API v2 data).
 Every feature must connect to the physical daily shop loop:
 
 1. **Morning Setup (개장 준비)**

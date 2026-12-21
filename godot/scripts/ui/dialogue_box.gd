@@ -1,0 +1,174 @@
+extends Control
+class_name DialogueBox
+## Discounty-Style RPG Bottom Portrait Dialogue Box for Live Customer Consultations (1-4 Hotkeys)
+
+signal closed
+
+var speaker_lbl: Label
+var speech_lbl: Label
+var hint_box: PanelContainer
+var hint_lbl: Label
+var portrait_rect: TextureRect
+var choices_box: VBoxContainer
+var current_prompt: Dictionary = {}
+
+
+func _ready() -> void:
+	visible = false
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var dimmer := ColorRect.new()
+	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dimmer.color = Color(0.06, 0.09, 0.16, 0.44)
+	add_child(dimmer)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	margin.offset_top = -305
+	margin.offset_bottom = -32
+	margin.add_theme_constant_override("margin_left", 180)
+	margin.add_theme_constant_override("margin_right", 180)
+	add_child(margin)
+
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#7c5832"), 18, 3, 16))
+	margin.add_child(frame)
+
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	frame.add_child(h)
+
+	# Pixel character portrait box (scaled crisp 3x)
+	var p_panel := PanelContainer.new()
+	p_panel.custom_minimum_size = Vector2(88, 96)
+	p_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	p_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#efe7d8"), Color("#d6cbb8"), 12, 2, 6))
+	portrait_rect = TextureRect.new()
+	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p_panel.add_child(portrait_rect)
+	h.add_child(p_panel)
+
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	h.add_child(v)
+
+	speaker_lbl = Label.new()
+	speaker_lbl.add_theme_color_override("font_color", Color("#0369a1"))
+	speaker_lbl.add_theme_font_size_override("font_size", 15)
+	v.add_child(speaker_lbl)
+
+	speech_lbl = Label.new()
+	speech_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech_lbl.add_theme_color_override("font_color", Color("#1c1917"))
+	speech_lbl.add_theme_font_size_override("font_size", 14)
+	v.add_child(speech_lbl)
+
+	hint_box = PanelContainer.new()
+	hint_box.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fef3c7"), Color("#d97706"), 8, 1, 8))
+	hint_lbl = Label.new()
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_lbl.add_theme_color_override("font_color", Color("#78350f"))
+	hint_lbl.add_theme_font_size_override("font_size", 12)
+	hint_box.add_child(hint_lbl)
+	hint_box.visible = false
+	v.add_child(hint_box)
+
+	choices_box = VBoxContainer.new()
+	choices_box.add_theme_constant_override("separation", 6)
+	v.add_child(choices_box)
+
+	GameState.consult_opened.connect(show_consult)
+
+
+func show_consult(prompt: Dictionary) -> void:
+	current_prompt = prompt
+	visible = true
+	GameState.modal_paused = true
+
+	var sf := PixelArt.build_character_sprite_frames("dlg_npc", Color("#0284c7"), false, true, false)
+	portrait_rect.texture = sf.get_frame_texture("idle_down", 0)
+
+	speaker_lbl.text = "🧑 %s  ·  %s 이용  ·  예산 ₩%s" % [
+		prompt["citizen_name"],
+		prompt["ai_name"],
+		GameState.format_won(int(prompt["budget"])),
+	]
+	speech_lbl.text = "\"사장님, 오늘 %s에서 1위로 추천해 준 「%s」 사러 왔는데요! 바로 살 수 있을까요?\"" % [
+		prompt["ai_name"],
+		prompt["requested_item_name"],
+	]
+
+	var revealed: bool = bool(prompt.get("purpose_revealed", false))
+	hint_box.visible = revealed
+	if revealed:
+		hint_lbl.text = "💬 손님의 진짜 속마음: \"%s\"" % prompt["purpose_hint"]
+
+	for ch in choices_box.get_children():
+		ch.queue_free()
+
+	if not revealed:
+		_add_choice("[1] 🔍 사용 목적을 먼저 물어본다", Color("#f6f1e7"), Color("#1c1917"), func(): GameState.ask_consult_purpose())
+
+	var can_sell: bool = bool(prompt.get("requested_in_stock", false))
+	_add_choice(
+		"[2] 📡 「%s」 그대로 판매한다%s" % [prompt["requested_item_name"], "" if can_sell else " (품절)"],
+		Color("#e0f2fe"),
+		Color("#0c4a6e"),
+		func():
+			GameState.resolve_consult("sell_ai")
+			_hide()
+	, not can_sell)
+
+	if str(prompt.get("hidden_alt_id", "")) != "":
+		_add_choice(
+			"[3] 🌱 숨은 보석 「%s」을(를) 추천한다 (단골 전환 & 입소문↑)" % prompt["hidden_alt_name"],
+			Color("#dcfce7"),
+			Color("#14532d"),
+			func():
+				GameState.resolve_consult("recommend_hidden")
+				_hide()
+		)
+
+	_add_choice(
+		"[4] 📝 다음 입고 예약 주문을 받아둔다 (평판·신뢰↑)",
+		Color("#f6f1e7"),
+		Color("#1c1917"),
+		func():
+			GameState.resolve_consult("take_reservation")
+			_hide()
+	)
+
+
+func _add_choice(label: String, bg: Color, fg: Color, cb: Callable, is_disabled: bool = false) -> void:
+	var b := Button.new()
+	b.text = label
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.disabled = is_disabled
+	UiStyle.style_button(b, bg, fg, bg.darkened(0.22), 13, 10)
+	b.pressed.connect(cb)
+	choices_box.add_child(b)
+
+
+func _hide() -> void:
+	visible = false
+	GameState.modal_paused = false
+	closed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1 and not bool(current_prompt.get("purpose_revealed", false)):
+			GameState.ask_consult_purpose()
+		elif event.keycode == KEY_2 and bool(current_prompt.get("requested_in_stock", false)):
+			GameState.resolve_consult("sell_ai")
+			_hide()
+		elif event.keycode == KEY_3 and str(current_prompt.get("hidden_alt_id", "")) != "":
+			GameState.resolve_consult("recommend_hidden")
+			_hide()
+		elif event.keycode == KEY_4:
+			GameState.resolve_consult("take_reservation")
+			_hide()

@@ -10,8 +10,8 @@ description: Anti-dashboard, diegetic 2D tycoon UI/UX rules for Recommendation S
 Never replace in-world gameplay with web sidebars, SaaS tables, or generic web form cards.
 
 ## Mandatory Layout Rules
-1. **Full-Viewport Living Shop World**
-   - The PixiJS 2D top-down shop canvas occupies the entire viewport (`100vw × 100vh` minus ultra-compact floating HUD pills).
+1. **Full-Viewport Living Pixel-Art Shop World (Godot 4.7)**
+   - The `Node2D` pixel-art shop world (`default_texture_filter=0` Nearest, `Camera2D` zoomed for crisp Discounty-style pixel art) occupies the full `1280×720` viewport, with Korean UI rendered sharply on a native-res `CanvasLayer`.
    - No permanent right-hand website sidebar or multi-column admin dashboard.
 2. **Floating Game HUD (Minimal & Diegetic)**
    - **Top-Left**: Day / Clock (`09:00–21:00`) / Weather / Active GenRank Edition Week pill + Cash (`₩`) + Reputation/Regulars.
