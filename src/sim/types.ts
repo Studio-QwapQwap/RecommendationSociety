@@ -284,6 +284,23 @@ export interface SocialEvent {
   resolvedChoiceId?: string;
 }
 
+export interface DayTimelineEvent {
+  id: string;
+  hour: number; // 9.0 .. 21.0
+  kind: 'buy' | 'browse_leave' | 'pass_ignored';
+  citizenId: string;
+  citizenName: string;
+  archetype: NpcArchetype;
+  isRegular: boolean;
+  itemId?: string;
+  itemName?: string;
+  shelfIndex?: number; // 0..5 index among displayed shelves
+  price?: number;
+  wasAiDriven?: boolean;
+  bubbleText: string;
+  tone: 'positive' | 'neutral' | 'negative';
+}
+
 export interface DailyReceipt {
   day: number;
   week: number;
@@ -308,6 +325,7 @@ export interface DailyReceipt {
   belovedMeter: number;
   cityDiversityIndex: number;
   topReviews: Array<{ citizenName: string; text: string; tone: 'positive' | 'neutral' | 'negative' }>;
+  timeline: DayTimelineEvent[];
 }
 
 export type EndingId =

@@ -8,15 +8,25 @@ import { ActionDrawer } from './ui/ActionDrawer.tsx';
 import { GameModals } from './ui/GameModals.tsx';
 import { CityMapModal } from './ui/CityMapModal.tsx';
 
+function formatClock(hourFloat: number): string {
+  const clamped = Math.max(9, Math.min(21.99, hourFloat));
+  const h = Math.floor(clamped);
+  const m = Math.floor((clamped - h) * 60);
+  const mm = m < 30 ? '00' : '30';
+  return `${String(h).padStart(2, '0')}:${mm}`;
+}
+
 export function App() {
   const screen = useGameStore((s) => s.screen);
   const state = useGameStore((s) => s.state);
   const activeDrawer = useGameStore((s) => s.activeDrawer);
   const setDrawer = useGameStore((s) => s.setDrawer);
   const isDayAnimating = useGameStore((s) => s.isDayAnimating);
+  const livePlayback = useGameStore((s) => s.livePlayback);
   const simSpeed = useGameStore((s) => s.simSpeed);
-  const setSimSpeed = useGameStore((s) => s.setSimSpeed);
+  const cycleSimSpeed = useGameStore((s) => s.cycleSimSpeed);
   const openBusinessDay = useGameStore((s) => s.openBusinessDay);
+  const skipToCloseDay = useGameStore((s) => s.skipToCloseDay);
   const setCurationModalOpen = useGameStore((s) => s.setCurationModalOpen);
   const cityMapOpen = useGameStore((s) => s.cityMapOpen);
   const setCityMapOpen = useGameStore((s) => s.setCityMapOpen);
@@ -44,6 +54,8 @@ export function App() {
   const weatherLabel =
     state.weather === 'rainy' ? '🌧 비' : state.weather === 'hype_storm' ? '⚡ 유행특보' : '☀ 맑음';
 
+  const displayedCash = state.cash + (livePlayback?.liveRevenue ?? 0);
+
   return (
     <div className="game-shell">
       {(toast || eventOutcomeToast) && (
@@ -52,7 +64,7 @@ export function App() {
         </div>
       )}
 
-      {/* Top Compact HUD with Dual Thematic Gauges ("추천받는 정도" vs "사랑받는 정도") */}
+      {/* Top Compact HUD with Live Clock + Dual Thematic Gauges ("추천받는 정도" vs "사랑받는 정도") */}
       <header className="top-hud">
         <div className="hud-group">
           <button type="button" className="btn-sm" onClick={goToTitle} title="타이틀로">
@@ -60,9 +72,17 @@ export function App() {
           </button>
           <span className="hud-pill">
             Day {state.day}
-            {state.settlementDay && !state.endlessContinued ? `/${state.settlementDay}` : ' (무한)'} · {weatherLabel}
+            {state.settlementDay && !state.endlessContinued ? `/${state.settlementDay}` : ' (무한)'} ·{' '}
+            {livePlayback ? `🕒 ${formatClock(livePlayback.clockHour)}` : '개장 준비'} · {weatherLabel}
           </span>
-          <span className="hud-pill">💰 ₩{state.cash.toLocaleString()}</span>
+          <span className="hud-pill">
+            💰 ₩{displayedCash.toLocaleString()}
+            {livePlayback && livePlayback.liveRevenue > 0 && (
+              <span style={{ color: '#15803d', marginLeft: 4 }}>
+                (+₩{livePlayback.liveRevenue.toLocaleString()} / {livePlayback.liveSoldCount}건)
+              </span>
+            )}
+          </span>
           <span className="hud-pill">★{state.reputation.toFixed(1)} · 단골 {regularCount}명</span>
           <span className="hud-pill">⚡ AP {state.actionPoints}/{state.maxActionPoints}</span>
         </div>
@@ -80,11 +100,7 @@ export function App() {
           <button type="button" className="btn-sm" onClick={() => setCityMapOpen(true)}>
             🗺️ 지도
           </button>
-          <button
-            type="button"
-            className="btn-sm"
-            onClick={() => setSimSpeed(simSpeed === 1 ? 2 : 1)}
-          >
+          <button type="button" className="btn-sm" onClick={cycleSimSpeed} title="영업 배속 전환">
             {simSpeed}x
           </button>
           <button type="button" className="btn-sm" onClick={toggleSoundMute} title="효과음 켜기/끄기">
@@ -93,22 +109,64 @@ export function App() {
         </div>
       </header>
 
-      {/* Center: 75%+ Living PixiJS 2D Street & Shop Canvas + Compact Right Tool Dock */}
+      {/* Center: 75%+ Living 2.5D Diorama Shop Canvas + Compact Right Tool Dock */}
       <div className="game-stage-row">
         <div className="canvas-pane">
           <ShopCanvas
             state={state}
             pack={pack}
             isDayAnimating={isDayAnimating}
+            livePlayback={livePlayback}
             simSpeed={simSpeed}
             onClickCurationHint={() => setCurationModalOpen(true)}
           />
+
+          {/* Live Sales Event Feed during Open Hours (bottom-left compact glass card) */}
+          {livePlayback && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 12,
+                bottom: 12,
+                width: 'min(330px, calc(100% - 24px))',
+                background: 'rgba(28, 25, 23, 0.84)',
+                color: '#f5f5f4',
+                borderRadius: 12,
+                padding: '9px 12px',
+                fontSize: 11.5,
+                boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+                zIndex: 18,
+                pointerEvents: 'none',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontWeight: 800, color: '#fde68a' }}>
+                <span>🕒 {formatClock(livePlayback.clockHour)} 실시간 영업 중</span>
+                <span>판매 {livePlayback.liveSoldCount}건 · +₩{livePlayback.liveRevenue.toLocaleString()}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                {livePlayback.recentLog.slice(0, 3).map((lg) => (
+                  <div
+                    key={lg.id}
+                    style={{
+                      color: lg.tone === 'positive' ? '#bbf7d0' : lg.tone === 'negative' ? '#fecaca' : '#e7e5e4',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {lg.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {state.day <= 2 && !tutorialDismissed && !isDayAnimating && (
             <div
               style={{
                 position: 'absolute',
                 left: 12,
-                bottom: 62,
+                bottom: 12,
                 maxWidth: 360,
                 background: 'rgba(255, 253, 249, 0.94)',
                 border: '1.5px solid #d96b43',
@@ -126,9 +184,9 @@ export function App() {
                 </button>
               </div>
               <div style={{ color: '#44403c', lineHeight: 1.5 }}>
-                ① 우측 <strong>[발주·진열]</strong>에서 쇼윈도·가격을 정하고{pack.engineType === 'kitchen' && state.startupType === 'independent' ? ', [✨ 신메뉴]로 시그니처 메뉴를 만들어 보세요!' : ' 보세요.'}
+                ① 우측 <strong>[발주·진열]</strong>에서 매대 상품과 가격을 확인하고{pack.engineType === 'kitchen' && state.startupType === 'independent' ? ', [✨ 신메뉴]를 개발해 보세요!' : ' 보세요.'}
                 <br />
-                ② 준비가 끝나면 <strong>[☀️ 영업 시작]</strong>을 눌러 거리 손님들의 반응을 지켜보세요!
+                ② <strong>[☀️ 영업 시작]</strong>을 누르면 09:00~21:00 동안 손님들이 실제 매대에서 물건을 고르고 계산대로 와서 결제합니다!
               </div>
             </div>
           )}
@@ -145,6 +203,7 @@ export function App() {
           <button
             type="button"
             className={`dock-btn ${activeDrawer === 'stock' ? 'active' : ''}`}
+            disabled={isDayAnimating}
             onClick={() => setDrawer('stock')}
           >
             <span className="icon">{pack.engineType === 'space' ? '🎫' : '📦'}</span>
@@ -155,6 +214,7 @@ export function App() {
             <button
               type="button"
               className={`dock-btn ${activeDrawer === 'recipe' ? 'active' : ''}`}
+              disabled={isDayAnimating}
               onClick={() => setDrawer('recipe')}
             >
               <span className="icon">✨</span>
@@ -165,6 +225,7 @@ export function App() {
           <button
             type="button"
             className={`dock-btn ${activeDrawer === 'facility' ? 'active' : ''}`}
+            disabled={isDayAnimating}
             onClick={() => setDrawer('facility')}
           >
             <span className="icon">⚙️</span>
@@ -193,6 +254,7 @@ export function App() {
             <button
               type="button"
               className="dock-btn"
+              disabled={isDayAnimating}
               onClick={() => setCurationModalOpen(true)}
             >
               <span className="icon">💬</span>
@@ -200,15 +262,27 @@ export function App() {
             </button>
           )}
 
-          <button
-            type="button"
-            className="dock-btn open-day"
-            disabled={isDayAnimating || Boolean(state.pendingEvent) || Boolean(state.ending)}
-            onClick={() => openBusinessDay(false)}
-          >
-            <span className="icon">{isDayAnimating ? '⏳' : '☀️'}</span>
-            <span>{isDayAnimating ? '영업 중' : '영업 시작'}</span>
-          </button>
+          {isDayAnimating ? (
+            <button
+              type="button"
+              className="dock-btn open-day"
+              onClick={skipToCloseDay}
+              title="영업 마감 정산으로 바로 이동"
+            >
+              <span className="icon">⏩</span>
+              <span>바로 마감</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="dock-btn open-day"
+              disabled={Boolean(state.pendingEvent) || Boolean(state.ending)}
+              onClick={() => openBusinessDay(false)}
+            >
+              <span className="icon">☀️</span>
+              <span>영업 시작</span>
+            </button>
+          )}
         </nav>
       </div>
 

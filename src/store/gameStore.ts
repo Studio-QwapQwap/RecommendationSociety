@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type {
   DailyReceipt,
+  DayTimelineEvent,
   GameMode,
   GameState,
   GrowthBranchType,
@@ -31,7 +32,27 @@ import { soundEngine } from '../audio/soundEngine.ts';
 export type ScreenMode = 'title' | 'wizard' | 'playing';
 export type DrawerTab = 'none' | 'stock' | 'facility' | 'market' | 'citizens' | 'recipe';
 
+export interface LiveDayPlayback {
+  pendingNextState: GameState;
+  receipt: DailyReceipt;
+  clockHour: number; // 9.0 .. 21.0
+  nextEventIdx: number;
+  liveRevenue: number;
+  liveSoldCount: number;
+  liveStockByItemId: Record<string, number>;
+  dispatchedEvents: DayTimelineEvent[];
+  recentLog: Array<{ id: string; text: string; tone: 'positive' | 'neutral' | 'negative' }>;
+}
+
 const SAVE_KEY = 'recommendation_society_save_v1';
+let playbackTimerId: number | null = null;
+
+function clearPlaybackTimer(): void {
+  if (playbackTimerId !== null) {
+    window.clearInterval(playbackTimerId);
+    playbackTimerId = null;
+  }
+}
 
 function persistState(state: GameState | null): void {
   try {
@@ -51,7 +72,6 @@ function loadPersistedState(): GameState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
     if (!parsed || typeof parsed.sectorId !== 'string' || !Array.isArray(parsed.items)) return null;
-    // Validate sector exists
     getSectorPackById(parsed.sectorId);
     return parsed;
   } catch {
@@ -76,7 +96,8 @@ interface GameStore {
   eventOutcomeToast: string | null;
   toast: string | null;
   isDayAnimating: boolean;
-  simSpeed: 1 | 2;
+  livePlayback: LiveDayPlayback | null;
+  simSpeed: 1 | 2 | 3;
   syncingGenRank: boolean;
   hasSavedGame: boolean;
 
@@ -84,7 +105,7 @@ interface GameStore {
   goToWizard: () => void;
   resumeSavedGame: () => void;
   setDrawer: (tab: DrawerTab) => void;
-  setSimSpeed: (speed: 1 | 2) => void;
+  cycleSimSpeed: () => void;
   setCurationModalOpen: (open: boolean) => void;
   setCityMapOpen: (open: boolean) => void;
   dismissTutorial: () => void;
@@ -101,7 +122,6 @@ interface GameStore {
 
   syncLiveGenRank: (forceRefresh?: boolean) => Promise<void>;
 
-  // Gameplay actions
   orderItem: (itemId: string, qty: number) => void;
   updateItemPrice: (itemId: string, price: number) => void;
   moveShelfSlot: (itemId: string, slot: ShelfSlot) => void;
@@ -114,8 +134,8 @@ interface GameStore {
   pickGrowthBranch: (branch: GrowthBranchType, annexSectorId?: string) => void;
   queueCuration: (citizenId: string, itemId: string) => void;
 
-  // Day progression
   openBusinessDay: (instant?: boolean) => void;
+  skipToCloseDay: () => void;
   closeReceiptModal: () => void;
   chooseSocialEventOption: (choiceId: string) => void;
   continueEndless: () => void;
@@ -134,12 +154,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
   eventOutcomeToast: null,
   toast: null,
   isDayAnimating: false,
+  livePlayback: null,
   simSpeed: 1,
   syncingGenRank: false,
   hasSavedGame: Boolean(loadPersistedState()),
 
-  goToTitle: () => set({ screen: 'title', activeDrawer: 'none' }),
-  goToWizard: () => set({ screen: 'wizard', activeDrawer: 'none' }),
+  goToTitle: () => {
+    clearPlaybackTimer();
+    set({ screen: 'title', activeDrawer: 'none', isDayAnimating: false, livePlayback: null });
+  },
+  goToWizard: () => {
+    clearPlaybackTimer();
+    set({ screen: 'wizard', activeDrawer: 'none', isDayAnimating: false, livePlayback: null });
+  },
   resumeSavedGame: () => {
     const saved = loadPersistedState();
     if (!saved) return;
@@ -148,13 +175,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
       screen: 'playing',
       activeDrawer: 'none',
       lastReceipt: null,
+      livePlayback: null,
+      isDayAnimating: false,
       toast: `다시 돌아오셨네요! "${saved.shopName}" ${saved.day}일차 영업을 이어갑니다.`,
     });
     void get().syncLiveGenRank(false);
   },
   setDrawer: (tab) =>
     set((s) => ({ activeDrawer: s.activeDrawer === tab ? 'none' : tab })),
-  setSimSpeed: (speed) => set({ simSpeed: speed }),
+  cycleSimSpeed: () =>
+    set((s) => ({ simSpeed: s.simSpeed === 1 ? 2 : s.simSpeed === 2 ? 3 : 1 })),
   setCurationModalOpen: (open) => set({ curationModalOpen: open }),
   setCityMapOpen: (open) => {
     soundEngine.playClick();
@@ -165,6 +195,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   clearToast: () => set({ toast: null, eventOutcomeToast: null }),
 
   startNewShop: async ({ sectorId, startupType, franchiseId, mode, shopName }) => {
+    clearPlaybackTimer();
     const pack = getSectorPackById(sectorId);
     const seed = Math.floor(Date.now() % 100000000);
     const nextState = createNewGame({
@@ -182,6 +213,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       activeDrawer: 'none',
       selectedCurations: {},
       lastReceipt: null,
+      livePlayback: null,
+      isDayAnimating: false,
       hasSavedGame: true,
       toast:
         startupType === 'franchise'
@@ -189,7 +222,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
           : `"${nextState.shopName}" 개인 창업 완료! AI 추천 0점에서 나만의 단골을 만들어 보세요.`,
     });
 
-    // Sync real GenRank API data from Cloudflare Workers proxy (if online/configured)
     await get().syncLiveGenRank(false);
   },
 
@@ -255,6 +287,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playClick();
     set({ state: cloned });
   },
 
@@ -269,6 +302,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     const item = cloned.items.find((i) => i.id === itemId);
     persistState(cloned);
+    soundEngine.playClick();
     set({
       state: cloned,
       toast: `🔍 "${item?.nameKo}" 검수 완료! 실제 품질 ${Math.round((item?.trueQuality ?? 0) * 100)}점 확인`,
@@ -281,6 +315,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cloned = cloneState(cur);
     cloned.ingredientTiers[ingredientId] = tier;
     persistState(cloned);
+    soundEngine.playClick();
     set({ state: cloned, toast: `식자재 등급을 ${tier}단계로 변경했습니다.` });
   },
 
@@ -313,6 +348,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playClick();
     set({ state: cloned, toast: `🧹 공간 정비 완료! 쾌적도 ${Math.round(cloned.comfortScore * 100)}%` });
   },
 
@@ -343,6 +379,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playSuccessSparkle();
     set({ state: cloned, toast: '🎉 새로운 세부 카테고리 코너가 열렸습니다!' });
   },
 
@@ -359,6 +396,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     persistState(cloned);
+    soundEngine.playSuccessSparkle();
     const msg =
       branch === 'flagship'
         ? '🏆 본점 플래그십 확장 완료! 매장 규모와 브랜드 위상이 크게 상승했습니다.'
@@ -369,6 +407,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   queueCuration: (citizenId, itemId) => {
+    soundEngine.playClick();
     set((s) => ({
       selectedCurations: { ...s.selectedCurations, [citizenId]: itemId },
       toast: '💬 점주 추천 메모를 준비했습니다! 오늘 영업 시 해당 손님에게 전달됩니다.',
@@ -379,34 +418,147 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cur = get().state;
     if (!cur || get().isDayAnimating || cur.pendingEvent || cur.ending) return;
 
-    const finalize = () => {
-      const latest = get().state;
-      if (!latest) return;
-      const pack = getSectorPackById(latest.sectorId);
-      const cloned = cloneState(latest);
-      const receipt = runBusinessDay(cloned, pack, {
-        curatedSelections: get().selectedCurations,
-      });
-      persistState(cloned);
+    const pack = getSectorPackById(cur.sectorId);
+    const nextState = cloneState(cur);
+    const receipt = runBusinessDay(nextState, pack, {
+      curatedSelections: get().selectedCurations,
+    });
+
+    if (instant) {
+      persistState(nextState);
       if (receipt.netProfit >= 0) soundEngine.playCoin();
       else soundEngine.playEventChime();
       set({
-        state: cloned,
+        state: nextState,
         isDayAnimating: false,
+        livePlayback: null,
         lastReceipt: receipt,
         selectedCurations: {},
         activeDrawer: 'none',
       });
-    };
-
-    if (instant) {
-      finalize();
       return;
     }
 
-    set({ isDayAnimating: true, activeDrawer: 'none', curationModalOpen: false });
-    const durationMs = get().simSpeed === 2 ? 1500 : 2800;
-    window.setTimeout(finalize, durationMs);
+    // Initialize real-time 09:00 -> 21:00 live business-day playback!
+    const liveStockByItemId: Record<string, number> = {};
+    for (const it of cur.items) liveStockByItemId[it.id] = it.stock;
+
+    const initialPlayback: LiveDayPlayback = {
+      pendingNextState: nextState,
+      receipt,
+      clockHour: 9.0,
+      nextEventIdx: 0,
+      liveRevenue: 0,
+      liveSoldCount: 0,
+      liveStockByItemId,
+      dispatchedEvents: [],
+      recentLog: [
+        {
+          id: `open-${cur.day}`,
+          text: `🔔 09:00 "${cur.shopName}" 오픈! 오늘 영업을 시작합니다.`,
+          tone: 'neutral',
+        },
+      ],
+    };
+
+    soundEngine.playClick();
+    set({
+      isDayAnimating: true,
+      livePlayback: initialPlayback,
+      activeDrawer: 'none',
+      curationModalOpen: false,
+    });
+
+    clearPlaybackTimer();
+    playbackTimerId = window.setInterval(() => {
+      const store = get();
+      const pb = store.livePlayback;
+      if (!pb) {
+        clearPlaybackTimer();
+        return;
+      }
+
+      // 1x: 12 business hours in ~16 seconds | 2x: ~8s | 3x: ~5.3s
+      const stepHours = 0.075 * store.simSpeed;
+      const nextHour = pb.clockHour + stepHours;
+      const timeline = pb.receipt.timeline;
+
+      let idx = pb.nextEventIdx;
+      let rev = pb.liveRevenue;
+      let sold = pb.liveSoldCount;
+      const stockMap = { ...pb.liveStockByItemId };
+      const newlyDispatched: DayTimelineEvent[] = [];
+      const newLogs = [...pb.recentLog];
+
+      while (idx < timeline.length && timeline[idx].hour <= nextHour) {
+        const ev = timeline[idx];
+        newlyDispatched.push(ev);
+        if (ev.kind === 'buy' && ev.itemId && ev.price) {
+          rev += ev.price;
+          sold += 1;
+          if (pack.engineType !== 'space' && stockMap[ev.itemId] !== undefined) {
+            stockMap[ev.itemId] = Math.max(0, stockMap[ev.itemId] - 1);
+          }
+          soundEngine.playCoin();
+          newLogs.unshift({
+            id: ev.id,
+            text: `${ev.isRegular ? '♥ ' : ev.wasAiDriven ? '📡 ' : ''}${ev.citizenName} → "${ev.itemName}" (+₩${ev.price.toLocaleString()})`,
+            tone: ev.tone,
+          });
+        } else if (ev.kind === 'browse_leave') {
+          newLogs.unshift({
+            id: ev.id,
+            text: `🚶 ${ev.citizenName}: "${ev.bubbleText}"`,
+            tone: 'negative',
+          });
+        } else if (ev.kind === 'pass_ignored') {
+          newLogs.unshift({
+            id: ev.id,
+            text: `👻 ${ev.citizenName}님이 가게 앞을 스쳐 지나갔습니다 ("${ev.bubbleText}")`,
+            tone: 'neutral',
+          });
+        }
+        idx += 1;
+      }
+
+      if (nextHour >= 21.5) {
+        get().skipToCloseDay();
+        return;
+      }
+
+      set({
+        livePlayback: {
+          ...pb,
+          clockHour: nextHour,
+          nextEventIdx: idx,
+          liveRevenue: rev,
+          liveSoldCount: sold,
+          liveStockByItemId: stockMap,
+          dispatchedEvents:
+            newlyDispatched.length > 0
+              ? [...pb.dispatchedEvents, ...newlyDispatched]
+              : pb.dispatchedEvents,
+          recentLog: newLogs.slice(0, 4),
+        },
+      });
+    }, 100);
+  },
+
+  skipToCloseDay: () => {
+    clearPlaybackTimer();
+    const pb = get().livePlayback;
+    if (!pb) return;
+    persistState(pb.pendingNextState);
+    if (pb.receipt.netProfit >= 0) soundEngine.playCoin();
+    else soundEngine.playEventChime();
+    set({
+      state: pb.pendingNextState,
+      isDayAnimating: false,
+      livePlayback: null,
+      lastReceipt: pb.receipt,
+      selectedCurations: {},
+      activeDrawer: 'none',
+    });
   },
 
   closeReceiptModal: () => set({ lastReceipt: null }),
@@ -431,6 +583,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cloned = cloneState(cur);
     continueEndlessMode(cloned);
     persistState(cloned);
+    soundEngine.playSuccessSparkle();
     set({
       state: cloned,
       toast: '🌟 무한 확장 모드 시작! 이제 기한 없이 프랜차이즈와 신업종을 마음껏 키워보세요.',

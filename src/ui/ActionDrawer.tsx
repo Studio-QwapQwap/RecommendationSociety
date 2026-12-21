@@ -298,7 +298,7 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
               <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>⚙️ 업종 고유 설비 업그레이드</div>
               {pack.equipments.map((eq) => {
                 const lvl = state.equipmentLevels[eq.id] ?? 1;
-                const cost = Math.round(eq.baseUpgradeCost * Math.pow(1.6, lvl - 1));
+                const cost = Math.round(eq.baseUpgradeCost * 1.9 * Math.pow(1.85, lvl - 1));
                 return (
                   <div
                     key={eq.id}
@@ -348,10 +348,10 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
                       <button
                         type="button"
                         className="btn-sm active"
-                        disabled={state.reputation < sc.requiredReputation || state.cash < sc.unlockCost}
+                        disabled={state.reputation < sc.requiredReputation || state.cash < Math.round(sc.unlockCost * 1.75)}
                         onClick={() => unlockSubCat(sc.id)}
                       >
-                        해금 ₩{sc.unlockCost.toLocaleString()}
+                        해금 ₩{Math.round(sc.unlockCost * 1.75).toLocaleString()}
                       </button>
                     )}
                   </div>
@@ -373,14 +373,14 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
               ) : (
                 <>
                   <p style={{ fontSize: 11, color: '#475569', margin: '0 0 8px' }}>
-                    투자금 <strong>₩{Math.round(pack.startingCapital * 0.32).toLocaleString()}</strong>으로 매장을 다음 단계로 도약시키세요 (7일차 이후 권장).
+                    투자금 <strong>₩{Math.round(pack.startingCapital * 0.58).toLocaleString()}</strong>으로 매장을 다음 단계로 도약시키세요 (중후반 성장 분기).
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <button
                       type="button"
                       className="btn-sm"
                       style={{ textAlign: 'left', padding: 8 }}
-                      disabled={state.cash < Math.round(pack.startingCapital * 0.32)}
+                      disabled={state.cash < Math.round(pack.startingCapital * 0.58)}
                       onClick={() => pickGrowthBranch('flagship')}
                     >
                       🏆 <strong>1) 본점 플래그십 심화</strong> — 진열 8칸 + Tier 3 명장 브랜드 해금 + 평판 급상승
@@ -389,7 +389,7 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
                       type="button"
                       className="btn-sm"
                       style={{ textAlign: 'left', padding: 8 }}
-                      disabled={state.cash < Math.round(pack.startingCapital * 0.32)}
+                      disabled={state.cash < Math.round(pack.startingCapital * 0.58)}
                       onClick={() => pickGrowthBranch('franchise_2nd')}
                     >
                       🏢 <strong>2) 내 브랜드 프랜차이즈 2호점 출점</strong> — 타 상권 2호점 매일 추가 매출 발생!
@@ -411,7 +411,7 @@ export function ActionDrawer({ tab, state, pack, onClose }: ActionDrawerProps) {
                         type="button"
                         className="btn-sm active"
                         style={{ whiteSpace: 'nowrap' }}
-                        disabled={state.cash < Math.round(pack.startingCapital * 0.32)}
+                        disabled={state.cash < Math.round(pack.startingCapital * 0.58)}
                         onClick={() => pickGrowthBranch('new_sector_annex', annexId)}
                       >
                         🌈 3) 신업종 도전

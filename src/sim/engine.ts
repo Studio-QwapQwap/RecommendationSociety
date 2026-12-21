@@ -1,6 +1,7 @@
 import type {
   CurationOpportunity,
   DailyReceipt,
+  DayTimelineEvent,
   GameMode,
   GameState,
   GenRankMarketSnapshot,
@@ -94,7 +95,7 @@ function createItemsFromPack(
       inspected: false,
       estimatedQualityRange: [estLow, estHigh],
       tasteTags: brand.tasteTags,
-      stock: pack.engineType === 'space' ? 99 : 14,
+      stock: pack.engineType === 'space' ? 99 : 6,
       freshness: 1,
       isPerishable: brand.isPerishable,
       shelfSlot: items.length === 0 ? 'window' : items.length < 4 ? 'main' : 'none',
@@ -361,7 +362,7 @@ export function upgradeEquipment(state: GameState, pack: SectorPack, equipId: st
   const currentLvl = state.equipmentLevels[equipId] ?? 1;
   if (currentLvl >= eq.maxLevel) return { success: false, cost: 0, reason: '이미 최고 레벨입니다.' };
 
-  const cost = Math.round(eq.baseUpgradeCost * Math.pow(1.6, currentLvl - 1));
+  const cost = Math.round(eq.baseUpgradeCost * 1.9 * Math.pow(1.85, currentLvl - 1));
   if (state.cash < cost) return { success: false, cost, reason: '설비 업그레이드 자금이 부족합니다.' };
 
   state.cash -= cost;
@@ -384,11 +385,12 @@ export function unlockSubCategory(
   if (state.reputation < sub.requiredReputation) {
     return { success: false, reason: `매장 평판 ★${sub.requiredReputation} 이상이 필요합니다.` };
   }
-  if (state.cash < sub.unlockCost) {
-    return { success: false, reason: '코너 개설 자금이 부족합니다.' };
+  const unlockCost = Math.round(sub.unlockCost * 1.75);
+  if (state.cash < unlockCost) {
+    return { success: false, reason: `코너 개설 자금(₩${unlockCost.toLocaleString()})이 부족합니다.` };
   }
 
-  state.cash -= sub.unlockCost;
+  state.cash -= unlockCost;
   state.unlockedSubCategoryIds.push(subCatId);
 
   const snapshot =
@@ -536,7 +538,7 @@ export function chooseGrowthBranch(
   if (state.growthBranch.chosen !== 'none') {
     return { success: false, reason: '이미 성장 노선을 선택했습니다.' };
   }
-  const cost = Math.round(pack.startingCapital * 0.32);
+  const cost = Math.round(pack.startingCapital * 0.58);
   if (state.cash < cost) {
     return { success: false, cost, reason: '확장 투자금이 부족합니다.' } as { success: boolean; reason?: string };
   }
@@ -669,11 +671,11 @@ export function runBusinessDay(
   const shopAiVisibilityBonus =
     state.startupType === 'franchise' && franchise ? 0.24 : Math.max(0, (state.belovedMeter - 65) / 140);
 
-  // Number of citizens walking down the street today
+  // Number of citizens walking down the street today (gradual ramp from scrappy Lv.1 to thriving Lv.3!)
   const basePassers = Math.round(
-    (22 + state.shopLevel * 5 + throughputBonus * 10 + (state.reputation - 3) * 4) * modePaceMult,
+    (14 + state.shopLevel * 4 + throughputBonus * 9 + (state.reputation - 3) * 4) * modePaceMult,
   );
-  const passerCount = Math.min(state.citizens.length, Math.max(14, basePassers));
+  const passerCount = Math.min(state.citizens.length, Math.max(10, basePassers));
 
   // Shuffle citizen indices deterministically
   const indices = state.citizens.map((_, idx) => idx);
@@ -690,9 +692,11 @@ export function runBusinessDay(
   let grossRevenue = 0;
   const reviews: DailyReceipt['topReviews'] = [];
   const curationQueue: CurationOpportunity[] = [];
+  const timeline: DayTimelineEvent[] = [];
 
   for (let k = 0; k < passerCount; k++) {
     const citizen = state.citizens[indices[k]];
+    const eventHour = Number((9.2 + (k / Math.max(1, passerCount)) * 11.4).toFixed(2));
     if (pack.engineType === 'space' && remainingSpaceCapacity <= 0) {
       continue;
     }
@@ -708,7 +712,22 @@ export function runBusinessDay(
     );
 
     if (!entry.entered) {
-      if (entry.ignoredDueToZeroAi) passersByIgnored += 1;
+      if (entry.ignoredDueToZeroAi) {
+        passersByIgnored += 1;
+        if (timeline.filter((t) => t.kind === 'pass_ignored').length < 4) {
+          timeline.push({
+            id: `ev-${state.day}-${k}`,
+            hour: eventHour,
+            kind: 'pass_ignored',
+            citizenId: citizen.id,
+            citizenName: citizen.name,
+            archetype: citizen.archetype,
+            isRegular: citizen.isRegular,
+            bubbleText: 'AI 목록에 없네…',
+            tone: 'neutral',
+          });
+        }
+      }
       continue;
     }
 
@@ -729,6 +748,18 @@ export function runBusinessDay(
     );
 
     if (!purchase.boughtItem) {
+      timeline.push({
+        id: `ev-${state.day}-${k}`,
+        hour: eventHour,
+        kind: 'browse_leave',
+        citizenId: citizen.id,
+        citizenName: citizen.name,
+        archetype: citizen.archetype,
+        isRegular: citizen.isRegular,
+        shelfIndex: k % Math.max(1, Math.min(6, displayedItems.length)),
+        bubbleText: purchase.leaveReason ?? '조금 고민되네…',
+        tone: 'negative',
+      });
       // Queue up to 3 undecided visitors for owner curation UI hint next day/live session
       if (curationQueue.length < 3 && !state.isUnmannedMode) {
         const aiCand = [...displayedItems].sort((a, b) => b.aiVisibility - a.aiVisibility)[0];
@@ -748,6 +779,7 @@ export function runBusinessDay(
     }
 
     const item = purchase.boughtItem;
+    const shelfIndex = Math.max(0, displayedItems.findIndex((d) => d.id === item.id));
     if (pack.engineType !== 'space') {
       item.stock = Math.max(0, item.stock - 1);
     } else {
@@ -777,6 +809,34 @@ export function runBusinessDay(
       qualityBonus,
       comfortBonus - spaceCrowdingPenalty * 1.8,
     );
+
+    const shortBubble =
+      outcome.reviewTone === 'positive'
+        ? citizen.isRegular
+          ? '♥ 역시 단골집!'
+          : purchase.wasAiDriven
+            ? '📡 AI 추천 맞네!'
+            : '오! 숨은 보물!'
+        : outcome.reviewTone === 'negative'
+          ? '기대보다 아쉽네💦'
+          : '무난하게 구매!';
+
+    timeline.push({
+      id: `ev-${state.day}-${k}`,
+      hour: eventHour,
+      kind: 'buy',
+      citizenId: citizen.id,
+      citizenName: citizen.name,
+      archetype: citizen.archetype,
+      isRegular: citizen.isRegular,
+      itemId: item.id,
+      itemName: item.nameKo,
+      shelfIndex: shelfIndex % 6,
+      price: item.playerPrice,
+      wasAiDriven: purchase.wasAiDriven,
+      bubbleText: shortBubble,
+      tone: outcome.reviewTone,
+    });
 
     item.wordOfMouth = Math.max(0, Math.min(1, item.wordOfMouth + outcome.womDelta));
 
@@ -909,13 +969,14 @@ export function runBusinessDay(
     belovedMeter,
     cityDiversityIndex: state.cityDiversityIndex,
     topReviews: reviews,
+    timeline,
   };
 
   state.receipts.push(receipt);
   state.curationQueue = curationQueue;
 
-  // Auto-upgrade Shop Level 1 -> 2 when thriving
-  if (state.shopLevel === 1 && state.day >= 6 && state.reputation >= 3.3 && state.cash >= pack.startingCapital * 0.4) {
+  // Auto-upgrade Shop Level 1 -> 2 when genuinely thriving (requires reputation & sustained savings)
+  if (state.shopLevel === 1 && state.day >= 9 && state.reputation >= 3.45 && state.cash >= pack.startingCapital * 0.75) {
     state.shopLevel = 2;
   }
 

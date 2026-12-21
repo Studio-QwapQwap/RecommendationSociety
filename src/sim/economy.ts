@@ -138,11 +138,11 @@ export function computeDailyOperatingCosts(
   grossRevenue: number,
   franchise: FranchiseDef | null,
 ): { rentCost: number; staffCost: number; royaltyCost: number } {
-  const levelMult = shopLevel === 1 ? 1.0 : shopLevel === 2 ? 1.38 : 1.82;
-  const rentCost = Math.round(pack.dailyRentBase * levelMult + (hasSecondBranch ? pack.dailyRentBase * 0.7 : 0));
+  const levelMult = shopLevel === 1 ? 1.25 : shopLevel === 2 ? 1.65 : 2.15;
+  const rentCost = Math.round(pack.dailyRentBase * levelMult + (hasSecondBranch ? pack.dailyRentBase * 0.85 : 0));
   const staffCost = isUnmannedMode
-    ? Math.round(pack.dailyStaffCostBase * 0.15) // Cleaning & electricity only
-    : Math.round(pack.dailyStaffCostBase * levelMult + (hasSecondBranch ? pack.dailyStaffCostBase * 0.65 : 0));
+    ? Math.round(pack.dailyStaffCostBase * 0.25) // Utilities, cleaning & maintenance
+    : Math.round(pack.dailyStaffCostBase * levelMult + (hasSecondBranch ? pack.dailyStaffCostBase * 0.75 : 0));
   const royaltyCost = franchise ? Math.round(grossRevenue * franchise.royaltyRate) : 0;
 
   return { rentCost, staffCost, royaltyCost };

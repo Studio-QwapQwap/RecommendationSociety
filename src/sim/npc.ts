@@ -223,10 +223,10 @@ export function evaluateShopEntry(
         : 0;
 
   const logit =
-    -0.55 +
-    bestWindowAttraction * 1.9 +
-    citizen.shopTrust * 1.75 +
-    (citizen.isRegular ? 0.65 : 0) +
+    -0.95 +
+    bestWindowAttraction * 1.85 +
+    citizen.shopTrust * 1.8 +
+    (citizen.isRegular ? 0.72 : 0) +
     localBuzz * 0.95 +
     comfortBonus * 0.5 +
     weatherMod;
@@ -351,7 +351,7 @@ export function evaluatePurchase(
     }
   }
 
-  const buyThreshold = 0.34;
+  const buyThreshold = 0.44;
   if (!bestItem || bestUtility < buyThreshold) {
     const leaveReason =
       bestItem && bestItem.playerPrice > bestItem.recommendedPrice * 1.15
