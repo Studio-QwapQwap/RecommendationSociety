@@ -1,0 +1,14 @@
+{
+  "name": "recommendation-society-genrank-proxy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250409.0",
+    "wrangler": "^4.10.0"
+  }
+}

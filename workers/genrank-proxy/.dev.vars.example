@@ -1,0 +1,6 @@
+# Copy this file to `.dev.vars` (which is gitignored!) and put your real key there.
+# NEVER commit `.dev.vars` or put GENRANK_API_KEY in client code!
+GENRANK_API_KEY=grk_paste_your_key_here
+# Optional: leave blank to use in-memory + Cloudflare Cache API during local dev
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
