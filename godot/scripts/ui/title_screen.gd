@@ -448,7 +448,7 @@ func _build_new_shop_deed_layer() -> void:
 	right_v.add_child(_make_field_label("어떻게 시작할까요?"))
 	var st_h := HBoxContainer.new()
 	st_h.add_theme_constant_override("separation", 8)
-	for pair in [["independent", "개인 독립 창업\n로열티 0% · 자유 경영"], ["franchise", "프랜차이즈 가맹\n처음엔 AI가 더 추천"]]:
+	for pair in [["independent", "개인 독립 창업\n로열티 0% · 자유 경영"], ["franchise", "프랜차이즈 가맹\n준비 중"]]:
 		var b := Button.new()
 		b.text = pair[1]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -586,10 +586,10 @@ func _refresh_deed_ui() -> void:
 	var place: Eatery = {Diner.sector: Diner, Cafe.sector: Cafe}.get(selected_sector_id)
 	var diner := place != null
 	var chains_here := place == Diner
-	if diner and not chains_here:
+	if not chains_here: # a chain may only sell what its head office makes, and no other kind of shop works that way yet
 		selected_startup_type = "independent"
-	startup_btns["franchise"].disabled = diner and not chains_here
-	startup_btns["franchise"].text = "프랜차이즈 가맹\n본사 재료 · 본사 메뉴" if chains_here else ("프랜차이즈 가맹\n준비 중" if diner else "프랜차이즈 가맹\n처음엔 AI가 더 추천")
+	startup_btns["franchise"].disabled = not chains_here
+	startup_btns["franchise"].text = "프랜차이즈 가맹\n본사 재료 · 본사 메뉴" if chains_here else "프랜차이즈 가맹\n준비 중"
 	startup_btns["independent"].text = "개인 독립 창업\n내 메뉴 · 로열티 0%" if diner else "개인 독립 창업\n로열티 0% · 자유 경영"
 	chain_box.visible = chains_here and selected_startup_type == "franchise"
 	var fee := _refresh_chains() if chain_box.visible else 0
@@ -628,7 +628,7 @@ func _refresh_deed_ui() -> void:
 			6
 		)
 	var sec: Dictionary = GameState.SECTORS.get(selected_sector_id, GameState.SECTORS["electronics"])
-	var cap: int = int(sec["starting_capital"]) - (450000 if selected_startup_type == "franchise" else 0)
+	var cap: int = int(sec["starting_capital"])
 	capital_summary_lbl.text = "가진 돈 ₩%s  ·  하루 임대료 ₩%s" % [
 		GameState.format_won(int(place.book["start"]["cash"]) - fee if diner else cap),
 		GameState.format_won(int(place.book["start"]["rent"]) if diner else int(sec["daily_rent"])),
