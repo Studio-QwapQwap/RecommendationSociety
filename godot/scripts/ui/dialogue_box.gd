@@ -9,7 +9,8 @@ var speech_lbl: Label
 var hint_box: PanelContainer
 var hint_lbl: Label
 var portrait_rect: TextureRect
-var choices_box: VBoxContainer
+var choices_box: GridContainer
+var margin: MarginContainer
 var current_prompt: Dictionary = {}
 
 
@@ -22,16 +23,13 @@ func _ready() -> void:
 	dimmer.color = Color(0.06, 0.09, 0.16, 0.44)
 	add_child(dimmer)
 
-	var margin := MarginContainer.new()
+	margin = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	margin.offset_top = -305
-	margin.offset_bottom = -32
-	margin.add_theme_constant_override("margin_left", 180)
-	margin.add_theme_constant_override("margin_right", 180)
+	margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(margin)
 
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#7c5832"), 18, 3, 16))
+	frame.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 18, 4, 12))
 	margin.add_child(frame)
 
 	var h := HBoxContainer.new()
@@ -52,8 +50,9 @@ func _ready() -> void:
 	h.add_child(v)
 
 	speaker_lbl = Label.new()
-	speaker_lbl.add_theme_color_override("font_color", Color("#0369a1"))
+	speaker_lbl.add_theme_color_override("font_color", Color("#b8522d"))
 	UiStyle.set_font(speaker_lbl, 15)
+	speaker_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(speaker_lbl)
 
 	speech_lbl = Label.new()
@@ -72,11 +71,22 @@ func _ready() -> void:
 	hint_box.visible = false
 	v.add_child(hint_box)
 
-	choices_box = VBoxContainer.new()
-	choices_box.add_theme_constant_override("separation", 6)
+	choices_box = GridContainer.new()
+	choices_box.add_theme_constant_override("h_separation", 6)
+	choices_box.add_theme_constant_override("v_separation", 6)
 	v.add_child(choices_box)
 
+	fit()
 	GameState.consult_opened.connect(show_consult)
+
+
+func fit() -> void:
+	var side := 6 if UiStyle.compact else 180
+	margin.add_theme_constant_override("margin_left", side)
+	margin.add_theme_constant_override("margin_right", side)
+	margin.offset_bottom = -6 if UiStyle.compact else -32
+	margin.offset_top = margin.offset_bottom if UiStyle.compact else -305.0
+	choices_box.columns = 2 if UiStyle.compact and not UiStyle.portrait else 1
 
 
 func show_consult(prompt: Dictionary) -> void:
@@ -84,7 +94,7 @@ func show_consult(prompt: Dictionary) -> void:
 	visible = true
 	GameState.modal_paused = true
 
-	UiStyle.set_picture(portrait_rect, PixelArt.get_character_frames(str(prompt["citizen_id"])).get_frame_texture("idle_down", 0), 4)
+	UiStyle.set_picture(portrait_rect, PixelArt.get_character_frames(str(prompt["citizen_id"])).get_frame_texture("idle_down", 0), 2 if UiStyle.compact else 4)
 
 	speaker_lbl.text = "%s  ·  %s 이용  ·  예산 ₩%s" % [
 		prompt["citizen_name"],
@@ -149,7 +159,10 @@ func show_consult(prompt: Dictionary) -> void:
 
 func _add_choice(label: String, bg: Color, fg: Color, cb: Callable, is_disabled: bool = false) -> void:
 	var b := Button.new()
-	b.text = label
+	b.text = UiStyle.keys(label)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if UiStyle.compact:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.disabled = is_disabled
 	UiStyle.style_button(b, bg, fg, bg.darkened(0.22), 13, 10)

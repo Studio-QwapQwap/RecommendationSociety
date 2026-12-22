@@ -6,6 +6,8 @@ var shelf: Dictionary = {}
 var title_lbl: Label
 var picture: TextureRect
 var rows: VBoxContainer
+var scroll: ScrollContainer
+var card: PanelContainer
 
 
 func _ready() -> void:
@@ -18,8 +20,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(520, 0)
+	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 8, 4, 16))
 	center.add_child(card)
 	var v := VBoxContainer.new()
@@ -36,9 +37,14 @@ func _ready() -> void:
 	v.add_child(pic_box)
 	rows = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 6)
-	v.add_child(rows)
+	scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	v.add_child(scroll)
 	var done := Button.new()
-	done.text = "진열 마치기 [ESC]"
+	done.text = UiStyle.keys("진열 마치기 [ESC]")
 	UiStyle.style_button(done, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 14)
 	done.pressed.connect(func(): visible = false)
 	v.add_child(done)
@@ -51,8 +57,19 @@ func open_modal(for_shelf: Dictionary) -> void:
 	refresh()
 
 
+## The list gets whatever height is left on this screen; longer lists scroll.
+func fit() -> void:
+	card.custom_minimum_size.x = UiStyle.fit_size(Vector2(520, 0)).x
+	picture.get_parent().visible = not UiStyle.compact or UiStyle.portrait
+	scroll.custom_minimum_size.y = 0
+	var room := UiStyle.screen().y - card.get_combined_minimum_size().y - 16.0
+	scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
+
+
 func refresh() -> void:
 	var def := FurnitureCatalog.find(str(shelf["def_id"]))
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.custom_minimum_size.x = UiStyle.fit_size(Vector2(480, 0)).x - 40
 	title_lbl.text = "%s  %d/%d칸\n%s" % [def["name_ko"], shelf["items"].size(), GameState.shelf_slots(shelf), def["desc"]]
 	var goods := []
 	for id in shelf["items"]:
@@ -60,6 +77,7 @@ func refresh() -> void:
 		goods.append([it["brand_id"], int(it["stock"])])
 	UiStyle.set_picture(picture, PixelArt.get_shelf_texture(str(shelf["def_id"]), 0, goods), 3)
 	for ch in rows.get_children():
+		rows.remove_child(ch)
 		ch.queue_free()
 	for it in GameState.data["items"]:
 		var id := str(it["id"])
@@ -73,6 +91,8 @@ func refresh() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#3a2430"))
 		UiStyle.set_font(l, 12)
+		if UiStyle.compact:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
 		var b := Button.new()
 		b.text = "빼기" if on else "올리기"
@@ -85,3 +105,5 @@ func refresh() -> void:
 		)
 		h.add_child(b)
 		rows.add_child(h)
+	UiStyle.pass_drags(rows)
+	fit.call_deferred()

@@ -5,10 +5,29 @@ class_name BuildOverlay
 const PX := ShopWorld.TILE * 2.0 # one tile on screen under the 2x camera
 
 var hover := Vector2i(-1, -1)
+var world: ShopWorld
+var drag_from := Vector2.ZERO
+var dragged := false
+
+
+## Stays glued to the floor while the camera moves.
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	var view := world.get_viewport().get_canvas_transform()
+	position = view * ShopWorld.FLOOR_ORIGIN
+	scale = view.get_scale() * 0.5
+	# A piece carried to the edge of a small screen takes the view with it
+	if UiStyle.touch and not GameState.get_build_held().is_empty() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		var at := get_viewport().get_mouse_position()
+		var full := UiStyle.screen()
+		var push := Vector2(float(at.x > full.x - 44) - float(at.x < 44), float(at.y > full.y - 130) - float(at.y < 100))
+		if push != Vector2.ZERO:
+			world.pan(push * 160.0 * delta)
+			_aim(get_local_mouse_position())
 
 
 func _ready() -> void:
-	position = ShopWorld.FLOOR_ORIGIN * 2.0
 	size = Vector2(GameState.FLOOR_COLS, GameState.FLOOR_ROWS) * PX
 	visible = false
 	GameState.layout_changed.connect(queue_redraw)
@@ -30,12 +49,28 @@ func _rot(held: Dictionary) -> int:
 	return 0 if held["def_id"] == "counter" else GameState.build_rot
 
 
+func _aim(at: Vector2) -> void:
+	var t := Vector2i((at / PX).floor()).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS - 1, GameState.FLOOR_ROWS - 1))
+	if t != hover:
+		hover = t
+		queue_redraw()
+
+
+## Puts the held piece where the preview stands (touch screens confirm with a button).
+func put_down() -> void:
+	if hover.x < 0:
+		GameState.toast_emitted.emit("바닥을 눌러 놓을 자리를 먼저 고르세요.")
+		return
+	var at := anchor()
+	GameState.handle_floor_tile_click(at.x, at.y)
+
+
 func _gui_input(event: InputEvent) -> void:
+	if UiStyle.touch:
+		_touch_input(event)
+		return
 	if event is InputEventMouse:
-		var t := Vector2i((event.position / PX).floor()).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS - 1, GameState.FLOOR_ROWS - 1))
-		if t != hover:
-			hover = t
-			queue_redraw()
+		_aim(event.position)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var at := hover if GameState.get_build_held().is_empty() else anchor()
@@ -44,6 +79,28 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			turn()
 			accept_event()
+
+
+## Fingers: drag the floor to look around, tap a piece to pick it up, drag it into place.
+func _touch_input(event: InputEvent) -> void:
+	var holding := not GameState.get_build_held().is_empty()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			drag_from = event.global_position
+			dragged = false
+			if holding:
+				_aim(event.position)
+		elif not dragged and not holding:
+			_aim(event.position)
+			GameState.handle_floor_tile_click(hover.x, hover.y)
+		accept_event()
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if holding:
+			_aim(event.position)
+		elif dragged or event.global_position.distance_to(drag_from) > 10.0:
+			dragged = true
+			world.pan(-event.relative * scale / world.get_viewport().get_canvas_transform().get_scale())
+		accept_event()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

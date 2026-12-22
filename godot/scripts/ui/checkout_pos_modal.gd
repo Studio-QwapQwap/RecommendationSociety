@@ -6,6 +6,8 @@ class_name CheckoutPosModal
 signal closed
 
 var header_lbl: Label
+var modal: PanelContainer
+var body: BoxContainer
 var customer_lbl: Label
 var item_panel: PanelContainer
 var item_lbl: Label
@@ -36,8 +38,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var modal := PanelContainer.new()
-	modal.custom_minimum_size = Vector2(490, 420)
+	modal = PanelContainer.new()
 	modal.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 18, 4, 0))
 	center.add_child(modal)
 
@@ -47,7 +48,7 @@ func _ready() -> void:
 
 	# POS Dark Header
 	var hdr := PanelContainer.new()
-	hdr.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#3a2430"), 0, 0, 12))
+	hdr.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#3a2430"), 0, 0, 4 if UiStyle.compact else 10))
 	v.add_child(hdr)
 	var hh := HBoxContainer.new()
 	hdr.add_child(hh)
@@ -59,7 +60,7 @@ func _ready() -> void:
 	hh.add_child(header_lbl)
 
 	var close_b := Button.new()
-	close_b.text = "닫기 [ESC]"
+	close_b.text = UiStyle.keys("닫기 [ESC]")
 	UiStyle.style_button(close_b, Color("#6b4a3f"), Color.WHITE, Color("#2a1922"), 12)
 	close_b.pressed.connect(close_modal)
 	hh.add_child(close_b)
@@ -72,9 +73,19 @@ func _ready() -> void:
 	body_m.add_theme_constant_override("margin_bottom", 14)
 	v.add_child(body_m)
 
+	# Goods on one side, till on the other when the screen is too low to stack them
+	body = BoxContainer.new()
+	body.vertical = true
+	body.add_theme_constant_override("separation", 12)
+	body_m.add_child(body)
 	var bv := VBoxContainer.new()
+	bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bv.add_theme_constant_override("separation", 12)
-	body_m.add_child(bv)
+	body.add_child(bv)
+	var till := VBoxContainer.new()
+	till.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	till.add_theme_constant_override("separation", 12)
+	body.add_child(till)
 
 	customer_lbl = Label.new()
 	customer_lbl.add_theme_color_override("font_color", Color("#1c1917"))
@@ -101,7 +112,7 @@ func _ready() -> void:
 	bv.add_child(item_panel)
 
 	scan_btn = Button.new()
-	scan_btn.text = "바코드 스캔하기 (클릭 또는 Space)"
+	scan_btn.text = UiStyle.keys("바코드 스캔하기 (클릭 또는 Space)")
 	scan_btn.pressed.connect(do_scan)
 	bv.add_child(scan_btn)
 
@@ -112,11 +123,17 @@ func _ready() -> void:
 	lcd_lbl.add_theme_color_override("font_color", Color("#4ade80"))
 	UiStyle.set_font(lcd_lbl, 13)
 	lcd_panel.add_child(lcd_lbl)
-	bv.add_child(lcd_panel)
+	till.add_child(lcd_panel)
 
 	pay_box = VBoxContainer.new()
 	pay_box.add_theme_constant_override("separation", 8)
-	bv.add_child(pay_box)
+	till.add_child(pay_box)
+	fit()
+
+
+func fit() -> void:
+	body.vertical = not UiStyle.compact or UiStyle.portrait
+	modal.custom_minimum_size = Vector2(490, 420) if not UiStyle.compact else Vector2(UiStyle.fit_size(Vector2(490 if UiStyle.portrait else 760, 0)).x, 0)
 
 
 func open_modal() -> void:
@@ -177,7 +194,6 @@ func set_exact_change() -> void:
 
 func _refresh_ui() -> void:
 	var item := GameState.find_item(str(current_head["item_id"]))
-	var cur_stock: int = int(item.get("stock", 0))
 	var price: int = int(current_head["price"])
 	var tip: int = maxi(500, int(round(price * 0.05)))
 
@@ -190,16 +206,14 @@ func _refresh_ui() -> void:
 		"panel",
 		UiStyle.make_panel(Color("#dcfce7") if scanned else Color("#fef3c7"), Color("#16a34a") if scanned else Color("#d97706"), 10, 2, 12)
 	)
-	item_lbl.text = "%s   |   ₩%s (+보너스 ₩%s)\n현재 진열 재고: %d개 → 계산 후 %d개" % [
+	item_lbl.text = "%s\n₩%s  (직접 계산 보너스 ₩%s)" % [
 		current_head["item_name"],
 		GameState.format_won(price),
 		GameState.format_won(tip),
-		cur_stock,
-		maxi(0, cur_stock - 1),
 	]
 
 	scan_btn.disabled = scanned
-	scan_btn.text = "삐빅! 바코드 스캔 완료" if scanned else "바코드 스캔하기 (클릭 또는 Space)"
+	scan_btn.text = "삐빅! 바코드 스캔 완료" if scanned else UiStyle.keys("바코드 스캔하기 (클릭 또는 Space)")
 	UiStyle.style_button(scan_btn, Color("#e7dfd1") if scanned else Color("#0284c7"), Color("#1c1917") if scanned else Color.WHITE, Color.TRANSPARENT, 13)
 
 	if is_cash:
@@ -210,7 +224,7 @@ func _refresh_ui() -> void:
 			GameState.format_won(required_change),
 		]
 	else:
-		lcd_lbl.text = "결제 금액: ₩%s\n결제 방식: 신용/체크카드 단말기 승인 대기" % GameState.format_won(price)
+		lcd_lbl.text = "결제 금액: ₩%s\n카드를 단말기에 꽂았습니다." % GameState.format_won(price)
 
 	for ch in pay_box.get_children():
 		ch.queue_free()
@@ -230,6 +244,7 @@ func _refresh_ui() -> void:
 		for val in [10000, 5000, 1000, 500, 100]:
 			var b := Button.new()
 			b.text = "+₩%s" % GameState.format_won(val)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.disabled = not scanned
 			UiStyle.style_button(b, Color.WHITE, Color("#1c1917"), Color("#a86f45"), 12)
 			var add_v: int = val

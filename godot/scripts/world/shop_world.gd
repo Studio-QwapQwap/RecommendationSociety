@@ -21,6 +21,10 @@ const NAV_CELL := Vector2(4.0, 8.0)
 const BODY_HALF_W := 28.0 # shelves, counter and desk
 
 var camera: Camera2D
+var looking := false # the player dragged the view away from the shopkeeper
+var celebrating := false
+var press_at := Vector2.INF
+var panned := false
 var bg_layer: Node2D
 var rug_layer: Node2D
 var ysort_layer: Node2D
@@ -124,6 +128,30 @@ func _build_title_preview_scene() -> void:
 	shop_sign_lbl.text = "네오거리 작은 상점"
 	door_plate.color = PixelArt.LEAF_MID
 	door_status_lbl.text = "영업 중"
+
+
+## Shows the whole shop when it fits. A smaller screen follows the shopkeeper and leaves room for the HUD.
+func aim_camera(delta: float = 1.0) -> void:
+	if celebrating:
+		return
+	var half := UiStyle.screen() / camera.zoom * 0.5
+	var goal := camera.position if looking else player.position + Vector2(0, -14)
+	goal.x = _within(goal.x, half.x, WORLD_W, 0.0, 0.0)
+	goal.y = _within(goal.y, half.y, WORLD_H, 26.0 if UiStyle.compact else 0.0, 24.0 if UiStyle.compact else 0.0)
+	var at := camera.position.lerp(goal, 1.0 - exp(-7.0 * delta)) if delta < 1.0 else goal
+	camera.position = goal if at.distance_to(goal) < 0.5 else at
+
+
+func _within(v: float, half: float, size: float, before: float, after: float) -> float:
+	var lo := half - before
+	var hi := size - half + after
+	return clampf(v, lo, hi) if lo < hi else (lo + hi) * 0.5
+
+
+func pan(by: Vector2) -> void:
+	looking = true
+	camera.position += by
+	aim_camera()
 
 
 func set_input_blocked(blocked: bool) -> void:
@@ -239,6 +267,11 @@ func _plate(parent: Node, rect: Rect2, col: Color, txt: String, font_sz: int, fo
 
 
 func _build_static_backdrop() -> void:
+	# Screens of another shape see past the edges of the street and the floor
+	_rect(bg_layer, Rect2(-900, -900, 2440, 1300), Color("#8fd7f2"))
+	_rect(bg_layer, Rect2(-900, 78, 900, 1200), PixelArt.INK)
+	_rect(bg_layer, Rect2(WORLD_W, 78, 900, 1200), PixelArt.INK)
+	_rect(bg_layer, Rect2(-900, WORLD_H, 2440, 900), PixelArt.INK)
 	# Sky, clouds and the row of neighbours
 	_rect(bg_layer, Rect2(0, 0, WORLD_W, 78), Color("#8fd7f2"))
 	for c in [Rect2(170, 26, 34, 6), Rect2(178, 21, 18, 6), Rect2(446, 24, 30, 6), Rect2(452, 19, 16, 6)]:
@@ -546,6 +579,7 @@ func _carried_shelf_pos() -> Vector2:
 func walk_and_do(spot: String) -> void:
 	if player.input_blocked:
 		return
+	looking = false
 	if GameState.build_mode != "none":
 		GameState.set_build_mode("none")
 	var goal := Vector2.ZERO
@@ -636,10 +670,11 @@ func shopper_by_citizen(cit_id: String) -> ShopperNpc:
 func _celebrate_regular(npc: ShopperNpc) -> void:
 	SoundFx.play_consult_chime()
 	npc._hop()
-	var home := Vector2(WORLD_W * 0.5, WORLD_H * 0.5)
-	var half := home * 2.0 / 3.0 # half the view at 3x
+	var home := camera.position
+	var half := UiStyle.screen() / 6.0 # half the view at 3x
+	celebrating = true
 	var at := npc.position + Vector2(0, -14)
-	at = Vector2(clampf(at.x, half.x, WORLD_W - half.x), clampf(at.y, half.y, WORLD_H - half.y))
+	at = Vector2(_within(at.x, half.x, WORLD_W, 0, 0), _within(at.y, half.y, WORLD_H, 0, 0))
 	var badge := _make_world_label("♥ 새 단골 %s님!" % npc.event_data["citizen_name"], npc.position + Vector2(-70, -84), 11, Color("#fff0a0"), Vector2(140, 16))
 	badge.add_theme_color_override("font_outline_color", PixelArt.INK)
 	badge.add_theme_constant_override("outline_size", 10)
@@ -652,7 +687,10 @@ func _celebrate_regular(npc: ShopperNpc) -> void:
 	tw.chain().tween_property(camera, "zoom", Vector2(2, 2), 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(camera, "position", home, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(badge, "modulate:a", 0.0, 0.3)
-	tw.chain().tween_callback(badge.queue_free)
+	tw.chain().tween_callback(func():
+		badge.queue_free()
+		celebrating = false
+	)
 
 
 ## Somebody about to leave over a price, nearest to the shopkeeper (null when there is nobody).
@@ -691,8 +729,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		if active_interact_callable.is_valid():
 			active_interact_callable.call()
 			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var world_click := get_global_mouse_position()
+	elif UiStyle.touch and event is InputEventMouseMotion and press_at != Vector2.INF:
+		if panned or event.position.distance_to(press_at) > 10.0:
+			panned = true
+			pan(-event.relative / camera.zoom)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# A finger may be starting to drag the view, so a tap only counts once it is lifted
+		if event.pressed == UiStyle.touch:
+			press_at = event.position if event.pressed else Vector2.INF
+			panned = false
+			return
+		var was_tap := not UiStyle.touch or (press_at != Vector2.INF and not panned)
+		press_at = Vector2.INF
+		if not was_tap:
+			return
+		looking = false
+		var world_click: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
 		if world_click.y >= 146.0 and world_click.y <= 345.0:
 			# Direct click shortcuts on key zones!
 			if consult_npc.visible and world_click.distance_to(consult_pos) < 28.0:
@@ -710,6 +762,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	aim_camera(minf(delta, 0.1))
 	consult_bubble.position.y = -38.0 + (2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4 else 0.0)
 	# Ambient street walkers
 	for p in ambient_peds:

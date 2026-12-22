@@ -33,6 +33,12 @@ var ticker_lbl: Label
 var toast_panel: PanelContainer
 var toast_lbl: Label
 var toast_timer: float = 0.0
+var hud_bar: BoxContainer
+var hud_status: Container
+var btn_put: Button
+var receipt_scroll: ScrollContainer
+var receipt_card: PanelContainer
+var canvas := Vector2i.ZERO
 
 # Modals
 var title_screen: TitleScreen
@@ -46,6 +52,7 @@ var receipt_next_btn: Button
 
 
 func _ready() -> void:
+	_measure_screen()
 	world = ShopWorld.new()
 	add_child(world)
 
@@ -62,6 +69,8 @@ func _ready() -> void:
 	_build_grid_overlay()
 	_build_modals()
 	_build_title_overlay()
+	get_window().size_changed.connect(_on_screen_changed)
+	_fit()
 
 	world.request_open_office_pc.connect(func(): office_pc.open_modal("order"))
 	world.request_open_shelf.connect(func(shelf): shelf_modal.open_modal(shelf))
@@ -93,9 +102,96 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
 	hud_container.visible = not title_screen.visible
+	_place_chip()
 	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible
 	world.set_input_blocked(any_modal)
 	GameState.modal_paused = any_modal
+
+
+func _measure_screen() -> bool:
+	var want := UiStyle.measure(Vector2(get_window().size))
+	if want == canvas:
+		return false
+	canvas = want
+	get_window().content_scale_size = want
+	return true
+
+
+## Turning the phone or resizing the browser lays everything out again.
+func _on_screen_changed() -> void:
+	if _measure_screen():
+		_fit.call_deferred()
+
+
+func _fit() -> void:
+	var small := UiStyle.compact
+	hud_bar.vertical = UiStyle.portrait
+	for lbl in [hud_day_lbl, hud_cash_lbl, hud_rep_lbl, hud_love_lbl, hud_ai_lbl]:
+		UiStyle.set_font(lbl, 12 if small else 14)
+	hud_ai_lbl.get_parent().get_parent().visible = not small # the market tab shows it on phones
+	interact_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var side := 6.0 if small else 14.0
+
+	quick_actions_v.offset_right = -side
+	quick_actions_v.offset_left = -side - (UiStyle.screen().x - 12.0 if UiStyle.portrait else 296.0)
+	quick_actions_v.offset_bottom = -36
+	quick_actions_v.offset_top = -36 if small else -150
+	quick_actions_v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP if small else Control.PRESET_CENTER_BOTTOM)
+	var half := minf(300.0, UiStyle.screen().x * 0.5 - 6.0)
+	toast_panel.offset_left = -half
+	toast_panel.offset_right = half
+	toast_panel.offset_top = (96.0 if UiStyle.portrait else 60.0) if small else -114.0
+	toast_panel.offset_bottom = toast_panel.offset_top + 34.0
+	toast_panel.grow_vertical = Control.GROW_DIRECTION_END if small else Control.GROW_DIRECTION_BEGIN
+	build_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE if small else Control.PRESET_TOP_LEFT)
+	build_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN if small else Control.GROW_DIRECTION_END
+	build_bar.offset_left = 6 if small else 280
+	build_bar.offset_right = -6 if small else 1000
+	build_bar.offset_top = -38 if small else 54
+	build_bar.offset_bottom = -38 if small else 100
+	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(460, 0 if small else 360))
+	for screen in [title_screen, office_pc, dialogue_box, checkout_pos]:
+		screen.fit()
+	if shelf_modal.visible:
+		shelf_modal.refresh()
+	_fit_receipt()
+	quick_actions_key = ""
+	world.looking = false
+	world.aim_camera()
+	_rebuild_build_grid()
+	_refresh_hud()
+
+
+func _fit_receipt() -> void:
+	receipt_scroll.custom_minimum_size.y = 0
+	receipt_body_lbl.custom_minimum_size.x = receipt_card.custom_minimum_size.x - 56.0
+	receipt_body_lbl.size = Vector2(receipt_body_lbl.custom_minimum_size.x, 0)
+	var room := UiStyle.screen().y - receipt_card.get_combined_minimum_size().y - 16.0
+	receipt_scroll.custom_minimum_size.y = minf(receipt_body_lbl.get_combined_minimum_size().y, maxf(80.0, room))
+
+
+## On a phone the prompt is a button just above the other actions, unless one of those does the same.
+func _place_chip() -> void:
+	if UiStyle.compact:
+		var top := quick_actions_v.get_combined_minimum_size().y
+		interact_chip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		interact_chip.offset_left = quick_actions_v.offset_left
+		interact_chip.offset_right = quick_actions_v.offset_right
+		interact_chip.offset_bottom = -36.0 - (top + 6.0 if top > 0.0 else 0.0)
+		interact_chip.offset_top = interact_chip.offset_bottom - UiStyle.TOUCH_HEIGHT
+	else:
+		interact_chip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		interact_chip.offset_left = -210
+		interact_chip.offset_right = 210
+		interact_chip.offset_top = -70
+		interact_chip.offset_bottom = -36
+	var same := false
+	if UiStyle.touch:
+		for b in quick_actions_v.get_children():
+			for word in ["상담", "망설이는", "계산대", "배송 박스"]:
+				same = same or (b is Button and b.text.contains(word) and world.last_prompt.contains(word))
+	interact_chip.visible = world.last_prompt != "" and not same and not title_screen.visible
 
 
 func _notification(what: int) -> void:
@@ -133,14 +229,22 @@ func _build_hud() -> void:
 	ui_root.add_child(hud_container)
 
 	# Loose plates over the street: status on the left, tools on the right
-	var h := HBoxContainer.new()
-	h.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	h.offset_left = 8
-	h.offset_right = -8
-	h.offset_top = 8
+	var bar := BoxContainer.new()
+	hud_bar = bar
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 8
+	bar.offset_right = -8
+	bar.offset_top = 8
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_constant_override("separation", 5)
+	hud_container.add_child(bar)
+	var h: Container = HFlowContainer.new()
+	hud_status = h
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_theme_constant_override("separation", 5)
-	hud_container.add_child(h)
+	h.add_theme_constant_override("h_separation", 3 if UiStyle.compact else 5)
+	h.add_theme_constant_override("v_separation", 5)
+	bar.add_child(h)
 
 	var cream := Color("#fff3d6")
 	var ink := Color("#3a2430")
@@ -151,10 +255,12 @@ func _build_hud() -> void:
 	hud_love_lbl = UiStyle.add_plate(h, "heart", cream, ink, ink)
 	hud_ai_lbl = UiStyle.add_plate(h, "antenna", Color("#d8f1fb"), Color("#1d4f7a"), ink)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(spacer)
+	h = HBoxContainer.new()
+	h.size_flags_horizontal = Control.SIZE_SHRINK_END
+	h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 5)
+	bar.add_child(h)
 
 	btn_build = _hud_button(h, "hammer", "가구 배치 (B)", cream, ink)
 	btn_build.pressed.connect(func(): GameState.set_build_mode("move" if GameState.build_mode == "none" else "none"))
@@ -182,12 +288,12 @@ func _build_hud() -> void:
 
 	# Build Mode Floating Bar
 	build_bar = PanelContainer.new()
-	build_bar.position = Vector2(280, 54)
 	build_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.11, 0.09, 0.08, 0.94), Color("#f59e0b"), 14, 2, 8))
 	build_bar.visible = false
 	hud_container.add_child(build_bar)
-	var bbh := HBoxContainer.new()
-	bbh.add_theme_constant_override("separation", 8)
+	var bbh := HFlowContainer.new()
+	bbh.add_theme_constant_override("h_separation", 8)
+	bbh.add_theme_constant_override("v_separation", 6)
 	build_bar.add_child(bbh)
 	var b_m := Button.new()
 	b_m.text = "위치 이동"
@@ -195,17 +301,22 @@ func _build_hud() -> void:
 	b_m.pressed.connect(func(): GameState.set_build_mode("move"))
 	bbh.add_child(b_m)
 	var b_t := Button.new()
-	b_t.text = "돌리기 [R]"
+	b_t.text = UiStyle.keys("돌리기 [R]")
 	UiStyle.style_button(b_t, Color("#0284c7"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_t.pressed.connect(func(): build_overlay.turn())
 	bbh.add_child(b_t)
+	btn_put = Button.new()
+	btn_put.text = "여기에 놓기"
+	UiStyle.style_button(btn_put, Color("#16a34a"), Color.WHITE, Color.TRANSPARENT, 12)
+	btn_put.pressed.connect(func(): build_overlay.put_down())
+	bbh.add_child(btn_put)
 	var b_r := Button.new()
 	b_r.text = "철거"
 	UiStyle.style_button(b_r, Color("#44403c"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_r.pressed.connect(func(): GameState.set_build_mode("remove"))
 	bbh.add_child(b_r)
 	var b_done := Button.new()
-	b_done.text = "완료 [ESC]"
+	b_done.text = UiStyle.keys("완료 [ESC]")
 	UiStyle.style_button(b_done, Color("#16a34a"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_done.pressed.connect(func(): GameState.set_build_mode("none"))
 	bbh.add_child(b_done)
@@ -229,6 +340,11 @@ func _build_hud() -> void:
 	interact_lbl.add_theme_color_override("font_color", Color("#f8fafc"))
 	UiStyle.set_font(interact_lbl, 13)
 	interact_chip.add_child(interact_lbl)
+	interact_chip.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and world.active_interact_callable.is_valid():
+			interact_chip.accept_event()
+			world.active_interact_callable.call()
+	)
 	hud_container.add_child(interact_chip)
 
 	# Bottom-Right Quick Action Stack (Box Pickup/Stock, Customer Consult, Barcode POS)
@@ -270,6 +386,7 @@ func _build_hud() -> void:
 
 	# Toast Notification Pill (positioned cleanly at bottom-center above [E] prompt, never covering GenRank billboard!)
 	toast_panel = PanelContainer.new()
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	toast_panel.offset_left = -300
 	toast_panel.offset_right = 300
@@ -280,6 +397,7 @@ func _build_hud() -> void:
 	toast_panel.visible = false
 	toast_lbl = Label.new()
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_lbl.add_theme_color_override("font_color", Color("#3a2430"))
 	UiStyle.set_font(toast_lbl, 13)
 	toast_panel.add_child(toast_lbl)
@@ -298,22 +416,25 @@ func _hud_button(parent: Node, icon_name: String, tip: String, bg: Color, fg: Co
 
 func _build_grid_overlay() -> void:
 	build_overlay = BuildOverlay.new()
+	build_overlay.world = world
 	ui_layer.add_child(build_overlay)
+	ui_layer.move_child(build_overlay, 0) # the bar and buttons stay on top of it
 
 
 func _rebuild_build_grid() -> void:
 	var active := (not GameState.is_open) and (GameState.build_mode != "none") and not GameState.data.is_empty()
 	build_bar.visible = active
 	build_overlay.visible = active
-	feed_panel.visible = not active
+	feed_panel.visible = not active and not UiStyle.compact
+	btn_put.visible = UiStyle.touch and not GameState.get_build_held().is_empty()
 	if not active:
 		return
 	if not GameState.get_build_held().is_empty():
-		build_bar_hint.text = "놓을 자리를 클릭하세요. 돌리기는 [R]"
+		build_bar_hint.text = "손가락으로 끌어 자리를 잡으세요" if UiStyle.touch else "놓을 자리를 클릭하세요. 돌리기는 [R]"
 	elif GameState.build_mode == "move":
 		build_bar_hint.text = "옮기거나 돌릴 가구를 고르세요"
 	else:
-		build_bar_hint.text = "철거할 가구를 클릭하세요"
+		build_bar_hint.text = UiStyle.keys("철거할 가구를 클릭하세요")
 
 
 func _build_modals() -> void:
@@ -341,7 +462,7 @@ func _build_modals() -> void:
 	rc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	receipt_overlay.add_child(rc)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(460, 360)
+	receipt_card = card
 	card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffef9"), Color("#7c5832"), 18, 3, 20))
 	rc.add_child(card)
 	var rv := VBoxContainer.new()
@@ -358,7 +479,12 @@ func _build_modals() -> void:
 	receipt_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	receipt_body_lbl.add_theme_color_override("font_color", Color("#292524"))
 	UiStyle.set_font(receipt_body_lbl, 13)
-	rv.add_child(receipt_body_lbl)
+	receipt_scroll = ScrollContainer.new()
+	receipt_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	receipt_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	receipt_body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	receipt_scroll.add_child(receipt_body_lbl)
+	rv.add_child(receipt_scroll)
 
 	receipt_next_btn = Button.new()
 	receipt_next_btn.text = "다음 영업일 출근하기 →"
@@ -401,7 +527,7 @@ func _run_title_capture(out_dir: String) -> void:
 func _refresh_hud() -> void:
 	if GameState.data.is_empty():
 		return
-	var clock_str := "개장 준비"
+	var clock_str := "준비" if UiStyle.portrait else "개장 준비"
 	if GameState.is_open:
 		var h := int(floor(clampf(GameState.clock_hour, 9.0, 21.99)))
 		var m := 0 if (GameState.clock_hour - float(h)) < 0.5 else 30
@@ -410,8 +536,8 @@ func _refresh_hud() -> void:
 	hud_day_lbl.text = "%d일차  %s" % [int(GameState.data["day"]), clock_str]
 	hud_cash_lbl.text = "₩%s" % GameState.format_won(int(GameState.data["cash"]))
 	hud_rep_lbl.text = "%.1f" % float(GameState.data["reputation"])
-	hud_ai_lbl.text = "AI 노출 %d" % int(GameState.data["ai_visibility_meter"])
-	hud_love_lbl.text = "단골 %d명" % GameState.regular_count()
+	hud_ai_lbl.text = ("%d" if UiStyle.compact else "AI 노출 %d") % int(GameState.data["ai_visibility_meter"])
+	hud_love_lbl.text = ("%d" if UiStyle.compact else "단골 %d명") % GameState.regular_count()
 
 	btn_build.visible = not GameState.is_open
 	btn_pc.visible = world.pc_available()
@@ -444,6 +570,7 @@ func _refresh_hud() -> void:
 	])
 	if qa_key == quick_actions_key:
 		return
+	_after_actions.call_deferred()
 	quick_actions_key = qa_key
 	for ch in quick_actions_v.get_children():
 		ch.queue_free()
@@ -483,13 +610,22 @@ func _refresh_hud() -> void:
 			quick_actions_v.add_child(b_pos)
 
 
+func _after_actions() -> void:
+	for b in quick_actions_v.get_children():
+		if b is Button:
+			b.text = UiStyle.keys(b.text)
+
+
 func _on_nearby_prompt_changed(prompt: String) -> void:
-	interact_chip.visible = (prompt != "") and not title_screen.visible
-	interact_lbl.text = prompt
+	interact_lbl.text = UiStyle.keys(prompt)
+	_place_chip()
 
 
 func _show_toast(msg: String) -> void:
-	toast_lbl.text = msg
+	toast_lbl.text = UiStyle.keys(msg)
+	if UiStyle.compact:
+		toast_panel.offset_top = maxf(96.0 if UiStyle.portrait else 60.0, hud_bar.size.y + 14.0)
+		toast_panel.offset_bottom = toast_panel.offset_top + 34.0
 	toast_panel.visible = true
 	toast_timer = 3.2
 
@@ -505,7 +641,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 		"매출 합계: +₩%s" % GameState.format_won(int(receipt["gross_revenue"])),
 		"팔린 상품 원가: -₩%s" % GameState.format_won(int(receipt.get("goods_cost", 0))),
 		"임대료 + 인건비: -₩%s" % GameState.format_won(int(receipt["rent_cost"]) + int(receipt["staff_cost"])),
-		"오늘 순이익: %s₩%s" % ["+" if int(receipt["net_profit"]) >= 0 else "", GameState.format_won(int(receipt["net_profit"]))],
+		"오늘 순이익: %s₩%s" % ["+" if int(receipt["net_profit"]) >= 0 else "-", GameState.format_won(absi(int(receipt["net_profit"])))],
 		"마감 잔액: ₩%s" % GameState.format_won(int(receipt["ending_cash"])),
 		"----------------------------------------",
 		"%d일차 시장: GenRank %s 주차" % [int(GameState.data["day"]), GameState.data["active_edition_week"]],
@@ -521,6 +657,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 		lines.insert(3, "계산을 기다리다 나간 손님: %d명" % int(receipt["lost_to_wait"]))
 	receipt_body_lbl.text = "\n".join(lines)
 	receipt_next_btn.text = "%d일차 출근하기" % int(GameState.data["day"])
+	_fit_receipt.call_deferred()
 
 
 ## Live GUI Automated Playtest & Viewport Screenshot Capture Driver

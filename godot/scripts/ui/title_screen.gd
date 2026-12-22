@@ -11,6 +11,20 @@ var main_menu_layer: Control
 var deed_layer: Control
 
 var btn_continue: Button
+var board: PanelContainer
+var left_col: VBoxContainer
+var footer: Label
+var rank_pill: PanelContainer
+var h1: Label
+var scrim: TextureRect
+var paper: PanelContainer
+var deed_scroll: ScrollContainer
+var deed_body: VBoxContainer
+var deed_cols: BoxContainer
+var deed_foot: BoxContainer
+var btn_quit: Button
+var data_choice: Control
+var data_note: Label
 var continue_meta_lbl: Label
 var rank_ticker_lbl: Label
 var ticker_elapsed: float = 0.0
@@ -30,7 +44,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# Smooth left-to-right warm espresso scrim over the live 2D pixel shop world
-	var scrim := TextureRect.new()
+	scrim = TextureRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scrim.texture = PixelArt.get_title_scrim_texture()
 	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -41,6 +55,35 @@ func _ready() -> void:
 	_build_main_title_layer()
 	_build_new_shop_deed_layer()
 	refresh_save_state()
+
+
+func fit() -> void:
+	var size := UiStyle.screen()
+	var small := UiStyle.compact
+	board.position = Vector2(8, 8) if small else Vector2(44, 72)
+	board.size = Vector2(500, 500) if not small else Vector2(size.x - 16, 340) if UiStyle.portrait else Vector2(420, size.y - 16)
+	btn_quit.visible = not small and not OS.has_feature("web")
+	left_col.position = board.position + (Vector2(16, 14) if small else Vector2(28, 24))
+	left_col.size = Vector2(minf(460, board.size.x - 32), 0)
+	scrim.visible = not UiStyle.portrait
+	rank_pill.visible = not small
+	footer.visible = not small
+	UiStyle.set_font(h1, 48 if small else 68)
+	left_col.get_node("MenuGap").custom_minimum_size.y = 12 if small else 44
+	_fit_board()
+	paper.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fbf7ee"), Color("#633f22"), 12, 3, 10 if small else 28))
+	deed_cols.vertical = UiStyle.portrait
+	deed_foot.vertical = UiStyle.portrait
+	var want := UiStyle.fit_size(Vector2(780, 5000 if small else 500))
+	paper.custom_minimum_size = want
+	deed_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if small else ScrollContainer.SCROLL_MODE_DISABLED
+
+
+## On a phone the board is exactly as tall as the menu on it.
+func _fit_board() -> void:
+	if UiStyle.compact and board != null:
+		var menu := left_col.size.y + 28.0
+		board.size.y = menu if UiStyle.portrait else maxf(menu, UiStyle.screen().y - 16.0)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +118,7 @@ func show_deed() -> void:
 
 func refresh_save_state() -> void:
 	var has_s := GameState.has_save()
+	fit.call_deferred()
 	if btn_continue:
 		btn_continue.visible = has_s
 	if continue_meta_lbl:
@@ -85,7 +129,7 @@ func refresh_save_state() -> void:
 				var parsed = JSON.parse_string(f.get_as_text())
 				f.close()
 				if typeof(parsed) == TYPE_DICTIONARY and parsed.has("shop_name"):
-					continue_meta_lbl.text = "Day %d  ·  %s  ·  ₩%s" % [
+					continue_meta_lbl.text = "%d일차  ·  %s  ·  ₩%s" % [
 						int(parsed.get("day", 1)),
 						str(parsed.get("shop_name", "")),
 						GameState.format_won(int(parsed.get("cash", 0))),
@@ -98,15 +142,12 @@ func _build_main_title_layer() -> void:
 	add_child(main_menu_layer)
 
 	# Left editorial column (strict 8px spacing scale, left-aligned!)
-	var board := PanelContainer.new()
-	board.position = Vector2(44, 72)
-	board.size = Vector2(500, 500)
+	board = PanelContainer.new()
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.23, 0.14, 0.19, 0.94), Color("#e3ae6b"), 4, 4, 0))
 	main_menu_layer.add_child(board)
-	var left_col := VBoxContainer.new()
-	left_col.position = Vector2(72, 96)
-	left_col.size = Vector2(460, 560)
+	left_col = VBoxContainer.new()
+	left_col.resized.connect(_fit_board)
 	left_col.add_theme_constant_override("separation", 0)
 	main_menu_layer.add_child(left_col)
 
@@ -127,7 +168,7 @@ func _build_main_title_layer() -> void:
 	title_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	left_col.add_child(title_row)
 
-	var h1 := Label.new()
+	h1 = Label.new()
 	h1.text = "추천사회"
 	UiStyle.set_font(h1, 68)
 	h1.add_theme_color_override("font_color", Color("#fffdf9"))
@@ -139,7 +180,7 @@ func _build_main_title_layer() -> void:
 	# Crisp thematic rank stamp pill beside wordmark (signature visual moment!)
 	var tag_wrap := VBoxContainer.new()
 	tag_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	var rank_pill := PanelContainer.new()
+	rank_pill = PanelContainer.new()
 	var rsb := UiStyle.make_panel(Color("#0f2942"), Color("#38cdf0"), 4, 2, 6)
 	rsb.content_margin_left = 10
 	rsb.content_margin_right = 10
@@ -178,11 +219,12 @@ func _build_main_title_layer() -> void:
 	var tagline := Label.new()
 	tagline.text = "AI에게 추천받지 못하면 존재하기조차 어려워지는 거리.\n추천받는 것과 사랑받는 것은 같은 것일까?"
 	UiStyle.set_font(tagline, 15)
+	tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tagline.add_theme_color_override("font_color", Color("#e7dfd1"))
 	left_col.add_child(tagline)
 
 	var sp4 := Control.new()
-	sp4.custom_minimum_size = Vector2(0, 44)
+	sp4.name = "MenuGap"
 	left_col.add_child(sp4)
 
 	# Vertical Game Menu (Clean, Tactile, Left-Aligned — NOT form soup!)
@@ -202,6 +244,7 @@ func _build_main_title_layer() -> void:
 
 	continue_meta_lbl = Label.new()
 	UiStyle.set_font(continue_meta_lbl, 12)
+	continue_meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	continue_meta_lbl.add_theme_color_override("font_color", Color("#d4aa78"))
 	menu_v.add_child(continue_meta_lbl)
 
@@ -212,18 +255,17 @@ func _build_main_title_layer() -> void:
 	)
 	menu_v.add_child(btn_new)
 
-	var btn_quit := _make_menu_button("게임 종료", false)
+	btn_quit = _make_menu_button("게임 종료", false)
 	btn_quit.pressed.connect(func():
 		SoundFx.play_click()
 		get_tree().quit(0)
 	)
-	btn_quit.visible = not OS.has_feature("web")
 	menu_v.add_child(btn_quit)
 
 	# Quiet bottom-left build & attribution footer
-	var footer := Label.new()
+	footer = Label.new()
 	footer.position = Vector2(72, 676)
-	footer.text = "VER 0.4  ·  GODOT 4.7 PIXEL EDITION  ·  GENRANK.COM DATA ATTRIBUTION"
+	footer.text = "AI 추천 순위 출처: GenRank.com"
 	UiStyle.set_font(footer, 11)
 	footer.add_theme_color_override("font_color", Color(0.85, 0.80, 0.72, 0.65))
 	main_menu_layer.add_child(footer)
@@ -286,14 +328,23 @@ func _build_new_shop_deed_layer() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	deed_layer.add_child(center)
 
-	var paper := PanelContainer.new()
-	paper.custom_minimum_size = Vector2(780, 500)
-	paper.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fbf7ee"), Color("#633f22"), 12, 3, 28))
+	paper = PanelContainer.new()
 	center.add_child(paper)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 16)
-	paper.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	deed_body = v
+	deed_scroll = ScrollContainer.new()
+	deed_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	deed_scroll.scroll_deadzone = 12
+	deed_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	deed_scroll.add_child(v)
+	var sheet := VBoxContainer.new()
+	sheet.add_theme_constant_override("separation", 8 if UiStyle.compact else 16)
+	sheet.add_child(deed_scroll)
+	paper.add_child(sheet)
 
 	# Deed Header
 	var hdr := HBoxContainer.new()
@@ -301,7 +352,7 @@ func _build_new_shop_deed_layer() -> void:
 	var hdr_l := VBoxContainer.new()
 	hdr_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var doc_kicker := Label.new()
-	doc_kicker.text = "NEO-SIREN DISTRICT  ·  COMMERCIAL LEASE DEED"
+	doc_kicker.text = "네오거리 상가 임대 사무소"
 	UiStyle.set_font(doc_kicker, 11)
 	doc_kicker.add_theme_color_override("font_color", Color("#9e6f41"))
 	var doc_title := Label.new()
@@ -327,7 +378,8 @@ func _build_new_shop_deed_layer() -> void:
 	v.add_child(div)
 
 	# 2-Column Lease Terms
-	var cols := HBoxContainer.new()
+	var cols := BoxContainer.new()
+	deed_cols = cols
 	cols.add_theme_constant_override("separation", 24)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(cols)
@@ -338,7 +390,7 @@ func _build_new_shop_deed_layer() -> void:
 	left_v.add_theme_constant_override("separation", 10)
 	cols.add_child(left_v)
 
-	left_v.add_child(_make_field_label("01. 취급 업종"))
+	left_v.add_child(_make_field_label("무엇을 팔까요?"))
 	var sec_grid := GridContainer.new()
 	sec_grid.columns = 2
 	sec_grid.add_theme_constant_override("h_separation", 8)
@@ -346,7 +398,9 @@ func _build_new_shop_deed_layer() -> void:
 	for sid in ["electronics", "chicken", "coffee", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
-		b.custom_minimum_size = Vector2(168, 42)
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var s_id: String = sid
 		b.pressed.connect(func():
 			selected_sector_id = s_id
@@ -364,7 +418,7 @@ func _build_new_shop_deed_layer() -> void:
 	sp_l.custom_minimum_size = Vector2(0, 6)
 	left_v.add_child(sp_l)
 
-	left_v.add_child(_make_field_label("02. 매장 간판 이름"))
+	left_v.add_child(_make_field_label("간판에 쓸 이름"))
 	shop_name_input = LineEdit.new()
 	shop_name_input.text = "나의 작은 전자기기 · 가젯 전문점"
 	shop_name_input.placeholder_text = "간판에 걸릴 상점 이름을 입력하세요"
@@ -381,14 +435,15 @@ func _build_new_shop_deed_layer() -> void:
 	right_v.add_theme_constant_override("separation", 10)
 	cols.add_child(right_v)
 
-	right_v.add_child(_make_field_label("03. 창업 방식"))
+	right_v.add_child(_make_field_label("어떻게 시작할까요?"))
 	var st_h := HBoxContainer.new()
 	st_h.add_theme_constant_override("separation", 8)
-	for pair in [["independent", "개인 독립 창업\n로열티 0% · 자유 경영"], ["franchise", "프랜차이즈 가맹\n초기 AI 1위 버프"]]:
+	for pair in [["independent", "개인 독립 창업\n로열티 0% · 자유 경영"], ["franchise", "프랜차이즈 가맹\n처음엔 AI가 더 추천"]]:
 		var b := Button.new()
 		b.text = pair[1]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 56)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var st_id: String = pair[0]
 		b.pressed.connect(func():
 			selected_startup_type = st_id
@@ -403,7 +458,7 @@ func _build_new_shop_deed_layer() -> void:
 	sp_r.custom_minimum_size = Vector2(0, 6)
 	right_v.add_child(sp_r)
 
-	right_v.add_child(_make_field_label("04. GenRank 시장 데이터"))
+	right_v.add_child(_make_field_label("AI 추천 순위"))
 	var dt_h := HBoxContainer.new()
 	dt_h.add_theme_constant_override("separation", 8)
 	for pair in [[true, "테스트 스냅샷\n1·2일차 변동 검증"], [false, "GenRank 실데이터\n로컬 프록시 연동"]]:
@@ -411,6 +466,7 @@ func _build_new_shop_deed_layer() -> void:
 		b.text = pair[1]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 56)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var use_t: bool = pair[0]
 		b.pressed.connect(func():
 			selected_use_test = use_t
@@ -420,20 +476,29 @@ func _build_new_shop_deed_layer() -> void:
 		dt_h.add_child(b)
 		data_btns[use_t] = b
 	right_v.add_child(dt_h)
+	# Players get the measured weeks wherever they exist; choosing the test trend is for development
+	data_choice = dt_h
+	data_choice.visible = OS.is_debug_build()
+	data_note = _make_field_label("")
+	data_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	data_note.visible = not data_choice.visible
+	right_v.add_child(data_note)
 
 	# Bottom Stamp & Confirm Row
 	var div2 := ColorRect.new()
 	div2.custom_minimum_size = Vector2(0, 1)
 	div2.color = Color("#d6cbb8")
-	v.add_child(div2)
+	sheet.add_child(div2)
 
-	var foot := HBoxContainer.new()
+	var foot := BoxContainer.new()
+	deed_foot = foot
 	foot.alignment = BoxContainer.ALIGNMENT_END
-	v.add_child(foot)
+	sheet.add_child(foot)
 
 	capital_summary_lbl = Label.new()
 	capital_summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiStyle.set_font(capital_summary_lbl, 14)
+	capital_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	capital_summary_lbl.add_theme_color_override("font_color", Color("#57534e"))
 	foot.add_child(capital_summary_lbl)
 
@@ -446,6 +511,7 @@ func _build_new_shop_deed_layer() -> void:
 		start_new_shop_requested.emit(selected_sector_id, shop_name_input.text, selected_startup_type, selected_use_test)
 	)
 	foot.add_child(open_b)
+	UiStyle.pass_drags(v)
 
 	_refresh_deed_ui()
 
@@ -466,7 +532,7 @@ func _refresh_deed_ui() -> void:
 			Color("#2a1d17") if active else Color("#fffdf9"),
 			Color("#fffdf9") if active else Color("#1c1917"),
 			Color("#d96b43") if active else Color("#d6cbb8"),
-			13,
+			12,
 			6
 		)
 	for st in startup_btns.keys():
@@ -480,6 +546,7 @@ func _refresh_deed_ui() -> void:
 			6
 		)
 	data_btns[false].text = "실제 GenRank 순위\n2026년 10월 25일 주차부터" if GenRankData.has_measured(selected_sector_id) else "GenRank 실데이터\n로컬 프록시 연동"
+	data_note.text = "GenRank.com이 실제로 잰 순위로 하루하루가 바뀝니다. (2026년 10월 25일 주차부터)" if GenRankData.has_measured(selected_sector_id) else "이 업종은 가상 순위로 운영합니다."
 	for dt in data_btns.keys():
 		var active: bool = (dt == selected_use_test)
 		UiStyle.style_button(
@@ -492,7 +559,7 @@ func _refresh_deed_ui() -> void:
 		)
 	var sec: Dictionary = GameState.SECTORS.get(selected_sector_id, GameState.SECTORS["electronics"])
 	var cap: int = int(sec["starting_capital"]) - (450000 if selected_startup_type == "franchise" else 0)
-	capital_summary_lbl.text = "초기 운용 자본금  ₩%s   ·   일일 임대료 ₩%s" % [
+	capital_summary_lbl.text = "가진 돈 ₩%s  ·  하루 임대료 ₩%s" % [
 		GameState.format_won(cap),
 		GameState.format_won(int(sec["daily_rent"])),
 	]

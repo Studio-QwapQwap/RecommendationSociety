@@ -100,7 +100,11 @@ func _place_speech(delta: float) -> void:
 		return
 	# Keep the line on screen near the walls
 	var half := speech.size.x * 0.25
-	speech.position.x = clampf(position.x, half + 4.0, 636.0 - half) - position.x - half
+	var view := get_viewport().get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, UiStyle.screen())
+	var left := maxf(0.0, view.position.x) + half + 4.0
+	var right := minf(640.0, view.end.x) - half - 4.0
+	if position.x > left - half and position.x < right + half: # somebody off screen keeps their words with them
+		speech.position.x = clampf(position.x, left, maxf(left, right)) - position.x - half
 
 
 func _say(content: String) -> void:
