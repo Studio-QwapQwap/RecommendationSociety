@@ -121,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible:
 			if office_pc.visible:
 				office_pc.close_modal()
-			elif not GameState.is_open:
+			elif world.pc_available():
 				world.walk_and_do("pc")
 
 
@@ -275,6 +275,7 @@ func _build_hud() -> void:
 	toast_panel.offset_right = 300
 	toast_panel.offset_top = -114
 	toast_panel.offset_bottom = -80
+	toast_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN # two lines must not cover the prompt below
 	toast_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf0"), Color("#e8743b"), 4, 3, 8))
 	toast_panel.visible = false
 	toast_lbl = Label.new()
@@ -413,7 +414,7 @@ func _refresh_hud() -> void:
 	hud_love_lbl.text = "단골 %d" % int(GameState.data["beloved_meter"])
 
 	btn_build.visible = not GameState.is_open
-	btn_pc.visible = not GameState.is_open
+	btn_pc.visible = world.pc_available()
 	btn_open_close.text = "영업 마감" if GameState.is_open else "영업 시작"
 	btn_speed.text = "%dx" % GameState.sim_speed
 
@@ -437,8 +438,9 @@ func _refresh_hud() -> void:
 	# Quick Action Buttons (bottom-right). Rebuilt only when they change: this runs every frame while open,
 	# and a button replaced between press and release never fires.
 	var qa_key := str([
-		GameState.is_open, GameState.build_mode, GameState.carrying_box_id, GameState.data["delivery_boxes"].size(),
+		GameState.is_open, GameState.build_mode, GameState.carrying_box_id, GameState.waiting_boxes().size(),
 		GameState.consult_ready, GameState.active_consult.is_empty(), GameState.checkout_queue.size(),
+		world.deciding_shopper() != null,
 	])
 	if qa_key == quick_actions_key:
 		return
@@ -453,9 +455,9 @@ func _refresh_hud() -> void:
 			UiStyle.style_button(b_st, Color("#16a34a"), Color.WHITE, Color("#15803d"), 13)
 			b_st.pressed.connect(func(): world.walk_and_do("shelf"))
 			quick_actions_v.add_child(b_st)
-		elif not GameState.data["delivery_boxes"].is_empty():
+		elif not GameState.waiting_boxes().is_empty():
 			var b_pk := Button.new()
-			b_pk.text = "배송 박스 들기 (%d개) [E]" % GameState.data["delivery_boxes"].size()
+			b_pk.text = "배송 박스 들기 (%d개) [E]" % GameState.waiting_boxes().size()
 			UiStyle.style_button(b_pk, Color("#d97706"), Color.WHITE, Color("#b45309"), 13)
 			b_pk.pressed.connect(func(): world.walk_and_do("box"))
 			quick_actions_v.add_child(b_pk)
@@ -467,6 +469,12 @@ func _refresh_hud() -> void:
 			UiStyle.style_button(b_cn, Color("#0284c7"), Color.WHITE, Color("#0369a1"), 13)
 			b_cn.pressed.connect(func(): world.walk_and_do("consult"))
 			quick_actions_v.add_child(b_cn)
+		if world.deciding_shopper() != null:
+			var b_ad := Button.new()
+			b_ad.text = "망설이는 손님에게 가기"
+			UiStyle.style_button(b_ad, Color("#d97706"), Color.WHITE, Color("#b45309"), 13)
+			b_ad.pressed.connect(func(): world.walk_and_do("advise"))
+			quick_actions_v.add_child(b_ad)
 		if not GameState.checkout_queue.is_empty():
 			var b_pos := Button.new()
 			b_pos.text = "바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
@@ -507,6 +515,10 @@ func _show_receipt(receipt: Dictionary) -> void:
 		lines.insert(3, "옆 가게로 간 손님: %d명 (옆 가게가 더 쌌습니다)" % int(receipt["lost_to_rival"]))
 	if int(receipt.get("lost_to_price", 0)) > 0:
 		lines.insert(3, "비싸서 그냥 나간 손님: %d명" % int(receipt["lost_to_price"]))
+	if int(receipt.get("lost_to_budget", 0)) > 0:
+		lines.insert(3, "예산이 모자라서 나간 손님: %d명" % int(receipt["lost_to_budget"]))
+	if int(receipt.get("lost_to_wait", 0)) > 0:
+		lines.insert(3, "계산을 기다리다 나간 손님: %d명" % int(receipt["lost_to_wait"]))
 	receipt_body_lbl.text = "\n".join(lines)
 	receipt_next_btn.text = "%d일차 출근하기" % int(GameState.data["day"])
 

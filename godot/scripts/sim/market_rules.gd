@@ -36,17 +36,57 @@ const HESITATE_TAKES := 0.5
 ## Regular shoppers a day, besides the one who asks for advice.
 const DAILY_SHOPPERS := 7
 
+## What a customer can spend today, as a multiple of the shop's average recommended price.
+const BUDGET := {
+	"regular": 1.8,
+	"explorer": 2.2,
+	"rational": 2.2,
+	"ai_devotee": 2.4,
+	"taste_driven": 2.4,
+	"trend_chaser": 2.7,
+}
+## Wallets differ by up to this share up or down, per person and day.
+const BUDGET_SPREAD := 0.25
+## Advice gets a customer to go this far over budget, never further.
+const BUDGET_STRETCH := 0.05
 
-## Does this customer pay the price? patience (0 to 1) is their own and stays the same all day.
-static func accepts_price(archetype: String, item: Dictionary, patience: float, trust: float = 0.0) -> bool:
-	return refused_because(archetype, item, patience, trust) == ""
+## A price this far below the usual one starts to bring extra shoppers, and at BARGAIN_SURE one always comes.
+const BARGAIN_FROM := 0.04
+const BARGAIN_SURE := 0.15
+## How often a bargain hunter ends up buying something else instead.
+const BARGAIN_LOOKS_ON := 0.4
+## Extra shoppers a day at most, drawn by low prices and window displays.
+const MAX_EXTRA_SHOPPERS := 4
+
+## What the shelves do.
+const WINDOW_DRAW := 0.5 # chance a day that a product in the window brings somebody in
+const GLASS_TRUST := 0.10 # a product in the glass case may cost this much more
+const ROUND_PULL := 3 # a product on the round table catches the eye as often as this many others
+const HOOK_SHARE := 0.35 # how often a paying customer adds something from the hooks by the counter
+const HOOK_MAX_PRICE := 50000
+
+## Seconds a customer waits in line before walking out, and hesitates at a shelf before leaving.
+const QUEUE_PATIENCE := 18.0
+const HESITATE_SECONDS := 4.5
+## Seconds the hired cashier needs per customer.
+const CASHIER_SECONDS := 1.6
+## Tip for friendly service, as a share of the price: by the shopkeeper in person, and by the cashier.
+const TIP_SELF := 0.05
+const TIP_CASHIER := 0.025
+const STAFF := {
+	"stocker": {"name": "준호", "fee": 60000, "wage": 12000},
+	"cashier": {"name": "서연", "fee": 80000, "wage": 10000},
+}
 
 
-## "" = pays, "rival" = cheaper next door, "price" = simply too dear.
-static func refused_because(archetype: String, item: Dictionary, patience: float, trust: float = 0.0) -> String:
+## Why a customer does not pay. patience (0 to 1) is their own and stays the same all day.
+## "" = pays, "rival" = cheaper next door, "budget" = more than they have, "price" = simply too dear.
+static func refused_because(archetype: String, item: Dictionary, patience: float, trust: float, budget: float) -> String:
 	var price := float(item["player_price"])
 	var rival := float(item.get("rival_price", 0))
 	if rival > 0.0 and price > rival * (1.0 + float(RIVAL_TOLERANCE.get(archetype, 0.0)) + trust):
 		return "rival"
+	if price > budget:
+		return "budget"
 	var over := price / float(item["recommended_price"]) - 1.0 - float(PRICE_TOLERANCE.get(archetype, 0.0)) - trust
 	return "price" if over > 0.001 and patience < over / PRICE_SPAN else ""

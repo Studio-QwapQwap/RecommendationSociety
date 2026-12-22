@@ -16,6 +16,7 @@ var timer: float = 0.0
 var second_shelf_pos := Vector2.INF # where they go after putting the first product back
 var decor_pos := Vector2.INF # decoration to stop at on the way in
 var find_path: Callable # ShopWorld.find_path: routes around the furniture as it is placed today
+var shelf_of: Callable # ShopWorld._stand_for: where a product stands
 var path: PackedVector2Array = []
 var path_goal := Vector2.INF
 var facing: String = "down"
@@ -24,6 +25,7 @@ var sprite: AnimatedSprite2D
 var item_sprite: Sprite2D
 var bubble: Sprite2D
 var waited: float = 0.0
+var deciding := false # about to leave over the price: the shopkeeper can still talk to them
 
 
 func setup(ev: Dictionary, target_shelf: Vector2, target_counter: Vector2, door: Vector2, start_left: bool) -> void:
@@ -98,6 +100,10 @@ func _process(delta: float) -> void:
 				var hesitates: bool = int(event_data.get("ask_place", 1)) != 1 # their AI did not put it first
 				timer = (1.8 if hesitates else 1.1) / float(GameState.sim_speed)
 				var looking_at := str(event_data["put_back_id"] if second_shelf_pos != Vector2.INF else event_data["item_id"])
+				deciding = event_data["kind"] == "too_expensive" and second_shelf_pos == Vector2.INF
+				if deciding:
+					timer = MarketRules.HESITATE_SECONDS # not scaled: walking over takes the same time at any speed
+					hesitates = true
 				_say("emote_dots" if hesitates else "item_" + looking_at.split("-", true, 1)[1])
 				sprite.play("idle_up")
 		Phase.BROWSING:
@@ -110,6 +116,7 @@ func _process(delta: float) -> void:
 					second_shelf_pos = Vector2.INF
 					phase = Phase.TO_SHELF
 				elif event_data["kind"] == "too_expensive":
+					deciding = false
 					GameState.leave_over_price(event_data)
 					_say("emote_sad")
 					phase = Phase.EXITING
@@ -131,13 +138,18 @@ func _process(delta: float) -> void:
 			waited += delta
 			if waited > 5.0 and not bubble.visible:
 				_say("emote_dots")
+			elif waited > MarketRules.QUEUE_PATIENCE * 0.65:
+				_say("emote_sad")
+			if waited > MarketRules.QUEUE_PATIENCE:
+				GameState.leave_queue(event_data)
 			if GameState.completed_checkout_ids.has(event_data["id"]):
-				if event_data.get("sold_out", false):
+				var empty_handed: bool = event_data.get("sold_out", false) or event_data.get("gave_up", false)
+				if empty_handed:
 					item_sprite.visible = false
 				phase = Phase.PAYING
 				timer = 0.9
 				bubble.visible = false
-				if event_data.get("sold_out", false):
+				if empty_handed:
 					_say("emote_sad")
 				else:
 					_say("emote_heart" if event_data.get("is_regular", false) or event_data.get("from_hidden_pick", false) else "emote_note")
@@ -154,6 +166,22 @@ func _process(delta: float) -> void:
 				_move_toward(Vector2(door_pos.x, sidewalk_y), spd * delta)
 			elif _move_toward(Vector2(exit_x, sidewalk_y), spd * delta):
 				queue_free()
+
+
+## The shopkeeper came over in time.
+func hear_advice() -> void:
+	deciding = false
+	if not GameState.advise_shopper(event_data):
+		GameState.leave_over_price(event_data)
+		_say("emote_sad")
+		phase = Phase.EXITING
+		return
+	var brand := str(event_data["item_id"]).split("-", true, 1)[1]
+	item_sprite.texture = PixelArt.get_item_texture(brand)
+	shelf_pos = shelf_of.call(event_data, str(event_data["item_id"]))
+	_say("emote_heart")
+	SoundFx.play_consult_chime()
+	phase = Phase.TO_SHELF
 
 
 func _walk_to(goal: Vector2, step: float) -> bool:

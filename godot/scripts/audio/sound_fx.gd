@@ -3,19 +3,18 @@ extends Node
 ## Zero external audio dependencies; plays crisp tactile barcode beeps, register chimes, doorbells, and clicks.
 
 var muted: bool = false
-var _player: AudioStreamPlayer
-var _gen: AudioStreamGenerator
-var _sample_rate: float = 22050.0
+var _players: Array[AudioStreamPlayer] = [] # a few, so sounds may overlap
+var _next := 0
+var _waves := {} # rendered once: browsers play finished samples, but not a live generator stream
+const SAMPLE_RATE := 22050
 
 
 func _ready() -> void:
-	_player = AudioStreamPlayer.new()
-	_gen = AudioStreamGenerator.new()
-	_gen.mix_rate = _sample_rate
-	_gen.buffer_length = 0.25
-	_player.stream = _gen
-	_player.volume_db = -8.0
-	add_child(_player)
+	for i in range(4):
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -8.0
+		add_child(p)
+		_players.append(p)
 
 
 func toggle_mute() -> bool:
@@ -26,25 +25,31 @@ func toggle_mute() -> bool:
 func _play_tones(notes: Array) -> void:
 	if muted or DisplayServer.get_name() == "headless":
 		return
-	if not _player.playing:
-		_player.play()
-	var pb := _player.get_stream_playback() as AudioStreamGeneratorPlayback
-	if pb == null:
-		return
+	var key := str(notes)
+	if not _waves.has(key):
+		_waves[key] = _render(notes)
+	var p := _players[_next]
+	_next = (_next + 1) % _players.size()
+	p.stream = _waves[key]
+	p.play()
+
+
+func _render(notes: Array) -> AudioStreamWAV:
+	var pcm := PackedByteArray()
 	var phase := 0.0
 	for n in notes:
-		var freq: float = n[0]
-		var dur: float = n[1]
-		var amp: float = n[2]
-		var frames := int(dur * _sample_rate)
-		var inc := freq / _sample_rate
+		var frames := int(float(n[1]) * SAMPLE_RATE)
 		for i in range(frames):
-			if pb.get_frames_available() <= 0:
-				return
-			var env := 1.0 - (float(i) / maxf(1.0, float(frames)))
-			var v := sin(phase * TAU) * amp * env
-			pb.push_frame(Vector2(v, v))
-			phase = fmod(phase + inc, 1.0)
+			var env := 1.0 - float(i) / maxf(1.0, float(frames))
+			var at := pcm.size()
+			pcm.resize(at + 2)
+			pcm.encode_s16(at, int(sin(phase * TAU) * float(n[2]) * env * 32767.0))
+			phase = fmod(phase + float(n[0]) / SAMPLE_RATE, 1.0)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.data = pcm
+	return wav
 
 
 func play_click() -> void:

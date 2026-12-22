@@ -155,6 +155,8 @@ func _build_order_tab() -> void:
 	info.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e0f2fe"), Color("#7dd3fc"), 10, 1, 10))
 	var il := Label.new()
 	il.text = "발주 시 매장 앞 [배송 구역]에 실물 박스가 도착합니다! (대기 박스: %d/6)\n직접 걸어가 [E]로 들고 선반 앞에서 [E]를 눌러 진열하세요." % GameState.data["delivery_boxes"].size()
+	if GameState.has_staff("stocker"):
+		il.text = "발주하면 진열 직원 준호가 박스를 매대로 옮깁니다. (대기 박스: %d/6)\n영업 중에도 추가로 발주할 수 있습니다." % GameState.data["delivery_boxes"].size()
 	il.add_theme_color_override("font_color", Color("#0c4a6e"))
 	UiStyle.set_font(il, 12)
 	info.add_child(il)
@@ -197,7 +199,7 @@ func _build_order_tab() -> void:
 		var iid: String = str(item["id"])
 		var b5 := Button.new()
 		b5.text = "5개 발주 (-₩%s)" % GameState.format_won(int(item["wholesale_cost"]) * 5)
-		b5.disabled = GameState.is_open
+		b5.disabled = GameState.is_open and not GameState.has_staff("stocker")
 		UiStyle.style_button(b5, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 12)
 		b5.pressed.connect(func(): GameState.order_delivery_box(iid, 5))
 		h.add_child(b5)
@@ -207,7 +209,7 @@ func _build_order_tab() -> void:
 
 func _build_price_tab() -> void:
 	var tip := Label.new()
-	tip.text = "권장가보다 비싸면 손님이 망설이다 다른 상품을 보거나 그냥 나갑니다."
+	tip.text = "비싸면 손님이 망설이거나 나가고, 싸면 소문을 듣고 손님이 더 옵니다."
 	tip.add_theme_color_override("font_color", Color("#57534e"))
 	UiStyle.set_font(tip, 12)
 	content_box.add_child(tip)
@@ -249,6 +251,8 @@ func _build_price_tab() -> void:
 		var over := roundi((float(cur_p) / float(item["recommended_price"]) - 1.0) * 100.0)
 		if over != 0:
 			pl.text += "\n권장가 %+d%%" % over
+		if GameState.bargain_chance(item) > 0.0:
+			pl.text += "\n손님 +1명 확률 %d%%" % roundi(GameState.bargain_chance(item) * 100.0)
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pl.add_theme_color_override("font_color", Color("#b8373f") if over > 0 else Color("#1c1917"))
 		UiStyle.set_font(pl, 13)
@@ -322,15 +326,17 @@ func _build_market_tab() -> void:
 
 func _build_staff_tab() -> void:
 	for role_info in [
-		["stocker", "진열 직원 (준호)", "배송 구역 박스를 자동으로 선반에 진열 (계약금 ₩280,000 · 일급 ₩36,000)"],
-		["cashier", "계산 직원 (서연)", "계산대에서 손님 결제를 자동 처리 (계약금 ₩320,000 · 일급 ₩42,000)"],
+		["stocker", "진열 직원 (준호)", "박스를 매대까지 옮겨 진열합니다. 영업 중에도 추가 발주할 수 있습니다."],
+		["cashier", "계산 직원 (서연)", "계산대를 맡습니다. 그동안 망설이는 손님에게 직접 권할 수 있습니다."],
 	]:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 10, 1, 10))
 		var h := HBoxContainer.new()
 		card.add_child(h)
+		h.add_theme_constant_override("separation", 12)
+		h.add_child(UiStyle.make_picture(PixelArt.get_character_frames("staff-" + role_info[0]).get_frame_texture("idle_down", 0), 2))
 		var l := Label.new()
-		l.text = "%s\n%s" % [role_info[1], role_info[2]]
+		l.text = "%s · 계약금 ₩%s · 일급 ₩%s\n%s" % [role_info[1], GameState.format_won(MarketRules.STAFF[role_info[0]]["fee"]), GameState.format_won(MarketRules.STAFF[role_info[0]]["wage"]), role_info[2]]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
 		UiStyle.set_font(l, 12)

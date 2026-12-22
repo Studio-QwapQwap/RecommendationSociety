@@ -52,7 +52,8 @@ func open_modal(for_shelf: Dictionary) -> void:
 
 
 func refresh() -> void:
-	title_lbl.text = "%s  %d/%d칸" % [FurnitureCatalog.find(str(shelf["def_id"]))["name_ko"], shelf["items"].size(), GameState.shelf_slots(shelf)]
+	var def := FurnitureCatalog.find(str(shelf["def_id"]))
+	title_lbl.text = "%s  %d/%d칸\n%s" % [def["name_ko"], shelf["items"].size(), GameState.shelf_slots(shelf), def["desc"]]
 	var goods := []
 	for id in shelf["items"]:
 		var it := GameState.find_item(str(id))

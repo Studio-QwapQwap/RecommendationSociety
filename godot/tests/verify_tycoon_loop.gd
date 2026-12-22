@@ -152,10 +152,15 @@ func _initialize() -> void:
 		buyers.append(n_buy)
 	gs.data["day"] = 1
 	for i in range(1, buyers.size()):
-		_assert(buyers[i] <= buyers[i - 1], "Dearer never sells more: %s" % [buyers])
+		_assert(buyers[i] <= buyers[i - 1] + 5, "Dearer does not sell more, apart from chance: %s" % [buyers])
 	_assert(buyers[0] == 84 and buyers[-1] < buyers[0] * 0.6, "Recommended price keeps all; at 1.8x little sells but the #1 left at the neighbour's price: %s" % [buyers])
+	# Bargains bring more shoppers in
+	for it in gs.data["items"]:
+		it["player_price"] = int(int(it["recommended_price"]) * 0.8)
+	var crowd: int = kinds.call().size()
 	for it in gs.data["items"]:
 		it["player_price"] = int(it["recommended_price"])
+	_assert(crowd > kinds.call().size(), "Low prices draw more shoppers: %d" % crowd)
 
 	# 6. Close Day 1 -> Day 2 carryover & distinct trend verification
 	gs.close_business_day()

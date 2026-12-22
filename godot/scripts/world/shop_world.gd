@@ -435,6 +435,15 @@ func _rebuild_shop_floor() -> void:
 		_place(texture, r)
 		if o["kind"] == "counter":
 			counter_world_pos = Vector2(r.get_center().x, r.position.y - 4.0)
+			if GameState.has_cashier():
+				var clerk := AnimatedSprite2D.new()
+				clerk.sprite_frames = PixelArt.get_character_frames("staff-cashier")
+				clerk.play("idle_up")
+				clerk.position = PixelArt.CHAR_OFFSET
+				var spot := Node2D.new()
+				spot.position = Vector2(r.get_center().x - 16.0, r.end.y + 8.0)
+				spot.add_child(clerk)
+				ysort_layer.add_child(spot)
 		else:
 			decor_spots.append(_standing_spot(r))
 
@@ -563,6 +572,14 @@ func walk_and_do(spot: String) -> void:
 			act = func():
 				if GameState.consult_ready:
 					GameState.trigger_consult()
+		"advise":
+			var who := deciding_shopper()
+			if who == null:
+				return
+			goal = who.position + Vector2(20 if who.position.x < player.position.x else -20, 0)
+			act = func():
+				if is_instance_valid(who) and who.deciding:
+					who.hear_advice()
 		"counter":
 			goal = counter_world_pos + Vector2(0, 28)
 			act = func(): request_open_checkout.emit()
@@ -608,6 +625,15 @@ func _stand_for(ev: Dictionary, item_id: String) -> Vector2:
 	return stands[absi(str(ev["id"]).hash()) % stands.size()]["pos"] if not stands.is_empty() else counter_world_pos
 
 
+## Somebody about to leave over a price, nearest to the shopkeeper (null when there is nobody).
+func deciding_shopper() -> ShopperNpc:
+	var best: ShopperNpc = null
+	for ch in ysort_layer.get_children():
+		if ch is ShopperNpc and ch.deciding and (best == null or ch.position.distance_to(player.position) < best.position.distance_to(player.position)):
+			best = ch
+	return best
+
+
 func _on_shopper_spawned(ev: Dictionary) -> void:
 	var npc := ShopperNpc.new()
 	var target_shelf := _stand_for(ev, str(ev.get("item_id", "")))
@@ -616,6 +642,7 @@ func _on_shopper_spawned(ev: Dictionary) -> void:
 		target_shelf = _stand_for(ev, str(ev["put_back_id"]))
 	npc.setup(ev, target_shelf, counter_world_pos, DOOR_POS, (randi() % 2 == 0))
 	npc.find_path = find_path
+	npc.shelf_of = _stand_for
 	# Every other shopper stops to look at a decoration first
 	var pick := absi(str(ev["id"]).hash())
 	if not decor_spots.is_empty() and pick % 2 == 0:
@@ -640,9 +667,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				walk_and_do("consult")
 			elif not GameState.checkout_queue.is_empty() and world_click.distance_to(counter_world_pos + Vector2(0, 14)) < 36.0:
 				walk_and_do("counter")
-			elif not GameState.is_open and world_click.distance_to(OFFICE_PC_POS) < 32.0:
+			elif deciding_shopper() != null and world_click.distance_to(deciding_shopper().position + Vector2(0, -12)) < 22.0:
+				walk_and_do("advise")
+			elif pc_available() and world_click.distance_to(OFFICE_PC_POS) < 32.0:
 				walk_and_do("pc")
-			elif not GameState.is_open and not GameState.data.get("delivery_boxes", []).is_empty() and world_click.distance_to(DELIVERY_POS) < 36.0:
+			elif not GameState.is_open and not GameState.waiting_boxes().is_empty() and world_click.distance_to(DELIVERY_POS) < 36.0:
 				walk_and_do("box")
 			else:
 				player.follow_path(find_path(player.position, world_click))
@@ -680,6 +709,11 @@ func _process(delta: float) -> void:
 	_update_proximity_prompt()
 
 
+## During opening hours the PC only helps when somebody is there to unpack the order.
+func pc_available() -> bool:
+	return not GameState.is_open or GameState.has_staff("stocker")
+
+
 func _update_proximity_prompt() -> void:
 	var next_prompt := ""
 	var next_cb := Callable()
@@ -689,6 +723,12 @@ func _update_proximity_prompt() -> void:
 		if consult_npc.visible and pp.distance_to(consult_pos) < 42.0:
 			next_prompt = "[E] 손님 상담하기 (상품 추천 대화)"
 			next_cb = func(): GameState.trigger_consult()
+		elif deciding_shopper() != null and pp.distance_to(deciding_shopper().position) < 36.0:
+			next_prompt = "[E] 망설이는 손님에게 권하기"
+			next_cb = func():
+				var who := deciding_shopper()
+				if who != null:
+					who.hear_advice()
 		elif not GameState.checkout_queue.is_empty() and pp.distance_to(counter_world_pos) < 52.0:
 			next_prompt = "[E] 바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
 			next_cb = func(): request_open_checkout.emit()
@@ -701,11 +741,11 @@ func _update_proximity_prompt() -> void:
 				next_cb = func(): GameState.stock_carried_box(near["shelf"])
 			else:
 				next_prompt = "「%s」 박스 — 초록 테두리 진열대로 옮기세요!" % item_name
-		elif not GameState.is_open and not GameState.data.get("delivery_boxes", []).is_empty() and pp.distance_to(DELIVERY_POS) < 46.0:
-			next_prompt = "[E] 배송 박스 들기 (%d개 대기)" % GameState.data["delivery_boxes"].size()
+		elif not GameState.is_open and not GameState.waiting_boxes().is_empty() and pp.distance_to(DELIVERY_POS) < 46.0:
+			next_prompt = "[E] 배송 박스 들기 (%d개 대기)" % GameState.waiting_boxes().size()
 			next_cb = func(): GameState.pickup_delivery_box()
-		elif not GameState.is_open and pp.distance_to(OFFICE_PC_POS) < 46.0:
-			next_prompt = "[E] 사무실 PC 열기 (발주·가격·시장·직원)"
+		elif pc_available() and pp.distance_to(OFFICE_PC_POS) < 46.0:
+			next_prompt = "[E] 사무실 PC에서 추가 발주하기" if GameState.is_open else "[E] 사무실 PC 열기 (발주·가격·시장·직원)"
 			next_cb = func(): request_open_office_pc.emit()
 		elif not GameState.is_open and pp.distance_to(DOOR_POS) < 38.0:
 			next_prompt = "[E] 가게 문 열고 영업 시작!"

@@ -30,7 +30,7 @@ const SECTORS := {
 		"genrank_key": "products-electronics",
 		"starting_capital": 3800000,
 		"daily_rent": 140000,
-		"daily_staff": 45000,
+		"daily_staff": 25000,
 		"brands": [
 			# First audio range. fans: who comes for it; look: what anyone sees; secret: learned by unpacking or advising;
 			# need: what a customer says when this product is the right answer. mapped_rank -1 = not measured by GenRank.
@@ -131,6 +131,9 @@ var day_revenue: int = 0
 var day_goods_cost: int = 0
 var day_lost_to_rival: int = 0
 var day_lost_to_price: int = 0
+var day_lost_to_budget: int = 0
+var day_lost_to_wait: int = 0
+var cashier_timer: float = 0.0
 var day_sold_count: int = 0
 var day_ai_sales: int = 0
 var day_organic_sales: int = 0
@@ -478,6 +481,8 @@ func _capture_live_day() -> Dictionary:
 		"day_goods_cost": day_goods_cost,
 		"day_lost_to_rival": day_lost_to_rival,
 		"day_lost_to_price": day_lost_to_price,
+		"day_lost_to_budget": day_lost_to_budget,
+		"day_lost_to_wait": day_lost_to_wait,
 		"day_sold_count": day_sold_count,
 		"day_ai_sales": day_ai_sales,
 		"day_organic_sales": day_organic_sales,
@@ -500,6 +505,8 @@ func _restore_live_day(live: Dictionary) -> void:
 	day_goods_cost = int(live.get("day_goods_cost", 0))
 	day_lost_to_rival = int(live.get("day_lost_to_rival", 0))
 	day_lost_to_price = int(live.get("day_lost_to_price", 0))
+	day_lost_to_budget = int(live.get("day_lost_to_budget", 0))
+	day_lost_to_wait = int(live.get("day_lost_to_wait", 0))
 	day_sold_count = int(live["day_sold_count"])
 	day_ai_sales = int(live["day_ai_sales"])
 	day_organic_sales = int(live["day_organic_sales"])
@@ -528,6 +535,9 @@ func _reset_live_day_vars() -> void:
 	day_goods_cost = 0
 	day_lost_to_rival = 0
 	day_lost_to_price = 0
+	day_lost_to_budget = 0
+	day_lost_to_wait = 0
+	cashier_timer = 0.0
 	day_sold_count = 0
 	day_ai_sales = 0
 	day_organic_sales = 0
@@ -884,7 +894,7 @@ func apply_floor_theme(theme_id: String) -> bool:
 
 
 func order_delivery_box(item_id: String, qty: int) -> bool:
-	if is_open or qty <= 0:
+	if (is_open and not has_staff("stocker")) or qty <= 0: # during opening hours somebody has to unpack it
 		return false
 	var boxes: Array = data["delivery_boxes"]
 	if boxes.size() >= 6:
@@ -910,8 +920,13 @@ func order_delivery_box(item_id: String, qty: int) -> bool:
 	SoundFx.play_box_pickup()
 	boxes_changed.emit()
 	state_changed.emit()
-	toast_emitted.emit("\"%s\" %d개 배송 박스 도착! [E]로 들고 선반에 진열하세요." % [item["name_ko"], qty])
+	toast_emitted.emit("\"%s\" %d개 배송 박스 도착! %s" % [item["name_ko"], qty, "준호가 진열합니다." if has_staff("stocker") else "[E]로 들고 선반에 진열하세요."])
 	return true
+
+
+## Boxes in the delivery zone that nobody is carrying.
+func waiting_boxes() -> Array:
+	return data.get("delivery_boxes", []).filter(func(b): return not str(b["id"]) in [carrying_box_id, stocker_box_id])
 
 
 func pickup_delivery_box() -> bool:
@@ -924,7 +939,7 @@ func pickup_delivery_box() -> bool:
 	if boxes.is_empty():
 		toast_emitted.emit("배송 구역에 박스가 없습니다. 사무실 PC에서 발주하세요!")
 		return false
-	var waiting := boxes.filter(func(o): return str(o["id"]) != stocker_box_id)
+	var waiting := waiting_boxes()
 	if waiting.is_empty():
 		toast_emitted.emit("준호가 마지막 박스를 옮기고 있습니다.")
 		return false
@@ -1049,17 +1064,15 @@ func hire_staff(role: String) -> bool:
 		if s["role"] == role:
 			toast_emitted.emit("이미 해당 직원이 근무 중입니다.")
 			return false
-	var fee := 320000 if role == "cashier" else 280000
-	var wage := 42000 if role == "cashier" else 36000
+	var fee := int(MarketRules.STAFF[role]["fee"])
 	if int(data["cash"]) < fee:
 		toast_emitted.emit("채용 계약금(₩%s)이 부족합니다." % format_won(fee))
 		return false
 	data["cash"] = int(data["cash"]) - fee
 	data["staff"].append({
 		"id": "staff-%s" % role,
-		"name": "서연" if role == "cashier" else "준호",
+		"name": MarketRules.STAFF[role]["name"],
 		"role": role,
-		"daily_wage": wage,
 	})
 	save_game()
 	SoundFx.play_coin()
@@ -1090,6 +1103,9 @@ func open_business_day() -> void:
 	day_goods_cost = 0
 	day_lost_to_rival = 0
 	day_lost_to_price = 0
+	day_lost_to_budget = 0
+	day_lost_to_wait = 0
+	cashier_timer = 0.0
 	day_sold_count = 0
 	day_ai_sales = 0
 	day_organic_sales = 0
@@ -1138,7 +1154,6 @@ func _generate_day_timeline() -> Array:
 		var arch := str(cit["archetype"])
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([int(data.get("seed", 0)), day_num, k])
-		var patience := _patience(cit)
 		var follows_ai: bool = arch == "ai_devotee" or arch == "trend_chaser"
 		var it: Dictionary = by_ai[0]["item"] if follows_ai else _pick_for(arch, stocked_items, rng)
 		var was_ai := follows_ai or float(it["ai_visibility"]) >= 0.65
@@ -1158,13 +1173,14 @@ func _generate_day_timeline() -> Array:
 
 		# Too dear, or cheaper next door: they look at something else once, and leave if that is no better
 		var put_back := {}
-		var why := MarketRules.refused_because(arch, it, patience)
+		var why := _refusal(str(cit["id"]), arch, it)
 		if why != "":
-			var others := stocked_items.filter(func(s): return s["item"] != it)
+			var others := stocked_items.filter(func(s): return s["item"] != it and _refusal(str(cit["id"]), arch, s["item"]) != "budget")
 			var second: Dictionary = {}
 			if not others.is_empty() and not (was_ai and arch in MarketRules.LEAVES_WITHOUT_TOP):
-				second = _pick_for(arch, others, rng)
-			if second.is_empty() or not MarketRules.accepts_price(arch, second, patience):
+				var low := others.filter(func(s): return stands_on(str(s["item"]["id"]), "shelf_low"))
+				second = _pick_for(arch, others if low.is_empty() else low, rng)
+			if second.is_empty() or _refusal(str(cit["id"]), arch, second) != "":
 				events.append({
 					"id": "ev-%d-%d" % [day_num, k],
 					"hour": hour,
@@ -1201,19 +1217,102 @@ func _generate_day_timeline() -> Array:
 			"ask_place": int(ask.get("place", 1)),
 			"bubble": "AI 추천템!" if was_ai else ("♥ 역시 단골집!" if cit["is_regular"] else "오! 괜찮네!"),
 		})
+	events.append_array(_extra_visits(stocked_items, visitors.slice(total_shoppers)))
+	events.sort_custom(func(a, b): return a["hour"] < b["hour"])
 	return events
 
 
 func _pick_for(archetype: String, stocked: Array, rng: RandomNumberGenerator) -> Dictionary:
 	var made_for := stocked.filter(func(s): return archetype in get_brand(s["item"]).get("fans", []))
-	var pool := made_for if not made_for.is_empty() and rng.randf() < MarketRules.FAN_SHARE else stocked
+	var pool: Array = (made_for if not made_for.is_empty() and rng.randf() < MarketRules.FAN_SHARE else stocked).duplicate()
+	for s in pool.duplicate():
+		if stands_on(str(s["item"]["id"]), "shelf_round"):
+			for i in range(MarketRules.ROUND_PULL - 1):
+				pool.append(s)
 	return pool[rng.randi() % pool.size()]["item"]
 
 
-func _patience(cit: Dictionary) -> float:
+func stands_on(item_id: String, def_id: String) -> bool:
+	return shelves_with_item(item_id).any(func(o): return o["def_id"] == def_id)
+
+
+## Why this customer does not pay today's price ("" when they do).
+func _refusal(cit_id: String, archetype: String, item: Dictionary, advised: bool = false) -> String:
+	var trust := MarketRules.ADVICE_TRUST if advised else 0.0
+	if stands_on(str(item["id"]), "shelf_glass"):
+		trust += MarketRules.GLASS_TRUST
+	var budget := budget_of(cit_id, archetype) * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
+	return MarketRules.refused_because(archetype, item, _daily_roll("price", cit_id), trust, budget)
+
+
+## What this customer has to spend today.
+func budget_of(cit_id: String, archetype: String) -> int:
+	var sum := 0.0
+	for it in data["items"]:
+		sum += float(it["recommended_price"])
+	var spread := 1.0 + MarketRules.BUDGET_SPREAD * (2.0 * _daily_roll("budget", cit_id) - 1.0)
+	return roundi(sum / data["items"].size() * float(MarketRules.BUDGET.get(archetype, 2.0)) * spread / 1000.0) * 1000
+
+
+## 0 to 1, the same all day for the same question about the same thing.
+func _daily_roll(what: String, id: String) -> float:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(["price", int(data.get("seed", 0)), int(data["day"]), str(cit["id"])])
+	rng.seed = hash([what, int(data.get("seed", 0)), int(data["day"]), id])
 	return rng.randf()
+
+
+## How far below the usual price (or the neighbour's, if lower) the product is sold.
+func bargain_cut(item: Dictionary) -> float:
+	var usual := float(item["recommended_price"])
+	if int(item.get("rival_price", 0)) > 0:
+		usual = minf(usual, float(item["rival_price"]))
+	return 1.0 - float(item["player_price"]) / usual
+
+
+## Chance that today's low price brings one more shopper in for this product.
+func bargain_chance(item: Dictionary) -> float:
+	var cut := bargain_cut(item)
+	return minf(1.0, cut / MarketRules.BARGAIN_SURE) if cut >= MarketRules.BARGAIN_FROM else 0.0
+
+
+## Shoppers who only come in because of a low price or a window display.
+func _extra_visits(stocked: Array, free_citizens: Array) -> Array:
+	var reasons := []
+	for s in stocked:
+		var it: Dictionary = s["item"]
+		if _daily_roll("bargain", str(it["id"])) < bargain_chance(it):
+			reasons.append([it, "%s, 여기가 싸다면서요?" % short_name(it), _daily_roll("order", str(it["id"]))])
+		elif stands_on(str(it["id"]), "shelf_window") and _daily_roll("window", str(it["id"])) < MarketRules.WINDOW_DRAW:
+			reasons.append([it, "창가에 있는 %s 보고 들어왔어요." % short_name(it), _daily_roll("order", str(it["id"]))])
+	reasons.sort_custom(func(a, b): return a[2] < b[2])
+	var out := []
+	for i in range(mini(mini(reasons.size(), free_citizens.size()), MarketRules.MAX_EXTRA_SHOPPERS)):
+		var cit: Dictionary = free_citizens[i]
+		var it: Dictionary = reasons[i][0]
+		var others := stocked.filter(func(s): return s["item"] != it)
+		if bargain_chance(it) > 0.0 and not others.is_empty() and _daily_roll("looks_on", str(it["id"])) < MarketRules.BARGAIN_LOOKS_ON:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([int(data.get("seed", 0)), int(data["day"]), str(it["id"])])
+			it = _pick_for(str(cit["archetype"]), others, rng)
+		var why := _refusal(str(cit["id"]), str(cit["archetype"]), it)
+		out.append({
+			"id": "ev-%d-x%d" % [int(data["day"]), i],
+			"hour": 9.8 + 9.0 * float(reasons[i][2]),
+			"kind": "buy" if why == "" else "too_expensive",
+			"why": why,
+			"citizen_id": cit["id"],
+			"citizen_name": cit["name"],
+			"archetype": cit["archetype"],
+			"is_regular": cit["is_regular"],
+			"item_id": it["id"],
+			"item_name": it["name_ko"],
+			"price": int(it["player_price"]),
+			"was_ai": false,
+			"put_back_id": "",
+			"says": reasons[i][1],
+			"ask_place": 1,
+		})
+	return out
 
 
 ## A shopper put the first product back because of its price and walks on to another.
@@ -1228,16 +1327,91 @@ func leave_over_price(ev: Dictionary) -> void:
 	if completed_checkout_ids.has(str(ev["id"])):
 		return
 	_finish_visit(str(ev["id"]))
-	var to_rival := str(ev.get("why", "rival")) == "rival"
-	if to_rival:
-		day_lost_to_rival += 1
-	else:
-		day_lost_to_price += 1
+	var why := str(ev.get("why", "rival"))
+	_count_lost(why)
 	var first := find_item(str(ev["put_back_id"]) if str(ev.get("put_back_id", "")) != "" else str(ev["item_id"]))
-	var said := "%s: \"%s\"" % [ev["citizen_name"], ("%s, 옆 가게가 더 싸네요." if to_rival else "%s, 저한테는 비싸네요.") % short_name(first)]
+	var said := "%s: \"%s\"" % [ev["citizen_name"], "%s, %s" % [short_name(first), REFUSAL_WORDS[why]]]
 	_push_log(said)
 	day_reviews.append(said)
 	save_game()
+	state_changed.emit()
+
+
+const REFUSAL_WORDS := {"rival": "옆 가게가 더 싸네요.", "budget": "오늘 가진 돈으로는 안 되겠어요.", "price": "저한테는 비싸네요."}
+
+
+func _count_lost(why: String) -> void:
+	match why:
+		"rival":
+			day_lost_to_rival += 1
+		"budget":
+			day_lost_to_budget += 1
+		_:
+			day_lost_to_price += 1
+
+
+## The shopkeeper talks to somebody about to leave over the price: match the neighbour's price, explain
+## the product, or point to another one that suits them. False when nothing helps.
+func advise_shopper(ev: Dictionary) -> bool:
+	if ev["kind"] != "too_expensive" or ev.get("advised", false):
+		return false
+	ev["advised"] = true
+	var id := str(ev["citizen_id"])
+	var arch := str(ev["archetype"])
+	var wanted := find_item(str(ev["item_id"]))
+	var pick := {}
+	var price := 0
+	var said := ""
+	if is_for_sale(wanted):
+		var why := _refusal(id, arch, wanted, true)
+		price = int(wanted["player_price"])
+		if int(wanted.get("rival_price", 0)) > 0 and price > int(wanted["rival_price"]) and int(wanted["rival_price"]) <= budget_of(id, arch):
+			pick = wanted
+			price = int(wanted["rival_price"])
+			said = "옆 가게 값에 맞춰 주신다고요? 그럼 살게요!"
+		elif why == "":
+			pick = wanted
+			said = "설명을 들으니 살 만하네요!"
+	if pick.is_empty() and not (arch in MarketRules.LEAVES_WITHOUT_TOP):
+		for it in data["items"]:
+			if it != wanted and is_for_sale(it) and _refusal(id, arch, it, true) == "" and (pick.is_empty() or _suits(arch, it) > _suits(arch, pick)):
+				pick = it
+		if not pick.is_empty():
+			price = int(pick["player_price"])
+			said = "%s요? 그것도 좋네요!" % short_name(pick)
+	if pick.is_empty():
+		_push_log("%s: \"말씀은 고맙지만, 다음에 올게요.\"" % ev["citizen_name"])
+		return false
+	ev["kind"] = "buy"
+	ev["item_id"] = pick["id"]
+	ev["item_name"] = pick["name_ko"]
+	ev["price"] = price
+	ev["was_ai"] = false
+	ev["put_back_id"] = ""
+	ev["from_advice"] = true
+	_push_log("%s: \"%s\"" % [ev["citizen_name"], said])
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func _suits(archetype: String, item: Dictionary) -> float:
+	return float(item["true_quality"]) + (1.0 if archetype in get_brand(item).get("fans", []) else 0.0)
+
+
+## Nobody came to the register in time.
+func leave_queue(ev: Dictionary) -> void:
+	if not checkout_queue.has(ev):
+		return
+	checkout_queue.erase(ev)
+	ev["gave_up"] = true
+	_finish_visit(str(ev["id"]))
+	day_lost_to_wait += 1
+	var said := "%s: \"줄이 너무 기네요. 다음에 올게요.\"" % ev["citizen_name"]
+	_push_log(said)
+	day_reviews.append(said)
+	save_game()
+	checkout_queue_changed.emit()
 	state_changed.emit()
 
 
@@ -1270,6 +1444,11 @@ func tick_business_day(delta: float) -> void:
 		return
 
 	clock_hour += delta * 0.34 * float(sim_speed)
+	if has_cashier() and not checkout_queue.is_empty():
+		cashier_timer += delta * float(sim_speed)
+		if cashier_timer >= MarketRules.CASHIER_SECONDS:
+			cashier_timer = 0.0
+			complete_checkout_head(false)
 
 	while next_event_idx < day_timeline.size() and float(day_timeline[next_event_idx]["hour"]) <= clock_hour:
 		var ev: Dictionary = day_timeline[next_event_idx]
@@ -1310,24 +1489,19 @@ func enqueue_customer_at_counter(ev: Dictionary) -> void:
 	if completed_checkout_ids.has(ev_id) or _is_in_checkout_queue(ev_id):
 		return
 	var it := find_item(str(ev["item_id"]))
-	var held := 0
-	for q in checkout_queue:
-		if str(q["item_id"]) == str(ev["item_id"]):
-			held += 1
-	if it.is_empty() or int(it["stock"]) <= held:
+	if it.is_empty() or int(it["stock"]) <= _held_in_queue(str(ev["item_id"])):
 		ev["sold_out"] = true
 		_finish_visit(ev_id)
 		_push_log("%s님이 찾던 \"%s\"이(가) 품절입니다." % [ev["citizen_name"], ev["item_name"]])
 		state_changed.emit()
 		return
-	if has_cashier():
-		_process_sale_for_event(ev, false)
-		layout_changed.emit()
-		state_changed.emit()
-		return
 	checkout_queue.append(ev)
 	checkout_queue_changed.emit()
 	state_changed.emit()
+
+
+func _held_in_queue(item_id: String) -> int:
+	return checkout_queue.filter(func(q): return str(q["item_id"]) == item_id).size()
 
 
 func _finish_visit(ev_id: String) -> void:
@@ -1385,17 +1559,10 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 		return {"sold": false}
 
 	var price: int = int(ev["price"])
-	var tip: int = maxi(500, int(round(price * 0.05))) if manual_bonus else 0
+	var tip: int = maxi(500, roundi(price * MarketRules.TIP_SELF)) if manual_bonus else roundi(price * MarketRules.TIP_CASHIER)
 	var total_gain := price + tip
 
-	# Immediate stock decrement + cash increment!
-	item["stock"] = maxi(0, int(item["stock"]) - 1)
-	item["daily_sold"] = int(item["daily_sold"]) + 1
-	item["total_sold"] = int(item["total_sold"]) + 1
-	data["cash"] = int(data["cash"]) + total_gain
-	day_revenue += total_gain
-	day_goods_cost += int(item["avg_cost"])
-	day_sold_count += 1
+	_book_sale(item, total_gain)
 	if ev.get("was_ai", false):
 		day_ai_sales += 1
 	else:
@@ -1406,6 +1573,7 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 
 	SoundFx.play_coin()
 	sale_completed.emit(total_gain)
+	_sell_from_hooks(ev, item)
 	_push_log("결제 완료! %s → \"%s\" (재고 %d개 · +₩%s)" % [ev["citizen_name"], item["name_ko"], int(item["stock"]), format_won(total_gain)])
 	day_reviews.append("%s: \"%s\" 깔끔하게 구매했어요!" % [ev["citizen_name"], item["name_ko"]])
 	save_game()
@@ -1417,6 +1585,29 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 		"cash_after": int(data["cash"]),
 		"gain": total_gain,
 	}
+
+
+func _book_sale(item: Dictionary, gain: int) -> void:
+	item["stock"] = maxi(0, int(item["stock"]) - 1)
+	item["daily_sold"] = int(item["daily_sold"]) + 1
+	item["total_sold"] = int(item["total_sold"]) + 1
+	data["cash"] = int(data["cash"]) + gain
+	day_revenue += gain
+	day_goods_cost += int(item["avg_cost"])
+	day_sold_count += 1
+
+
+## Small things hanging by the counter sometimes go along with the purchase.
+func _sell_from_hooks(ev: Dictionary, bought: Dictionary) -> void:
+	if _daily_roll("hook", str(ev["id"])) >= MarketRules.HOOK_SHARE:
+		return
+	for it in data["items"]:
+		if it != bought and int(it["player_price"]) <= MarketRules.HOOK_MAX_PRICE and int(it["stock"]) > _held_in_queue(str(it["id"])) and stands_on(str(it["id"]), "shelf_hook"):
+			_book_sale(it, int(it["player_price"]))
+			day_organic_sales += 1
+			sale_completed.emit(int(it["player_price"]))
+			_push_log("%s: \"%s도 하나 주세요.\"" % [ev["citizen_name"], short_name(it)])
+			return
 
 
 # === CUSTOMER CONSULTATION (DISCOUNTY-STYLE RPG DIALOGUE) ===
@@ -1442,7 +1633,7 @@ func trigger_consult() -> Dictionary:
 		"citizen_name": cit["name"],
 		"archetype": cit["archetype"],
 		"ai_name": cit["preferred_ai_name"],
-		"budget": int(cit["budget"]),
+		"budget": budget_of(str(cit["id"]), str(cit["archetype"])),
 		"requested_item_id": top_id,
 		"requested_item_name": top_ai.get("name_ko", ""),
 		"requested_in_stock": top_id != "" and is_for_sale(top_ai),
@@ -1502,13 +1693,10 @@ func resolve_consult(choice: String) -> String:
 		"is_regular": false,
 	}
 	if not picked.is_empty():
-		var why := MarketRules.refused_because(str(c["archetype"]), picked, _patience({"id": c["citizen_id"]}), MarketRules.ADVICE_TRUST)
+		var why := _refusal(str(c["citizen_id"]), str(c["archetype"]), picked, true)
 		if is_for_sale(picked) and why != "":
-			outcome = "%s: \"%s, 마음에는 드는데 %s\"" % [c["citizen_name"], short_name(picked), "옆 가게가 더 싸네요." if why == "rival" else "저한테는 비싸네요."]
-			if why == "rival":
-				day_lost_to_rival += 1
-			else:
-				day_lost_to_price += 1
+			outcome = "%s: \"%s, 마음에는 드는데 %s\"" % [c["citizen_name"], short_name(picked), REFUSAL_WORDS[why]]
+			_count_lost(why)
 		elif is_for_sale(picked):
 			ev.merge({
 				"kind": "buy",
@@ -1556,7 +1744,7 @@ func close_business_day() -> Dictionary:
 	var rent_cost: int = int(sec["daily_rent"])
 	var staff_wages: int = int(sec["daily_staff"])
 	for s in data["staff"]:
-		staff_wages += int(s["daily_wage"])
+		staff_wages += int(MarketRules.STAFF[s["role"]]["wage"])
 	var royalty: int = int(round(day_revenue * 0.08)) if data["startup_type"] == "franchise" else 0
 	var expenses := rent_cost + staff_wages + royalty
 	data["cash"] = int(data["cash"]) - expenses
@@ -1576,6 +1764,8 @@ func close_business_day() -> Dictionary:
 		"goods_cost": day_goods_cost,
 		"lost_to_rival": day_lost_to_rival,
 		"lost_to_price": day_lost_to_price,
+		"lost_to_budget": day_lost_to_budget,
+		"lost_to_wait": day_lost_to_wait,
 		"rent_cost": rent_cost,
 		"staff_cost": staff_wages,
 		"royalty_cost": royalty,
