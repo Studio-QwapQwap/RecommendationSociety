@@ -79,6 +79,32 @@ const STAFF := {
 }
 
 
+## How satisfied a buyer is, 0 to 1: quality, taste, price and the look of the shop, less disappointment after hype.
+const JOY_QUALITY := 0.4
+const JOY_TASTE := 0.3
+const JOY_PRICE := 0.2
+const JOY_DECOR := 0.1
+const JOY_HYPE := 0.15 # taken off when somebody trusted the AI blindly and the product is only average
+const HYPE_QUALITY := 0.76
+const HAPPY_FROM := 0.70
+const SAD_BELOW := 0.55
+## What each visit does to a customer's trust in the shop (0 to 1).
+const TRUST := {"happy": 0.16, "okay": 0.05, "sad": -0.10, "left": -0.03, "waited": -0.12, "sold_out": -0.08, "advice": 0.05, "hidden": 0.20, "promise": 0.25, "broken": -0.20}
+const REGULAR_FROM := 0.6
+const REGULAR_LOST := 0.35
+## Regulars accept a slightly higher price.
+const REGULAR_PRICE_TRUST := 0.05
+## How strongly trust makes somebody come again, and how long bad memories keep them away.
+const TRUST_VISITS := 0.6
+const GRUDGE := 0.5
+const GRUDGE_DAYS := 2
+## Word of mouth for the next day.
+const TELLS_FRIENDS := 0.4
+const MAX_RUMORS := 2
+const BAD_WORD_FROM := 3 # this many unhappy customers a day keep one shopper away the next day
+## How often a regular in the shop talks an undecided shopper round.
+const VOUCH_SHARE := 0.6
+
 ## Why a customer does not pay. patience (0 to 1) is their own and stays the same all day.
 ## "" = pays, "rival" = cheaper next door, "budget" = more than they have, "price" = simply too dear.
 static func refused_because(archetype: String, item: Dictionary, patience: float, trust: float, budget: float) -> String:

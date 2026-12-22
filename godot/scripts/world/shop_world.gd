@@ -625,6 +625,36 @@ func _stand_for(ev: Dictionary, item_id: String) -> Vector2:
 	return stands[absi(str(ev["id"]).hash()) % stands.size()]["pos"] if not stands.is_empty() else counter_world_pos
 
 
+func shopper_by_citizen(cit_id: String) -> ShopperNpc:
+	for ch in ysort_layer.get_children():
+		if ch is ShopperNpc and str(ch.event_data["citizen_id"]) == cit_id and ch.phase < ShopperNpc.Phase.EXITING:
+			return ch
+	return null
+
+
+## Somebody just became a regular: the camera leans in for a moment.
+func _celebrate_regular(npc: ShopperNpc) -> void:
+	SoundFx.play_consult_chime()
+	npc._hop()
+	var home := Vector2(WORLD_W * 0.5, WORLD_H * 0.5)
+	var half := home * 2.0 / 3.0 # half the view at 3x
+	var at := npc.position + Vector2(0, -14)
+	at = Vector2(clampf(at.x, half.x, WORLD_W - half.x), clampf(at.y, half.y, WORLD_H - half.y))
+	var badge := _make_world_label("♥ 새 단골 %s님!" % npc.event_data["citizen_name"], npc.position + Vector2(-70, -84), 11, Color("#fff0a0"), Vector2(140, 16))
+	badge.add_theme_color_override("font_outline_color", PixelArt.INK)
+	badge.add_theme_constant_override("outline_size", 10)
+	fx_layer.add_child(badge)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(camera, "zoom", Vector2(3, 3), 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "position", at, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_interval(1.4)
+	tw.chain().tween_property(camera, "zoom", Vector2(2, 2), 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "position", home, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(badge, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(badge.queue_free)
+
+
 ## Somebody about to leave over a price, nearest to the shopkeeper (null when there is nobody).
 func deciding_shopper() -> ShopperNpc:
 	var best: ShopperNpc = null
@@ -643,6 +673,8 @@ func _on_shopper_spawned(ev: Dictionary) -> void:
 	npc.setup(ev, target_shelf, counter_world_pos, DOOR_POS, (randi() % 2 == 0))
 	npc.find_path = find_path
 	npc.shelf_of = _stand_for
+	npc.neighbours = shopper_by_citizen
+	npc.regular_moment.connect(func(): _celebrate_regular(npc))
 	# Every other shopper stops to look at a decoration first
 	var pick := absi(str(ev["id"]).hash())
 	if not decor_spots.is_empty() and pick % 2 == 0:

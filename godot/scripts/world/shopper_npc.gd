@@ -23,6 +23,11 @@ var facing: String = "down"
 
 var sprite: AnimatedSprite2D
 var item_sprite: Sprite2D
+var speech: PanelContainer
+var speech_left := 0.0
+var neighbours: Callable # ShopWorld.shopper_by_citizen
+var vouch_by := "" # citizen id of the regular who is about to speak up
+signal regular_moment
 var bubble: Sprite2D
 var waited: float = 0.0
 var deciding := false # about to leave over the price: the shopkeeper can still talk to them
@@ -63,6 +68,41 @@ func _ready() -> void:
 	add_child(bubble)
 
 
+## A spoken line above the head. World text is laid out at 2x and scaled down, like every other sign.
+func speak(line: String, seconds: float = 2.6) -> void:
+	if line == "":
+		return
+	if speech != null:
+		speech.queue_free()
+	speech = PanelContainer.new()
+	speech.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf0"), Color("#3a2430"), 4, 2, 5))
+	speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speech.scale = Vector2(0.5, 0.5)
+	speech.z_index = 20
+	var l := Label.new()
+	l.text = line
+	l.add_theme_color_override("font_color", Color("#3a2430"))
+	UiStyle.set_font(l, 12)
+	speech.add_child(l)
+	add_child(speech)
+	var size := speech.get_combined_minimum_size() * 0.5
+	speech.position = Vector2(-size.x * 0.5, -50.0 - size.y)
+	speech_left = seconds
+
+
+func _place_speech(delta: float) -> void:
+	if speech == null:
+		return
+	speech_left -= delta
+	if speech_left <= 0.0:
+		speech.queue_free()
+		speech = null
+		return
+	# Keep the line on screen near the walls
+	var half := speech.size.x * 0.25
+	speech.position.x = clampf(position.x, half + 4.0, 636.0 - half) - position.x - half
+
+
 func _say(content: String) -> void:
 	bubble.texture = PixelArt.get_bubble_texture(content)
 	if not bubble.visible:
@@ -79,12 +119,14 @@ func _process(delta: float) -> void:
 		sprite.play("idle_" + facing)
 		return
 
+	_place_speech(delta)
 	var spd := 78.0 * float(GameState.sim_speed)
 
 	match phase:
 		Phase.ENTERING:
 			if _move_toward(Vector2(door_pos.x, door_pos.y + 12.0), spd * delta):
 				phase = Phase.TO_SHELF if decor_pos == Vector2.INF else Phase.ADMIRING
+				speak(str(event_data.get("hello", "")) if str(event_data.get("hello", "")) != "" else str(event_data.get("says", "")))
 				timer = 1.0 / float(GameState.sim_speed)
 		Phase.ADMIRING:
 			if _walk_to(decor_pos, spd * delta):
@@ -97,6 +139,8 @@ func _process(delta: float) -> void:
 		Phase.TO_SHELF:
 			if _walk_to(shelf_pos, spd * delta):
 				phase = Phase.BROWSING
+				if str(event_data.get("hello", "")) != "" and second_shelf_pos == Vector2.INF:
+					speak(str(event_data.get("says", "")))
 				var hesitates: bool = int(event_data.get("ask_place", 1)) != 1 # their AI did not put it first
 				timer = (1.8 if hesitates else 1.1) / float(GameState.sim_speed)
 				var looking_at := str(event_data["put_back_id"] if second_shelf_pos != Vector2.INF else event_data["item_id"])
@@ -104,10 +148,20 @@ func _process(delta: float) -> void:
 				if deciding:
 					timer = MarketRules.HESITATE_SECONDS # not scaled: walking over takes the same time at any speed
 					hesitates = true
+					vouch_by = GameState.vouching_regular(event_data)
+					speak("음... 살까 말까...", 3.0)
 				_say("emote_dots" if hesitates else "item_" + looking_at.split("-", true, 1)[1])
 				sprite.play("idle_up")
 		Phase.BROWSING:
 			timer -= delta
+			if deciding and vouch_by != "" and timer < MarketRules.HESITATE_SECONDS - 1.8:
+				var friend: ShopperNpc = neighbours.call(vouch_by)
+				vouch_by = ""
+				if friend != null:
+					friend.speak("이 집 물건 괜찮아요. 저 단골이에요!")
+					friend._say("emote_heart")
+					hear_advice()
+					return
 			if timer <= 0.0:
 				if second_shelf_pos != Vector2.INF:
 					GameState.note_put_back(event_data)
@@ -152,7 +206,14 @@ func _process(delta: float) -> void:
 				if empty_handed:
 					_say("emote_sad")
 				else:
-					_say("emote_heart" if event_data.get("is_regular", false) or event_data.get("from_hidden_pick", false) else "emote_note")
+					var mood := str(event_data.get("mood", "okay"))
+					_say({"happy": "emote_heart", "sad": "emote_dots"}.get(mood, "emote_note"))
+					if event_data.get("became_regular", false):
+						timer = 2.0
+						speak("여기, 앞으로 자주 올게요!", 2.4)
+						regular_moment.emit()
+					elif mood == "happy":
+						_hop()
 		Phase.PAYING:
 			timer -= delta
 			if timer <= 0.0:
@@ -168,7 +229,14 @@ func _process(delta: float) -> void:
 				queue_free()
 
 
-## The shopkeeper came over in time.
+func _hop() -> void:
+	var tw := create_tween()
+	for i in range(2):
+		tw.tween_property(sprite, "position:y", PixelArt.CHAR_OFFSET.y - 6.0, 0.12).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sprite, "position:y", PixelArt.CHAR_OFFSET.y, 0.12).set_ease(Tween.EASE_IN)
+
+
+## The shopkeeper came over in time, or a regular spoke up.
 func hear_advice() -> void:
 	deciding = false
 	if not GameState.advise_shopper(event_data):

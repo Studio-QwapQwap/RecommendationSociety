@@ -64,6 +64,7 @@ func _ready() -> void:
 		["order", "도매 발주"],
 		["price", "가격·재고"],
 		["market", "GenRank 시장"],
+		["people", "단골 수첩"],
 		["staff", "직원 채용"],
 		["decor", "인테리어"],
 	]
@@ -144,6 +145,8 @@ func refresh() -> void:
 			_build_price_tab()
 		"market":
 			_build_market_tab()
+		"people":
+			_build_people_tab()
 		"staff":
 			_build_staff_tab()
 		"decor":
@@ -322,6 +325,52 @@ func _build_market_tab() -> void:
 		ul.add_theme_color_override("font_color", Color("#57534e"))
 		UiStyle.set_font(ul, 12)
 		content_box.add_child(ul)
+
+
+const ARCHETYPE_NAMES := {"ai_devotee": "AI 말을 잘 믿는 손님", "rational": "꼼꼼히 따지는 손님", "taste_driven": "취향이 뚜렷한 손님", "trend_chaser": "유행을 좇는 손님", "regular": "동네 손님", "explorer": "새것을 찾는 손님"}
+const MOOD_NOTES := {"happy": "%s에 크게 만족했다.", "okay": "%s 구매. 무난했다고 한다.", "sad": "%s에 실망했다.", "waited": "줄이 길어서 그냥 갔다.", "sold_out": "%s 품절이라 못 샀다.", "left": "%s 앞에서 망설이다 갔다."}
+
+
+## The shopkeeper's notes: who comes, how close they are and what happened last time.
+func _build_people_tab() -> void:
+	var people: Array = GameState.data["citizens"].duplicate()
+	people.sort_custom(func(a, b): return float(a["shop_trust"]) > float(b["shop_trust"]))
+	for c in people:
+		var memory: Dictionary = c.get("memory", {})
+		var known: bool = not memory.is_empty() or c["is_regular"]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6") if c["is_regular"] else Color("#fffdf9"), Color("#d97706") if c["is_regular"] else Color("#d6cbb8"), 10, 1, 8))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		card.add_child(h)
+		var face := UiStyle.make_picture(PixelArt.get_character_frames(str(c["id"])).get_frame_texture("idle_down", 0), 2)
+		if not known:
+			face.modulate = Color(0.1, 0.07, 0.1, 0.55)
+		h.add_child(face)
+		var l := Label.new()
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_color_override("font_color", Color("#1c1917"))
+		UiStyle.set_font(l, 12)
+		if known:
+			var note := "아직 산 물건이 없다."
+			if not memory.is_empty():
+				note = str(MOOD_NOTES[memory["mood"]])
+				if note.contains("%s"):
+					note = note % GameState.short_name(GameState.find_item(str(memory["item_id"])))
+				note = "%d일차: %s" % [int(memory["day"]), note]
+			l.text = "%s%s · %s\n%s" % [c["name"], " (단골)" if c["is_regular"] else "", ARCHETYPE_NAMES[c["archetype"]], note]
+			if int(c.get("promise", {}).get("day", 0)) >= int(GameState.data["day"]):
+				l.text += "\n약속: %d일차에 %s" % [int(c["promise"]["day"]), GameState.short_name(GameState.find_item(str(c["promise"]["item_id"])))]
+		else:
+			l.text = "???\n아직 만난 적 없는 손님"
+		h.add_child(l)
+		var hearts := Label.new()
+		var full := roundi(float(c["shop_trust"]) * 5.0) if known else 0
+		hearts.text = "♥".repeat(full) + "♡".repeat(5 - full)
+		hearts.add_theme_color_override("font_color", Color("#b8373f"))
+		UiStyle.set_font(hearts, 16)
+		h.add_child(hearts)
+		content_box.add_child(card)
 
 
 func _build_staff_tab() -> void:

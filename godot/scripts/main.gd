@@ -411,7 +411,7 @@ func _refresh_hud() -> void:
 	hud_cash_lbl.text = "₩%s" % GameState.format_won(int(GameState.data["cash"]))
 	hud_rep_lbl.text = "%.1f" % float(GameState.data["reputation"])
 	hud_ai_lbl.text = "AI 노출 %d" % int(GameState.data["ai_visibility_meter"])
-	hud_love_lbl.text = "단골 %d" % int(GameState.data["beloved_meter"])
+	hud_love_lbl.text = "단골 %d명" % GameState.regular_count()
 
 	btn_build.visible = not GameState.is_open
 	btn_pc.visible = world.pc_available()
@@ -509,8 +509,8 @@ func _show_receipt(receipt: Dictionary) -> void:
 		"마감 잔액: ₩%s" % GameState.format_won(int(receipt["ending_cash"])),
 		"----------------------------------------",
 		"%d일차 시장: GenRank %s 주차" % [int(GameState.data["day"]), GameState.data["active_edition_week"]],
-		"(배치한 매대·남은 재고·미입고 배송박스가 그대로 이월됩니다)",
 	]
+	lines.append_array(receipt.get("news", []))
 	if int(receipt.get("lost_to_rival", 0)) > 0:
 		lines.insert(3, "옆 가게로 간 손님: %d명 (옆 가게가 더 쌌습니다)" % int(receipt["lost_to_rival"]))
 	if int(receipt.get("lost_to_price", 0)) > 0:

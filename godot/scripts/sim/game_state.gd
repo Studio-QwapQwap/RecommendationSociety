@@ -1143,10 +1143,13 @@ func _generate_day_timeline() -> Array:
 	var total_shoppers := mini(MarketRules.DAILY_SHOPPERS, citizens.size() - 1)
 	var consult_id := str(get_consult_citizen()["id"])
 	var visitors: Array = []
-	for i in range(citizens.size()):
-		var c: Dictionary = citizens[(i + day_num * 3) % citizens.size()]
-		if str(c["id"]) != consult_id: # the consulting customer is not also a regular shopper
+	for c in citizens: # the consulting customer and whoever comes for a promise are not also ordinary shoppers
+		if str(c["id"]) != consult_id and not _promised_today(c):
 			visitors.append(c)
+	visitors.sort_custom(func(a, b): return _visit_wish(a) > _visit_wish(b))
+	if data.get("bad_word", false):
+		total_shoppers -= 1
+	total_shoppers = mini(total_shoppers, visitors.size())
 
 	for k in range(total_shoppers):
 		var cit: Dictionary = visitors[k]
@@ -1155,7 +1158,11 @@ func _generate_day_timeline() -> Array:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([int(data.get("seed", 0)), day_num, k])
 		var follows_ai: bool = arch == "ai_devotee" or arch == "trend_chaser"
-		var it: Dictionary = by_ai[0]["item"] if follows_ai else _pick_for(arch, stocked_items, rng)
+		var memory: Dictionary = cit.get("memory", {})
+		var fresh := stocked_items.filter(func(s): return s["item"]["id"] != memory.get("bought", "")) # nobody needs the same thing twice in a row
+		if fresh.is_empty():
+			fresh = stocked_items
+		var it: Dictionary = by_ai[0]["item"] if follows_ai else _pick_for(arch, fresh, rng)
 		var was_ai := follows_ai or float(it["ai_visibility"]) >= 0.65
 		var ask := get_ai_ask(cit)
 		var says := ""
@@ -1163,13 +1170,18 @@ func _generate_day_timeline() -> Array:
 			var named := find_item(str(ask["item_id"]))
 			var rest := stocked_items.filter(func(s): return s["item"] != named)
 			was_ai = int(ask["place"]) == 1 or (int(ask["place"]) > 1 and (rest.is_empty() or rng.randf() < MarketRules.HESITATE_TAKES))
-			it = named if was_ai else _pick_for(arch, rest, rng)
+			var rest_fresh := rest.filter(func(s): return s["item"]["id"] != memory.get("bought", ""))
+			it = named if was_ai else _pick_for(arch, rest if rest_fresh.is_empty() else rest_fresh, rng)
 			if int(ask["place"]) == 1:
-				says = "%s가 %s 1위래요." % [ask["ai_name"], short_name(named)]
+				says = "%s에서 %s 1위래요." % [ask["ai_name"], short_name(named)]
 			elif int(ask["place"]) > 1:
 				says = "%s도 추천받긴 했어요." % short_name(named)
 			else:
 				says = "제 AI가 말한 건 없네요. 둘러볼게요."
+		if memory.get("mood", "") == "sold_out" and is_for_sale(find_item(str(memory["item_id"]))):
+			it = find_item(str(memory["item_id"]))
+			was_ai = false
+			says = "%s, 이제 있네요!" % short_name(it)
 
 		# Too dear, or cheaper next door: they look at something else once, and leave if that is no better
 		var put_back := {}
@@ -1194,6 +1206,7 @@ func _generate_day_timeline() -> Array:
 					"item_name": it["name_ko"],
 					"put_back_id": "" if second.is_empty() else it["id"],
 					"says": says,
+					"hello": greeting(cit),
 					"ask_place": int(ask.get("place", 1)),
 				})
 				continue
@@ -1214,6 +1227,7 @@ func _generate_day_timeline() -> Array:
 			"was_ai": was_ai,
 			"put_back_id": put_back.get("id", ""), # looked at first, too dear
 			"says": says,
+			"hello": greeting(cit),
 			"ask_place": int(ask.get("place", 1)),
 			"bubble": "AI 추천템!" if was_ai else ("♥ 역시 단골집!" if cit["is_regular"] else "오! 괜찮네!"),
 		})
@@ -1239,10 +1253,108 @@ func stands_on(item_id: String, def_id: String) -> bool:
 ## Why this customer does not pay today's price ("" when they do).
 func _refusal(cit_id: String, archetype: String, item: Dictionary, advised: bool = false) -> String:
 	var trust := MarketRules.ADVICE_TRUST if advised else 0.0
+	if find_citizen(cit_id).get("is_regular", false):
+		trust += MarketRules.REGULAR_PRICE_TRUST
 	if stands_on(str(item["id"]), "shelf_glass"):
 		trust += MarketRules.GLASS_TRUST
 	var budget := budget_of(cit_id, archetype) * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
 	return MarketRules.refused_because(archetype, item, _daily_roll("price", cit_id), trust, budget)
+
+
+func find_citizen(cit_id: String) -> Dictionary:
+	for c in data["citizens"]:
+		if str(c["id"]) == cit_id:
+			return c
+	return {}
+
+
+func _promised_today(cit: Dictionary) -> bool:
+	return int(cit.get("promise", {}).get("day", 0)) == int(data["day"])
+
+
+## Who feels like coming today: trust brings people back, a bad memory keeps them away for a while.
+func _visit_wish(cit: Dictionary) -> float:
+	var wish := _daily_roll("visit", str(cit["id"])) + float(cit["shop_trust"]) * MarketRules.TRUST_VISITS
+	var memory: Dictionary = cit.get("memory", {})
+	if memory.get("mood", "") in ["sad", "waited"] and int(data["day"]) - int(memory["day"]) <= MarketRules.GRUDGE_DAYS:
+		wish -= MarketRules.GRUDGE
+	return wish
+
+
+## What a returning customer says at the door ("" on a first visit).
+func greeting(cit: Dictionary) -> String:
+	var memory: Dictionary = cit.get("memory", {})
+	if memory.is_empty():
+		return "사장님, 저 왔어요!" if cit["is_regular"] else ""
+	var what := short_name(find_item(str(memory["item_id"])))
+	match str(memory["mood"]):
+		"happy":
+			return "지난번 %s, 정말 잘 쓰고 있어요!" % what
+		"sad":
+			return "지난번 %s, 솔직히 좀 아쉬웠어요." % what
+		"waited":
+			return "오늘은 줄이 안 길겠죠?"
+		"sold_out":
+			return "지난번에 못 산 %s, 들어왔나요?" % what
+		"left":
+			return "오늘은 값이 좀 괜찮나요?"
+	return "또 구경하러 왔어요."
+
+
+## 0 to 1: how pleased somebody is with what they bought.
+func satisfaction(archetype: String, item: Dictionary, price: int, was_ai: bool) -> float:
+	var over := float(price) / float(item["recommended_price"]) - 1.0
+	var kinds := {}
+	for o in data["layout"]["objects"]:
+		if o["kind"] == "decor":
+			kinds[o["def_id"]] = true
+	var joy := MarketRules.JOY_QUALITY * float(item["true_quality"])
+	joy += MarketRules.JOY_TASTE * (1.0 if archetype in get_brand(item).get("fans", []) else 0.4)
+	joy += MarketRules.JOY_PRICE * clampf(0.7 - over * 2.0, 0.0, 1.0)
+	joy += MarketRules.JOY_DECOR * minf(1.0, kinds.size() / 4.0)
+	if was_ai and archetype in ["ai_devotee", "trend_chaser"] and float(item["true_quality"]) < MarketRules.HYPE_QUALITY:
+		joy -= MarketRules.JOY_HYPE
+	return clampf(joy, 0.0, 1.0)
+
+
+## Every visit leaves a memory: it changes trust, the next greeting and what people tell each other.
+func _remember(ev: Dictionary, mood: String, item: Dictionary, extra: float = 0.0) -> void:
+	var cit := find_citizen(str(ev["citizen_id"]))
+	if cit.is_empty():
+		return
+	var bought := str(cit.get("memory", {}).get("bought", ""))
+	cit["memory"] = {
+		"day": int(data["day"]), "mood": mood, "item_id": item.get("id", ""),
+		"bought": item["id"] if mood in ["happy", "okay", "sad"] else bought,
+	}
+	cit["visits"] = int(cit.get("visits", 0)) + 1
+	cit["shop_trust"] = clampf(float(cit["shop_trust"]) + float(MarketRules.TRUST[mood]) + extra, 0.0, 1.0)
+	if mood == "happy" and _daily_roll("tells", str(ev["id"])) < MarketRules.TELLS_FRIENDS:
+		data.get_or_add("talk", []).append({"from": cit["name"], "item_id": item["id"]})
+	elif mood in ["sad", "waited"]:
+		data["grumbles"] = int(data.get("grumbles", 0)) + 1
+	if not cit["is_regular"] and float(cit["shop_trust"]) >= MarketRules.REGULAR_FROM:
+		cit["is_regular"] = true
+		ev["became_regular"] = true
+		data.get_or_add("new_regulars", []).append(cit["name"])
+	elif cit["is_regular"] and float(cit["shop_trust"]) < MarketRules.REGULAR_LOST:
+		cit["is_regular"] = false
+		_push_log("%s님의 발길이 뜸해질 것 같습니다." % cit["name"])
+	_recompute_meters()
+
+
+## A regular who is in the shop right now and may talk this undecided shopper round ("" = nobody).
+func vouching_regular(ev: Dictionary) -> String:
+	if _daily_roll("vouch", str(ev["id"])) >= MarketRules.VOUCH_SHARE:
+		return ""
+	for v in active_visits:
+		if v["citizen_id"] != ev["citizen_id"] and find_citizen(str(v["citizen_id"])).get("is_regular", false) and v["kind"] == "buy":
+			return str(v["citizen_id"])
+	return ""
+
+
+func regular_count() -> int:
+	return data["citizens"].filter(func(c): return c["is_regular"]).size()
 
 
 ## What this customer has to spend today.
@@ -1277,7 +1389,22 @@ func bargain_chance(item: Dictionary) -> float:
 
 ## Shoppers who only come in because of a low price or a window display.
 func _extra_visits(stocked: Array, free_citizens: Array) -> Array:
+	var out := []
+	for c in data["citizens"]:
+		if _promised_today(c) and is_for_sale(find_item(str(c["promise"]["item_id"]))):
+			var it := find_item(str(c["promise"]["item_id"]))
+			out.append({
+				"id": "ev-%d-p" % int(data["day"]), "hour": 9.6, "kind": "buy",
+				"citizen_id": c["id"], "citizen_name": c["name"], "archetype": c["archetype"], "is_regular": c["is_regular"],
+				"item_id": it["id"], "item_name": it["name_ko"], "price": int(it["player_price"]),
+				"was_ai": false, "put_back_id": "", "promised": true,
+				"says": "약속한 %s, 들어왔죠?" % short_name(it), "ask_place": 1,
+			})
 	var reasons := []
+	for r in data.get("rumors", []):
+		var talked := find_item(str(r["item_id"]))
+		if is_for_sale(talked):
+			reasons.append([talked, "%s님이 %s 좋다고 해서 왔어요." % [r["from"], short_name(talked)], -1.0 + _daily_roll("order", str(r["from"]))])
 	for s in stocked:
 		var it: Dictionary = s["item"]
 		if _daily_roll("bargain", str(it["id"])) < bargain_chance(it):
@@ -1285,19 +1412,18 @@ func _extra_visits(stocked: Array, free_citizens: Array) -> Array:
 		elif stands_on(str(it["id"]), "shelf_window") and _daily_roll("window", str(it["id"])) < MarketRules.WINDOW_DRAW:
 			reasons.append([it, "창가에 있는 %s 보고 들어왔어요." % short_name(it), _daily_roll("order", str(it["id"]))])
 	reasons.sort_custom(func(a, b): return a[2] < b[2])
-	var out := []
 	for i in range(mini(mini(reasons.size(), free_citizens.size()), MarketRules.MAX_EXTRA_SHOPPERS)):
 		var cit: Dictionary = free_citizens[i]
 		var it: Dictionary = reasons[i][0]
 		var others := stocked.filter(func(s): return s["item"] != it)
-		if bargain_chance(it) > 0.0 and not others.is_empty() and _daily_roll("looks_on", str(it["id"])) < MarketRules.BARGAIN_LOOKS_ON:
+		if bargain_chance(it) > 0.0 and not others.is_empty() and reasons[i][2] >= 0.0 and _daily_roll("looks_on", str(it["id"])) < MarketRules.BARGAIN_LOOKS_ON:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([int(data.get("seed", 0)), int(data["day"]), str(it["id"])])
 			it = _pick_for(str(cit["archetype"]), others, rng)
 		var why := _refusal(str(cit["id"]), str(cit["archetype"]), it)
 		out.append({
 			"id": "ev-%d-x%d" % [int(data["day"]), i],
-			"hour": 9.8 + 9.0 * float(reasons[i][2]),
+			"hour": 9.8 + 9.0 * fposmod(float(reasons[i][2]), 1.0),
 			"kind": "buy" if why == "" else "too_expensive",
 			"why": why,
 			"citizen_id": cit["id"],
@@ -1310,6 +1436,7 @@ func _extra_visits(stocked: Array, free_citizens: Array) -> Array:
 			"was_ai": false,
 			"put_back_id": "",
 			"says": reasons[i][1],
+			"hello": greeting(cit),
 			"ask_place": 1,
 		})
 	return out
@@ -1333,6 +1460,7 @@ func leave_over_price(ev: Dictionary) -> void:
 	var said := "%s: \"%s\"" % [ev["citizen_name"], "%s, %s" % [short_name(first), REFUSAL_WORDS[why]]]
 	_push_log(said)
 	day_reviews.append(said)
+	_remember(ev, "left", first)
 	save_game()
 	state_changed.emit()
 
@@ -1407,6 +1535,7 @@ func leave_queue(ev: Dictionary) -> void:
 	ev["gave_up"] = true
 	_finish_visit(str(ev["id"]))
 	day_lost_to_wait += 1
+	_remember(ev, "waited", find_item(str(ev["item_id"])))
 	var said := "%s: \"줄이 너무 기네요. 다음에 올게요.\"" % ev["citizen_name"]
 	_push_log(said)
 	day_reviews.append(said)
@@ -1423,8 +1552,12 @@ func get_consult_citizen() -> Dictionary:
 	if is_measured_shop():
 		for i in range(citizens.size()):
 			var c: Dictionary = citizens[(first + i) % citizens.size()]
-			if int(get_ai_ask(c, false)["place"]) == 0:
+			if int(get_ai_ask(c, false)["place"]) == 0 and not _promised_today(c):
 				return c
+	for i in range(citizens.size()):
+		var c: Dictionary = citizens[(first + i) % citizens.size()]
+		if not _promised_today(c):
+			return c
 	return citizens[first % citizens.size()]
 
 
@@ -1491,6 +1624,7 @@ func enqueue_customer_at_counter(ev: Dictionary) -> void:
 	var it := find_item(str(ev["item_id"]))
 	if it.is_empty() or int(it["stock"]) <= _held_in_queue(str(ev["item_id"])):
 		ev["sold_out"] = true
+		_remember(ev, "sold_out", it)
 		_finish_visit(ev_id)
 		_push_log("%s님이 찾던 \"%s\"이(가) 품절입니다." % [ev["citizen_name"], ev["item_name"]])
 		state_changed.emit()
@@ -1568,14 +1702,25 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 	else:
 		day_organic_sales += 1
 
+	var joy := satisfaction(str(ev["archetype"]), item, price, ev.get("was_ai", false))
+	var mood := "happy" if joy >= MarketRules.HAPPY_FROM or ev.get("promised", false) else ("sad" if joy < MarketRules.SAD_BELOW else "okay")
+	var extra := 0.0
 	if ev.get("from_hidden_pick", false):
-		_reward_hidden_pick(ev, item)
+		extra += float(MarketRules.TRUST["hidden"])
+		data["reputation"] = minf(5.0, float(data["reputation"]) + 0.1)
+	if ev.get("from_advice", false):
+		extra += float(MarketRules.TRUST["advice"])
+	if ev.get("promised", false):
+		extra += float(MarketRules.TRUST["promise"])
+		find_citizen(str(ev["citizen_id"]))["promise"]["kept"] = true
+	ev["mood"] = mood
+	_remember(ev, mood, item, extra)
 
 	SoundFx.play_coin()
 	sale_completed.emit(total_gain)
 	_sell_from_hooks(ev, item)
 	_push_log("결제 완료! %s → \"%s\" (재고 %d개 · +₩%s)" % [ev["citizen_name"], item["name_ko"], int(item["stock"]), format_won(total_gain)])
-	day_reviews.append("%s: \"%s\" 깔끔하게 구매했어요!" % [ev["citizen_name"], item["name_ko"]])
+	day_reviews.append("%s: \"%s, %s\"" % [ev["citizen_name"], short_name(item), {"happy": "마음에 쏙 들어요!", "okay": "잘 쓸게요.", "sad": "생각보다 별로네요."}[mood]])
 	save_game()
 	return {
 		"sold": true,
@@ -1641,8 +1786,11 @@ func trigger_consult() -> Dictionary:
 		"hidden_alt_id": hidden_alt.get("id", ""),
 		"hidden_alt_name": hidden_alt.get("name_ko", ""),
 		"purpose_revealed": false,
+		"promise_item_id": top_id if top_id != "" and not is_for_sale(top_ai) or hidden_alt.is_empty() else hidden_alt["id"],
 		"purpose_hint": get_brand(hidden_alt).get("need", "사실 스펙은 잘 모르겠고, 가격 대비 오래 쓸 수 있는 진짜 좋은 제품이면 더 좋아요!"),
 	}
+	if str(active_consult["promise_item_id"]) == "":
+		active_consult["promise_item_id"] = data["items"][0]["id"]
 	consult_ready = false
 	consult_ready_changed.emit(false)
 	SoundFx.play_consult_chime()
@@ -1678,10 +1826,9 @@ func resolve_consult(choice: String) -> String:
 			picked["story_known"] = true
 		outcome = "%s: \"AI가 말한 건 아니지만, 사장님 말씀 믿고 '%s' 사 볼게요!\"" % [c["citizen_name"], c["hidden_alt_name"]]
 	else:
-		data["reserved_orders"] = int(data.get("reserved_orders", 0)) + 1
-		data["reputation"] = minf(5.0, float(data["reputation"]) + 0.05)
 		SoundFx.play_click()
-		outcome = "%s: \"입고 예약까지 친절하게 받아주시네요! 꼭 다시 올게요.\"" % c["citizen_name"]
+		find_citizen(str(c["citizen_id"]))["promise"] = {"item_id": c["promise_item_id"], "day": int(data["day"]) + 1}
+		outcome = "%s: \"그럼 내일 %s 사러 다시 올게요. 꼭 챙겨 두세요!\"" % [c["citizen_name"], short_name(find_item(str(c["promise_item_id"])))]
 
 	var ev := {
 		"id": "consult-%d" % int(data["day"]),
@@ -1721,16 +1868,6 @@ func resolve_consult(choice: String) -> String:
 	return outcome
 
 
-func _reward_hidden_pick(ev: Dictionary, item: Dictionary) -> void:
-	item["word_of_mouth"] = minf(1.0, float(item["word_of_mouth"]) + 0.12)
-	data["reputation"] = minf(5.0, float(data["reputation"]) + 0.1)
-	for cit in data["citizens"]:
-		if cit["id"] == ev["citizen_id"]:
-			cit["shop_trust"] = minf(1.0, float(cit["shop_trust"]) + 0.35)
-			cit["is_regular"] = true
-	_recompute_meters()
-
-
 # === CLOSE BUSINESS DAY -> CARRYOVER TO NEXT DAY + ADVANCE GENRANK WEEK ===
 func close_business_day() -> Dictionary:
 	if not is_open:
@@ -1749,6 +1886,29 @@ func close_business_day() -> Dictionary:
 	var expenses := rent_cost + staff_wages + royalty
 	data["cash"] = int(data["cash"]) - expenses
 	var net_profit := day_revenue - day_goods_cost - expenses
+
+	# What today's customers tell each other decides who comes tomorrow
+	var news := []
+	for nm in data.get("new_regulars", []):
+		news.append("%s님이 단골이 됐어요!" % nm)
+	for c in data["citizens"]:
+		if _promised_today(c) and not c["promise"].get("kept", false):
+			c["shop_trust"] = maxf(0.0, float(c["shop_trust"]) + float(MarketRules.TRUST["broken"]))
+			news.append("%s님과의 약속을 지키지 못했어요." % c["name"])
+		if int(c.get("promise", {}).get("day", 0)) == int(data["day"]) + 1:
+			news.append("%s님이 내일 %s 사러 옵니다." % [c["name"], short_name(find_item(str(c["promise"]["item_id"])))])
+	data["rumors"] = []
+	for r in data.get("talk", []):
+		if data["rumors"].size() < MarketRules.MAX_RUMORS and not data["rumors"].any(func(o): return o["item_id"] == r["item_id"]):
+			data["rumors"].append(r)
+			news.append("%s님이 친구에게 %s 자랑을 했어요." % [r["from"], short_name(find_item(str(r["item_id"])))])
+	data["bad_word"] = int(data.get("grumbles", 0)) >= MarketRules.BAD_WORD_FROM
+	if data["bad_word"]:
+		news.append("실망한 손님 이야기가 퍼졌어요. 내일은 손님이 한 명 줄어요.")
+	data["talk"] = []
+	data["new_regulars"] = []
+	data["grumbles"] = 0
+	_recompute_meters()
 
 	var closed_day: int = int(data["day"])
 	var closed_week: String = str(data["active_edition_week"])
@@ -1772,6 +1932,7 @@ func close_business_day() -> Dictionary:
 		"net_profit": net_profit,
 		"ending_cash": int(data["cash"]),
 		"reviews": day_reviews.slice(0, 3),
+		"news": news,
 	}
 	data["receipts"].append(receipt)
 

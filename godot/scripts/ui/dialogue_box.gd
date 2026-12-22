@@ -129,7 +129,7 @@ func show_consult(prompt: Dictionary) -> void:
 
 	if str(prompt.get("hidden_alt_id", "")) != "":
 		_add_choice(
-			"[3] 숨은 보석 「%s」을(를) 추천한다 (단골, 입소문 증가)" % prompt["hidden_alt_name"],
+			"[3] 숨은 보석 「%s」을(를) 추천한다 (신뢰 증가)" % prompt["hidden_alt_name"],
 			Color("#dcfce7"),
 			Color("#14532d"),
 			func():
@@ -138,7 +138,7 @@ func show_consult(prompt: Dictionary) -> void:
 		)
 
 	_add_choice(
-		"[4] 다음 입고 예약 주문을 받아둔다 (평판, 신뢰 증가)",
+		"[4] 내일까지 「%s」 준비해 두기로 약속한다 (지키면 신뢰 크게 증가)" % GameState.find_item(str(prompt["promise_item_id"]))["name_ko"],
 		Color("#f6f1e7"),
 		Color("#1c1917"),
 		func():
