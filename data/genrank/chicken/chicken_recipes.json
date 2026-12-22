@@ -1,0 +1,172 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "axes": {
+  "crisp": "바삭함",
+  "spicy": "매운맛",
+  "sweet": "단맛",
+  "savory": "고소함"
+ },
+ "axis_range": [
+  0,
+  3
+ ],
+ "coats": [
+  {
+   "id": "thin",
+   "name_ko": "얇은 옷",
+   "cost": 500,
+   "taste": {
+    "crisp": 1,
+    "savory": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "crispy",
+   "name_ko": "바삭한 옷",
+   "cost": 700,
+   "taste": {
+    "crisp": 3,
+    "savory": 1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "rice",
+   "name_ko": "쌀가루 옷",
+   "cost": 900,
+   "taste": {
+    "crisp": 2,
+    "sweet": 1,
+    "savory": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "hot",
+   "name_ko": "매운 옷",
+   "cost": 900,
+   "taste": {
+    "crisp": 2,
+    "spicy": 2
+   },
+   "unlock_stage": 2
+  }
+ ],
+ "sauces": [
+  {
+   "id": "none",
+   "name_ko": "소스 없음",
+   "cost": 0,
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "spicy",
+   "name_ko": "매콤양념",
+   "cost": 900,
+   "taste": {
+    "spicy": 2,
+    "sweet": 1,
+    "crisp": -1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "soy_garlic",
+   "name_ko": "마늘간장",
+   "cost": 900,
+   "taste": {
+    "savory": 2,
+    "sweet": 1,
+    "crisp": -1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "honey_butter",
+   "name_ko": "꿀버터",
+   "cost": 1300,
+   "taste": {
+    "sweet": 3,
+    "savory": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "cheongyang_mayo",
+   "name_ko": "청양마요",
+   "cost": 1200,
+   "taste": {
+    "spicy": 1,
+    "savory": 2
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "단골의 비법 소스",
+   "cost": 1100,
+   "taste": {
+    "spicy": 1,
+    "sweet": 1,
+    "savory": 2
+   },
+   "unlock_stage": 4,
+   "unlock": "단골 한 명이 비법을 알려 준다"
+  }
+ ],
+ "fry_methods": [
+  {
+   "id": "once",
+   "name_ko": "한 번 튀기기",
+   "cost": 600,
+   "taste": {},
+   "seconds": 12,
+   "unlock_stage": 1
+  },
+  {
+   "id": "twice",
+   "name_ko": "두 번 튀기기",
+   "cost": 900,
+   "taste": {
+    "crisp": 1
+   },
+   "seconds": 18,
+   "unlock_stage": 3
+  },
+  {
+   "id": "cauldron",
+   "name_ko": "가마솥",
+   "cost": 1100,
+   "taste": {
+    "savory": 1,
+    "crisp": 1
+   },
+   "seconds": 20,
+   "unlock_stage": 4
+  }
+ ],
+ "taste_rule": "세 재료의 taste를 더하고 축마다 0~3으로 자른다",
+ "score_rule": "100 - 10 x (손님이 좋아하는 맛과 축마다 차이의 합)",
+ "score_effect": {
+  "80 이상": "단골이 될 확률이 크게 오름",
+  "60~79": "만족",
+  "40~59": "그저 그럼",
+  "40 미만": "실망. 다시 오지 않음"
+ },
+ "cook_effect": {
+  "덜 익음": -40,
+  "딱 좋음": 0,
+  "조금 탐": -15,
+  "탐": -50,
+  "식음": -15
+ },
+ "develop_rule": [
+  "조합을 고르고 재료 한 마리분을 써서 시험 조리",
+  "손님 최대 3명에게 한 조각씩 맛보이고 표정과 말로 반응을 본다(점수 숫자는 보여 주지 않음)",
+  "이름과 가격을 정해 메뉴판에 올린다",
+  "메뉴판 자리는 3개로 시작해 가게 단계마다 1개씩 늘어난다",
+  "새 메뉴는 AI 순위에 미집계. 입소문으로만 찾는 사람이 는다"
+ ]
+}

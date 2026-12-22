@@ -1,0 +1,85 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것. 시간은 1배속 초",
+ "open_seconds": 270,
+ "walk_seconds": 2,
+ "steps": [
+  {
+   "id": "order",
+   "name_ko": "주문 받기",
+   "at": "식탁",
+   "who": "hall",
+   "seconds": 2
+  },
+  {
+   "id": "take",
+   "name_ko": "닭 꺼내기",
+   "at": "냉장고",
+   "who": "kitchen",
+   "seconds": 0,
+   "memo": "coat에 포함"
+  },
+  {
+   "id": "coat",
+   "name_ko": "튀김옷 입히기",
+   "at": "손질대",
+   "who": "kitchen",
+   "seconds": 3
+  },
+  {
+   "id": "fry",
+   "name_ko": "튀기기",
+   "at": "튀김기",
+   "who": "machine",
+   "seconds": 12,
+   "memo": "자리를 비워도 된다"
+  },
+  {
+   "id": "sauce",
+   "name_ko": "소스 묻혀 담기",
+   "at": "음식 내는 곳",
+   "who": "kitchen",
+   "seconds": 2,
+   "memo": "소스 없음이면 1초"
+  },
+  {
+   "id": "serve",
+   "name_ko": "나르기",
+   "at": "식탁",
+   "who": "hall",
+   "seconds": 2
+  },
+  {
+   "id": "eat",
+   "name_ko": "먹기",
+   "at": "식탁",
+   "who": "guest",
+   "seconds": 22
+  },
+  {
+   "id": "pay",
+   "name_ko": "계산",
+   "at": "계산대",
+   "who": "hall",
+   "seconds": 2
+  },
+  {
+   "id": "clear",
+   "name_ko": "식탁 치우기",
+   "at": "식탁",
+   "who": "hall",
+   "seconds": 3
+  }
+ ],
+ "fry_window": {
+  "덜 익음": "10초 전",
+  "딱 좋음": "10~15초",
+  "조금 탐": "15~19초",
+  "탐": "19초 뒤",
+  "cue": "색이 옅은 노랑, 황금색, 갈색, 검은색으로 바뀌고 소리도 달라진다"
+ },
+ "cold_after_seconds": 20,
+ "wait_line": {
+  "max_teams": 2,
+  "leave_after_seconds": 25
+ }
+}

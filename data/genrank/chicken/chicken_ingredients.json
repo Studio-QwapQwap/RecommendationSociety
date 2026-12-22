@@ -1,0 +1,110 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "ingredients": [
+  {
+   "id": "chicken",
+   "name_ko": "닭 한 마리",
+   "cost": 5500,
+   "store": "fridge",
+   "keep_days": 2
+  },
+  {
+   "id": "radish",
+   "name_ko": "치킨무",
+   "cost": 300,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "oil",
+   "name_ko": "튀김 기름(한 번 분량)",
+   "cost": 600,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "coat_thin",
+   "name_ko": "얇은 옷 가루",
+   "cost": 500,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "coat_crispy",
+   "name_ko": "바삭한 옷 가루",
+   "cost": 700,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "coat_rice",
+   "name_ko": "쌀가루",
+   "cost": 900,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "coat_hot",
+   "name_ko": "매운 가루",
+   "cost": 900,
+   "store": "shelf",
+   "keep_days": 14
+  },
+  {
+   "id": "sauce_spicy",
+   "name_ko": "매콤양념",
+   "cost": 900,
+   "store": "fridge",
+   "keep_days": 7
+  },
+  {
+   "id": "sauce_soy_garlic",
+   "name_ko": "마늘간장",
+   "cost": 900,
+   "store": "fridge",
+   "keep_days": 7
+  },
+  {
+   "id": "sauce_honey_butter",
+   "name_ko": "꿀버터",
+   "cost": 1300,
+   "store": "fridge",
+   "keep_days": 5
+  },
+  {
+   "id": "sauce_cheongyang_mayo",
+   "name_ko": "청양마요",
+   "cost": 1200,
+   "store": "fridge",
+   "keep_days": 4
+  },
+  {
+   "id": "sauce_regular_secret",
+   "name_ko": "비법 소스 재료",
+   "cost": 1100,
+   "store": "fridge",
+   "keep_days": 5
+  },
+  {
+   "id": "cola",
+   "name_ko": "콜라",
+   "cost": 900,
+   "store": "fridge",
+   "keep_days": 30
+  },
+  {
+   "id": "sikhye",
+   "name_ko": "식혜",
+   "cost": 1300,
+   "store": "fridge",
+   "keep_days": 10
+  }
+ ],
+ "order_rule": "마감 때 발주하고 다음 날 아침에 도착. 한 봉지는 닭 5마리, 가루와 소스 10인분, 음료 10병. 보관 기한이 지나면 마감 때 버린다",
+ "fridge_slots": {
+  "냉장고 1대": 40,
+  "닭 1마리": 1,
+  "소스 10인분": 2,
+  "음료 10병": 2
+ }
+}

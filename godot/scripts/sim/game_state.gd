@@ -144,6 +144,15 @@ func has_save() -> bool:
 
 
 func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁쾁 전자 테스트점", startup_type: String = "independent", use_test_data: bool = true) -> void:
+	if sector_id == Diner.SECTOR:
+		Diner.start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data)
+		_reset_live_day_vars()
+		save_game()
+		shop_started.emit()
+		state_changed.emit()
+		layout_changed.emit()
+		toast_emitted.emit("\"%s\" 개업! 메뉴와 재료를 살펴보고, 문에서 영업을 시작하세요." % data["shop_name"])
+		return
 	var sec: Dictionary = SECTORS.get(sector_id, SECTORS["electronics"])
 	var is_real := not use_test_data and GenRankData.has_measured(str(sec["id"]))
 	var rng := RandomNumberGenerator.new()
@@ -611,6 +620,13 @@ func save_game() -> void:
 		f.close()
 
 
+## Whether the saved shop is a restaurant: it needs another floor before it can be opened.
+func saved_diner() -> bool:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ) if has_save() else null
+	var parsed = JSON.parse_string(f.get_as_text()) if f else null
+	return parsed is Dictionary and parsed.has("diner")
+
+
 func load_game() -> bool:
 	if not has_save():
 		return false
@@ -645,12 +661,17 @@ func load_game() -> bool:
 	# Shoppers who were inside when the game was left walk back in
 	for ev in active_visits:
 		shopper_spawned.emit(ev)
+	if is_open and Diner.on():
+		for team in Diner.teams:
+			Diner.team_came.emit(team)
 	toast_emitted.emit("다시 오셨네요! %d일차부터 이어서 할게요." % int(data["day"]))
 	return true
 
 
 ## Business hours survive leaving the game, so a day can never be replayed for extra sales.
 func _capture_live_day() -> Dictionary:
+	if Diner.on():
+		return {"diner": Diner.live(), "live_logs": live_logs}
 	return {
 		"clock_hour": clock_hour,
 		"day_timeline": day_timeline,
@@ -676,6 +697,10 @@ func _capture_live_day() -> Dictionary:
 
 func _restore_live_day(live: Dictionary) -> void:
 	is_open = true
+	if live.has("diner"):
+		live_logs = live["live_logs"]
+		Diner.restore(live["diner"])
+		return
 	clock_hour = float(live["clock_hour"])
 	day_timeline = live["day_timeline"]
 	next_event_idx = int(live["next_event_idx"])
@@ -889,8 +914,8 @@ func placement_error(def_id: String, tx: int, ty: int, rot: int, moving_id: Stri
 			for x in [r.position.x + 1, r.position.x + 2]:
 				if not reached.has(Vector2i(x, r.position.y - 1)) or not reached.has(Vector2i(x, r.end.y)):
 					return "계산대 앞뒤로 설 자리를 비워 주세요."
-		elif FurnitureCatalog.find(m[0]).get("kind", "") == "shelf" and not _touches(r, reached):
-			return "진열대까지 걸어갈 길이 막힙니다."
+		elif FurnitureCatalog.find(m[0]).get("kind", "") in ["shelf", "kitchen", "table"] and not _touches(r, reached):
+			return "%s까지 걸어갈 길이 막힙니다." % ("진열대" if FurnitureCatalog.find(m[0])["kind"] == "shelf" else FurnitureCatalog.find(m[0])["name_ko"])
 	return ""
 
 
@@ -1029,6 +1054,9 @@ func handle_floor_tile_click(col: int, row: int) -> bool:
 				shelf_cnt += 1
 		if existing["kind"] == "shelf" and shelf_cnt <= 2:
 			toast_emitted.emit("최소 2개 이상의 진열대는 유지해야 합니다.")
+			return false
+		if existing["kind"] in ["kitchen", "table"] and objs.filter(func(o): return o["def_id"] == existing["def_id"]).size() <= 1:
+			toast_emitted.emit("하나 남은 것은 철거할 수 없습니다. 이동만 할 수 있어요.")
 			return false
 		var def := FurnitureCatalog.find(str(existing["def_id"]))
 		var refund := int(int(def.get("cost", 100000)) * 0.5)
@@ -1301,7 +1329,7 @@ func hire_staff(role: String) -> bool:
 	SoundFx.play_coin()
 	state_changed.emit()
 	layout_changed.emit()
-	toast_emitted.emit("%s 채용 완료!" % ("계산 직원 서연" if role == "cashier" else "진열 직원 준호"))
+	toast_emitted.emit("%s %s 채용 완료!" % [MarketRules.STAFF[role]["title"], MarketRules.STAFF[role]["name"]])
 	return true
 
 
@@ -1336,6 +1364,17 @@ func open_business_day() -> void:
 	day_visitors = 0
 	day_reviews = []
 	live_logs = ["09:00 \"%s\" 문을 열었어요!" % data["shop_name"]]
+	if Diner.on():
+		Diner.kept()["evening"] = false
+		live_logs = ["\"%s\" 문을 열었어요!" % data["shop_name"]]
+		clock_hour = float(Diner.book["day"]["open_hour"])
+		Diner.open_day()
+		save_game()
+		SoundFx.play_doorbell()
+		day_opened.emit()
+		layout_changed.emit()
+		state_changed.emit()
+		return
 
 	for it in data["items"]:
 		it["daily_sold"] = 0
@@ -1831,6 +1870,9 @@ func has_staff(role: String) -> bool:
 func tick_business_day(delta: float) -> void:
 	if not is_open or modal_paused or not active_consult.is_empty():
 		return
+	if Diner.on():
+		Diner.tick(delta)
+		return
 
 	clock_hour += delta * 0.34 * float(sim_speed)
 	if has_cashier() and not checkout_queue.is_empty():
@@ -1905,6 +1947,9 @@ func _finish_visit(ev_id: String) -> void:
 ## Last call: nobody new comes in, customers already inside are still served.
 func request_close() -> void:
 	if not is_open:
+		return
+	if Diner.on():
+		Diner.last_call()
 		return
 	if active_visits.is_empty():
 		close_business_day()
@@ -2138,6 +2183,17 @@ func close_business_day() -> Dictionary:
 	is_open = false
 	active_consult = {}
 	consult_ready = false
+	if Diner.on():
+		var slip := Diner.close_day()
+		data["day"] = int(data["day"]) + 1
+		data["weather"] = "rainy" if (int(data["day"]) % 3 == 0) else "sunny"
+		_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, data["snapshot"]["history_weeks"].size()))
+		data["trend_locked_day"] = int(data["day"])
+		save_game()
+		day_closed.emit(slip)
+		layout_changed.emit()
+		state_changed.emit()
+		return slip
 	consult_ready_changed.emit(false)
 
 	var fixed := fixed_costs(shop_stage())

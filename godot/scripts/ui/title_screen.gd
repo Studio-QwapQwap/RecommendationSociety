@@ -528,6 +528,11 @@ func _make_field_label(txt: String) -> Label:
 
 
 func _refresh_deed_ui() -> void:
+	var diner := selected_sector_id == Diner.SECTOR
+	if diner:
+		selected_startup_type = "independent"
+	startup_btns["franchise"].disabled = diner
+	startup_btns["franchise"].text = "프랜차이즈 가맹\n준비 중" if diner else "프랜차이즈 가맹\n처음엔 AI가 더 추천"
 	for sid in sector_btns.keys():
 		var active: bool = (sid == selected_sector_id)
 		UiStyle.style_button(
@@ -563,6 +568,6 @@ func _refresh_deed_ui() -> void:
 	var sec: Dictionary = GameState.SECTORS.get(selected_sector_id, GameState.SECTORS["electronics"])
 	var cap: int = int(sec["starting_capital"]) - (450000 if selected_startup_type == "franchise" else 0)
 	capital_summary_lbl.text = "가진 돈 ₩%s  ·  하루 임대료 ₩%s" % [
-		GameState.format_won(cap),
-		GameState.format_won(int(sec["daily_rent"])),
+		GameState.format_won(int(Diner.book["start"]["cash"]) if diner else cap),
+		GameState.format_won(int(Diner.book["start"]["rent"]) if diner else int(sec["daily_rent"])),
 	]

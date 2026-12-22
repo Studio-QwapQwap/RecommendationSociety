@@ -16,6 +16,7 @@ var pace: float = 1.0 # of the walk along path
 var keys_held: float = 0.0 # seconds the direction keys have been down
 var on_arrive: Callable = Callable()
 var input_blocked: bool = false
+var busy := false # both hands at work: stands still until it is done
 
 
 func _ready() -> void:
@@ -71,6 +72,10 @@ func _physics_process(delta: float) -> void:
 	for i in range(carry_box_sprite.get_child_count()):
 		carry_box_sprite.get_child(i).visible = i < GameState.cart.size()
 
+	if busy:
+		velocity = Vector2.ZERO
+		sprite.play("idle_" + facing)
+		return
 	if input_blocked or GameState.build_mode != "none":
 		velocity = Vector2.ZERO
 		stop()

@@ -1,0 +1,152 @@
+extends Node
+## Plays the chicken shop for real: walks to every job on screen, day after day, saves and reopens halfway.
+## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook]
+## (use a separate APPDATA: it overwrites the save)
+
+var main: Node
+var out := ""
+var days := 3
+var react := 0.4 # seconds a person needs to see the next job and press it
+var with_cook := false
+var failures := 0
+var seen := {}
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
+		elif a.begins_with("--days="):
+			days = int(a.trim_prefix("--days="))
+		elif a.begins_with("--react="):
+			react = float(a.trim_prefix("--react="))
+		elif a == "--cook":
+			with_cook = true
+	main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	add_child(main)
+	await _wait(0.3)
+	var gs := GameState
+	seed(5)
+	main.title_screen.start_new_shop_requested.emit("chicken", "쾁쾁 치킨", "independent", false)
+	await _wait(0.3)
+	_check(main.world is DinerWorld, "the restaurant has its own floor")
+	await _shot("00_morning")
+	for tab in ["food", "menu", "lab", "market", "people", "staff", "decor"]:
+		main.office_pc.open_modal(tab)
+		await _shot("0_" + tab)
+	main.office_pc.open_modal("lab")
+	Diner.kept()["pantry"]["coat_crispy"] = [[1, 10]]
+	main.office_pc.tasters = Diner.try_out("crispy", "none")
+	main.office_pc.refresh()
+	_check(main.office_pc.tasters.size() == 3, "three people taste the new dish")
+	await _shot("0_lab2")
+	_check(Diner.put_on_menu("crispy", "none", "바삭 후라이드", "fried"), "a new dish goes on the menu")
+	main.office_pc.close_modal()
+	await _wait(0.2)
+	if with_cook:
+		gs.hire_staff("cook")
+	for day in range(1, days + 1):
+		await _day(day)
+	_check(gs.data["cash"] > 1000000, "the shop makes money")
+	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
+	get_tree().quit(failures)
+
+
+func _day(day: int) -> void:
+	var gs := GameState
+	var world: DinerWorld = main.world
+	world.walk_and_do("door")
+	var guard := 0
+	while not gs.is_open and guard < 100:
+		guard += 1
+		await _wait(0.1)
+	_check(gs.is_open, "day %d opens by walking to the door" % day)
+	guard = 0
+	var idle := 0.0
+	var reopened := false
+	while gs.is_open and guard < 5000:
+		guard += 1
+		await _wait(0.1)
+		if main.dialogue_box.visible:
+			await _once("4_suggest")
+			var keys: Array = main.dialogue_box.suggest_keys.keys()
+			main.dialogue_box.suggest_keys[keys[0]].call()
+			continue
+		for t in Diner.teams:
+			await _once("5_" + str(t["phase"]))
+		if Diner.fryers.values().any(func(f): return f.any(func(b): return Diner.cook_state(b["t"]) == "good")):
+			await _once("6_golden")
+		if str(Diner.me["hands"].get("kind", "")) == "plate":
+			await _once("7_plate")
+		if Diner.teams.size() >= 4:
+			await _once("8_busy")
+		if world.camera.zoom.x > 2.95:
+			await _once("9_regular")
+		if day == 2 and not reopened and Diner.seconds > 120.0 and Diner.me["work"].is_empty():
+			reopened = true
+			await _reopen()
+			world = main.world
+		if Diner.me["work"].is_empty() and not world.player.has_move_target:
+			idle += 0.1
+			var jobs: Array = world.actions()
+			if with_cook:
+				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift"])
+			if idle >= react and not jobs.is_empty():
+				idle = 0.0
+				world.do_task(jobs[0])
+	_check(not gs.is_open, "day %d comes to an end" % day)
+	if gs.is_open:
+		print("STUCK ", Diner.teams, Diner.tables, Diner.me, Diner.tasks(Diner.me), " paused ", gs.modal_paused, " npcs ", world.ysort_layer.get_children().filter(func(n): return n is DinerGuest).map(func(n): return [n.team["id"], n.lead, n.position, n.phase, n.sitting, n.path_goal]))
+		await _shot("99_stuck")
+		get_tree().quit(1)
+		return
+	var r: Dictionary = gs.data["receipts"][-1]
+	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.seconds, r["news"]])
+	await _wait(0.5)
+	await _once("91_receipt")
+	main.receipt_next_btn.pressed.emit()
+	await _wait(0.2)
+	_check(main.office_pc.visible and Diner.kept()["evening"], "the order for tomorrow comes after the receipt")
+	await _once("92_order")
+	var basket: Dictionary = main.office_pc.basket
+	if Diner.basket_cost(basket) > 0:
+		_check(Diner.buy(basket), "the advised order fits the purse and the fridge")
+	main.office_pc.close_modal()
+	await _wait(0.2)
+	_check(not Diner.kept()["evening"], "it is morning again")
+
+
+## Leaves in the middle of the day and comes back: the same guests, orders and birds.
+func _reopen() -> void:
+	var gs := GameState
+	var now := func(): return str([Diner.teams.filter(func(t): return t["phase"] != "leave").map(func(t): return [t["id"], t["table"], t["menu"]]), Diner.coming.size(), int(Diner.seconds), int(gs.data["cash"])])
+	var before: String = now.call()
+	gs.save_game()
+	main.title_screen.show_title()
+	await _wait(0.2)
+	main.title_screen.continue_shop_requested.emit()
+	_check(now.call() == before, "a day left halfway goes on where it was\n%s\n%s" % [before, now.call()])
+	await _wait(0.6)
+	await _shot("93_reopened")
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _once(shot_name: String) -> void:
+	if not seen.has(shot_name):
+		seen[shot_name] = true
+		await _shot(shot_name)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+	print("%s: %s" % ["PASS" if ok else "FAIL", what])
+
+
+func _shot(shot_name: String) -> void:
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(shot_name + ".png"))

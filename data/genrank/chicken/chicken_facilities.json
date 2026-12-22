@@ -1,0 +1,78 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "facilities": [
+  {
+   "id": "fridge",
+   "name_ko": "냉장고",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 40,
+   "cost": 300000,
+   "start_count": 1,
+   "memo": "닭, 소스, 음료 보관"
+  },
+  {
+   "id": "prep_table",
+   "name_ko": "손질대",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 1,
+   "cost": 150000,
+   "start_count": 1,
+   "memo": "튀김옷을 입힌다"
+  },
+  {
+   "id": "fryer",
+   "name_ko": "튀김기",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 2,
+   "cost": 350000,
+   "start_count": 1,
+   "memo": "한 번에 두 마리"
+  },
+  {
+   "id": "pass_counter",
+   "name_ko": "음식 내는 곳",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 3,
+   "cost": 100000,
+   "start_count": 1,
+   "memo": "접시 3개를 올려 둔다. 20초가 지나면 식는다"
+  },
+  {
+   "id": "table_set",
+   "name_ko": "식탁과 의자",
+   "size": [
+    2,
+    2
+   ],
+   "capacity": 1,
+   "cost": 120000,
+   "start_count": 4,
+   "memo": "한 팀이 앉는다"
+  },
+  {
+   "id": "checkout",
+   "name_ko": "계산대",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 1,
+   "cost": 0,
+   "start_count": 1,
+   "memo": "기존 계산대를 그대로 쓴다"
+  }
+ ],
+ "start_cost": 1380000
+}

@@ -50,7 +50,7 @@ const CORNER := {"days": 2, "regulars": 2, "cost": 800000, "rent_more": 40000, "
 const BOX_SIZES := [[200000, 5], [500000, 2], [INF, 1]]
 
 ## Kinds of shop that need a kitchen first. They cannot be started, but older saves of them still open.
-const NOT_READY := ["chicken", "coffee"]
+const NOT_READY := ["coffee"]
 
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
 const BUDGET := {
@@ -92,8 +92,9 @@ const CASHIER_SECONDS := 1.6
 const TIP_SELF := 0.05
 const TIP_CASHIER := 0.025
 const STAFF := {
-	"stocker": {"name": "준호", "fee": 60000, "wage": 12000},
-	"cashier": {"name": "서연", "fee": 80000, "wage": 10000},
+	"stocker": {"title": "진열 직원", "name": "준호", "fee": 60000, "wage": 12000},
+	"cashier": {"title": "계산 직원", "name": "서연", "fee": 80000, "wage": 10000},
+	"cook": {"title": "주방 직원", "name": "만수", "fee": 100000, "wage": 50000},
 }
 
 

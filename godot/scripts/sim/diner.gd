@@ -1,0 +1,1050 @@
+extends Node
+## The restaurant: guests sit down, order, wait for what the kitchen really makes, eat, pay and leave a dirty table.
+## Rules and live state only; DinerWorld shows them. Numbers come from data/diner_chicken.json, answers of the AIs
+## from data/genrank_chicken.json. What lasts longer than a day is kept in GameState.data["diner"].
+
+signal team_came(team: Dictionary)
+signal must_choose(team: Dictionary) # their AI's favourite is not on our menu: the shopkeeper suggests something
+
+const SECTOR := "chicken"
+const CREDIT := 300000 # what the wholesaler lets a short shop owe
+
+var book: Dictionary = {}
+var real: Dictionary = {}
+
+# The day in progress
+var teams: Array = [] # inside the shop
+var coming: Array = [] # still to come today
+var tables := {} # table id -> {"team": id or "", "dirty": bool}
+var fryers := {} # fryer id -> [{"menu", "t"}]
+var plates: Array = [] # on the pass: {"menu", "cooked", "t"}
+var me := {"hands": {}, "work": {}}
+var cook := {"hands": {}, "work": {}}
+var seconds := 0.0
+var tally := {}
+
+
+func _ready() -> void:
+	book = Catalog._read("diner_chicken.json")
+	real = Catalog._read("genrank_chicken.json")
+
+
+func on() -> bool:
+	return GameState.data.has("diner")
+
+
+func kept() -> Dictionary:
+	return GameState.data["diner"]
+
+
+# === A NEW RESTAURANT ===
+func start(shop_name: String, use_test_data: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(shop_name) if use_test_data else randi()
+	var owners: Array = book["rivals"].map(func(r): return r["id"])
+	for i in range(owners.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var t = owners[i]
+		owners[i] = owners[j]
+		owners[j] = t
+	var names: Array = GameState.CITIZEN_NAMES + GameState.NEW_CITIZENS[2].map(func(p): return p[0])
+	var ais: Array = GenRankData.share_out_ais(names.size(), rng)
+	var people: Array = []
+	for i in range(names.size()):
+		var c := GameState._new_citizen(i, names[i], ais[i], 20000)
+		if c["archetype"] == "regular" and i < GameState.CITIZEN_NAMES.size():
+			c.merge({"shop_trust": 0.55, "is_regular": true, "visits": 1}, true)
+		people.append(c)
+	var pantry := {}
+	for id in book["start"]["pantry"]:
+		pantry[id] = [[1, int(book["start"]["pantry"][id])]]
+	GameState.data = {
+		"sector_id": SECTOR, "shop_name": shop_name, "startup_type": "independent", "use_test_data": use_test_data,
+		"seed": int(rng.seed), "stage": 1, "day": 1, "trend_locked_day": 1, "week_cursor": 0,
+		"active_edition_week": "", "active_methodology": "", "methodology_notice": "",
+		"cash": int(book["start"]["cash"]), "reputation": 3.0, "ai_visibility_meter": 0, "beloved_meter": 18, "city_diversity": 55,
+		"weather": "sunny", "delivery_boxes": [], "staff": [], "reserved_orders": 0, "items": [], "citizens": people, "receipts": [],
+		"layout": {
+			"cols": GameState.FLOOR_COLS, "rows": GameState.FLOOR_ROWS, "floor_theme": "warm_oak", "unlocked_themes": ["warm_oak"],
+			"objects": [
+				_piece("fridge-1", "kit_fridge", 1, 1), _piece("prep-1", "kit_prep", 4, 1), _piece("fryer-1", "kit_fryer", 8, 1),
+				_piece("pass-1", "kit_pass", 7, 5),
+				_piece("table-1", "table_set", 15, 2), _piece("table-2", "table_set", 21, 2),
+				_piece("table-3", "table_set", 15, 6), _piece("table-4", "table_set", 21, 6),
+				_piece("dec-1", "monstera_plant", 32, 2), _piece("counter-main", "counter", 28, 6),
+			],
+		},
+		"diner": {
+			"menu": book["menu"].duplicate(true), "pantry": pantry, "owners": owners, "evening": false, "made": 0,
+		},
+	}
+	GameState.data["snapshot"] = _snapshot()
+	GameState._apply_historical_week(0)
+
+
+func _piece(id: String, def_id: String, tx: int, ty: int) -> Dictionary:
+	return {"id": id, "def_id": def_id, "kind": FurnitureCatalog.find(def_id)["kind"], "tx": tx, "ty": ty, "rot": 0}
+
+
+func pieces(def_id: String) -> Array:
+	return GameState.data["layout"]["objects"].filter(func(o): return o["def_id"] == def_id)
+
+
+# === WHAT THE AIS SAY (real answers, brands swapped for the neighbourhood's made-up shops) ===
+## [[rival id or "", place], ...] of one AI in one week, best first. Empty in weeks without an answer.
+func answer(week: String, ai: String) -> Array:
+	var picks: Array = []
+	if GameState.data["use_test_data"]: # an invented ranking that turns by one every week
+		var turn := 0
+		for i in range(real["weeks"].size()):
+			turn = i if real["weeks"][i]["week_start"] == week else turn
+		for i in range(5):
+			picks.append([real["groups"][(i + turn) % 6][0], i + 1])
+	else:
+		picks = real["answers"].get(week, {}).get(ai, [])
+	var out: Array = []
+	for p in picks:
+		var who := ""
+		for g in range(real["groups"].size()):
+			if real["groups"][g].has(p[0]):
+				who = str(kept()["owners"][g])
+		out.append([who, int(p[1])])
+	return out
+
+
+func rival(id: String) -> Dictionary:
+	for r in book["rivals"]:
+		if r["id"] == id:
+			return r
+	return {}
+
+
+## Which place a guest who asked an AI wants to eat like: {} did not ask, {"rival": ""} heard nothing useful.
+func asked_ai(cit: Dictionary) -> Dictionary:
+	var share := {"ai_devotee": 1.0, "trend_chaser": 0.7}.get(cit["archetype"], 0.2) as float
+	if GameState._daily_roll("asks", str(cit["id"])) >= share:
+		return {}
+	var out := {"ai_name": cit["preferred_ai_name"], "rival": "", "place": 0}
+	var said := answer(str(GameState.data["active_edition_week"]), str(cit["preferred_ai"]))
+	var roll := GameState._daily_roll("which", str(cit["id"]))
+	var i := 0
+	while i < said.size(): # those on a shared place split the chances of the places they take up
+		var tied := said.filter(func(s): return s[1] == said[i][1])
+		var chance := 0.0
+		for k in range(i, mini(i + tied.size(), 5)):
+			chance += float(book["pick_chance"][k])
+		if roll < chance:
+			var pick: Array = tied[mini(int(roll / chance * tied.size()), tied.size() - 1)]
+			out["rival"] = pick[0]
+			out["place"] = pick[1]
+			return out
+		roll -= chance
+		i += tied.size()
+	return out
+
+
+## The week's standing of the six made-up places, worked out like the electronics shop's.
+func _snapshot() -> Dictionary:
+	var weeks: Array = []
+	var before := {}
+	var major := ""
+	for w in real["weeks"]:
+		var score := {}
+		var firsts := {}
+		var named := {}
+		for ai in w["weights"]:
+			var seen := {}
+			for p in answer(str(w["week_start"]), ai):
+				if p[0] == "" or seen.has(p[0]):
+					continue
+				seen[p[0]] = true
+				score[p[0]] = float(score.get(p[0], 0.0)) + float(w["weights"][ai]) / float(p[1])
+				named[p[0]] = int(named.get(p[0], 0)) + 1
+				firsts[p[0]] = int(firsts.get(p[0], 0)) + (1 if p[1] == 1 else 0)
+		var order := score.keys()
+		order.sort_custom(func(a, b): return score[a] > score[b])
+		var ver := str(w["methodology_version"])
+		var broke := major != "" and major != ver.get_slice(".", 0)
+		major = ver.get_slice(".", 0)
+		var entries: Array = []
+		for i in range(order.size()):
+			var id: String = order[i]
+			entries.append({"entity_id": id, "rank": i + 1, "score": score[id], "firsts": firsts[id], "named": named[id],
+				"ai_visibility": score[id] / score[order[0]],
+				"trend_momentum": 0.0 if before.is_empty() or broke else clampf((score[id] - float(before.get(id, 0.0))) / maxf(float(before.get(id, 0.0)), 0.1), -1.0, 1.0)})
+		before = score
+		weeks.append({"week_start": w["week_start"], "methodology_version": "v" + ver, "is_major_break": broke, "entries": entries})
+	return {"source_key": "", "status": "TEST" if GameState.data["use_test_data"] else "MEASURED", "attribution": "GenRank.com",
+		"week_start": weeks[0]["week_start"], "methodology_version": weeks[0]["methodology_version"], "entries": weeks[0]["entries"], "history_weeks": weeks}
+
+
+func ranking() -> Array:
+	return GameState.data["snapshot"]["history_weeks"][int(GameState.data["week_cursor"])]["entries"]
+
+
+# === FOOD ===
+func _find(list: Array, id: String) -> Dictionary:
+	for x in list:
+		if x["id"] == id:
+			return x
+	return {}
+
+
+func dish(id: String) -> Dictionary:
+	return _find(kept()["menu"], id)
+
+
+func ingredient(id: String) -> Dictionary:
+	return _find(book["ingredients"], id)
+
+
+func coat(id: String) -> Dictionary:
+	return _find(book["coats"], id)
+
+
+func sauce(id: String) -> Dictionary:
+	return _find(book["sauces"], id)
+
+
+## {"crisp": 0..3, "spicy", "sweet", "savory"}
+func taste(d: Dictionary) -> Dictionary:
+	var out := {}
+	for axis in book["axes"]:
+		out[axis] = clampi(int(coat(d["coat"])["taste"].get(axis, 0)) + int(sauce(d["sauce"])["taste"].get(axis, 0)), 0, 3)
+	return out
+
+
+func parts(d: Dictionary) -> Array:
+	var out := ["chicken", "kit", str(coat(d["coat"])["uses"])]
+	if d["sauce"] != "none":
+		out.append(str(sauce(d["sauce"])["uses"]))
+	return out
+
+
+func food_cost(d: Dictionary) -> int:
+	return parts(d).reduce(func(sum, id): return sum + int(ingredient(id)["cost"]), 0)
+
+
+## What people expect such a dish to cost.
+func fair_price(d: Dictionary) -> int:
+	return roundi(food_cost(d) * 2.6 / 1000.0) * 1000
+
+
+## 0 to 100: how well the dish itself suits this kind of guest.
+func suits(archetype: String, d: Dictionary) -> int:
+	var like: Dictionary = book["types"][archetype]["like"]
+	var t := taste(d)
+	var off := 0
+	for axis in like:
+		off += absi(int(like[axis]) - int(t[axis]))
+	return maxi(0, 100 - 10 * off)
+
+
+func left(id: String) -> int:
+	return kept()["pantry"].get(id, []).reduce(func(sum, b): return sum + int(b[1]), 0)
+
+
+func _use(id: String) -> void:
+	var batches: Array = kept()["pantry"].get(id, [])
+	if batches.is_empty():
+		return
+	batches[0][1] = int(batches[0][1]) - 1
+	if int(batches[0][1]) <= 0:
+		batches.pop_front()
+	tally["cost"] = int(tally.get("cost", 0)) + int(ingredient(id)["cost"])
+
+
+## Ordered portions nobody has started on yet.
+func to_start(menu_id: String = "") -> int:
+	var n := 0
+	for m in kept()["menu"]:
+		if menu_id in ["", m["id"]]:
+			n += maxi(0, waiting_for(m["id"]) - under_way(m["id"]))
+	return n
+
+
+func waiting_for(menu_id: String) -> int:
+	return teams.filter(func(t): return t["phase"] == "food" and t["menu"] == menu_id).size()
+
+
+func under_way(menu_id: String) -> int:
+	var n := plates.filter(func(p): return p["menu"] == menu_id).size()
+	for f in fryers.values():
+		n += f.filter(func(x): return x["menu"] == menu_id).size()
+	for who in [me, cook]:
+		n += 1 if who["hands"].get("menu", "") == menu_id else 0
+	return n
+
+
+## Portions that can still be promised, given what the open orders will use up.
+func can_make(d: Dictionary) -> bool:
+	for id in parts(d):
+		var spoken := 0
+		for m in kept()["menu"]:
+			if parts(m).has(id):
+				spoken += to_start(m["id"])
+				if id.begins_with("sauce_"): # sauce goes on last
+					spoken += under_way(m["id"]) - plates.filter(func(p): return p["menu"] == m["id"]).size() - [me, cook].filter(func(w): return w["hands"].get("kind", "") == "plate" and w["hands"]["menu"] == m["id"]).size()
+		if left(id) <= spoken:
+			return false
+	return true
+
+
+func on_offer() -> Array:
+	return kept()["menu"].filter(can_make)
+
+
+func cook_state(t: float) -> String:
+	var f: Dictionary = book["fry"]
+	return "raw" if t < f["ready"] else ("good" if t <= f["brown"] else ("brown" if t <= f["burnt"] else "burnt"))
+
+
+# === THE DAY ===
+func open_day() -> void:
+	seconds = 0.0
+	teams = []
+	plates = []
+	tables = {}
+	fryers = {}
+	me = {"hands": {}, "work": {}}
+	cook = {"hands": {}, "work": {}}
+	tally = {"visitors": 0, "sold": 0, "revenue": 0, "cost": 0, "scores": [], "ai": 0, "line": 0, "left": 0, "none": 0, "burnt": 0}
+	for o in pieces("table_set"):
+		tables[o["id"]] = {"team": "", "dirty": false}
+	for o in pieces("kit_fryer"):
+		fryers[o["id"]] = []
+	coming = _guests()
+
+
+func teams_today() -> int:
+	var n := 8.0 + (float(GameState.data["reputation"]) - 3.0) * 4.0 + GameState.regular_count() * 0.5
+	n += minf(3.0, (pieces("table_set").size() - 4) * 1.0) - (1.0 if GameState.data.get("bad_word", false) else 0.0)
+	return clampi(roundi(n), 5, GameState.data["citizens"].size() - 1)
+
+
+func _guests() -> Array:
+	var people: Array = GameState.data["citizens"].duplicate()
+	people.sort_custom(func(a, b): return GameState._visit_wish(a) > GameState._visit_wish(b))
+	var n := teams_today()
+	var out: Array = []
+	var last := float(book["day"]["last_call"])
+	for k in range(n):
+		var c: Dictionary = people[k]
+		var at := 3.0 + (last - 3.0) * float(k) / maxf(1.0, n - 1.0)
+		if k > 0 and k < n - 1:
+			at += (GameState._daily_roll("when", str(c["id"])) - 0.5) * 14.0
+		out.append({
+			"id": "t-%d-%d" % [int(GameState.data["day"]), k], "at": at,
+			"citizen_id": c["id"], "citizen_name": c["name"], "archetype": c["archetype"], "kind": "eat",
+			"friend": "" if GameState._daily_roll("alone", str(c["id"])) < 0.4 else str(people[(n + k) % people.size()]["id"]) if n + k < people.size() else "",
+			"hello": greeting(c), "ask": asked_ai(c), "phase": "come", "table": "", "wait": 0.0, "t": 0.0,
+			"menu": "", "drink": "", "hoped": false, "refused": 0,
+		})
+	out.sort_custom(func(a, b): return a["at"] < b["at"])
+	return out
+
+
+func greeting(c: Dictionary) -> String:
+	var memory: Dictionary = c.get("memory", {})
+	if memory.is_empty():
+		return "사장님, 저 왔어요!" if c["is_regular"] else ""
+	match str(memory["mood"]):
+		"happy":
+			return "지난번 %s, 또 생각나서 왔어요!" % memory["name"]
+		"sad":
+			return "지난번엔 좀 아쉬웠어요."
+		"waited":
+			return "오늘은 오래 안 기다리겠죠?"
+	return "여기 %s 자리 있나요?" % ("두 명" if GameState._daily_roll("alone", str(c["id"])) >= 0.4 else "한 명")
+
+
+func tick(delta: float) -> void:
+	var d := delta * float(GameState.sim_speed)
+	seconds += d
+	var day: Dictionary = book["day"]
+	GameState.clock_hour = minf(float(day["close_hour"]), float(day["open_hour"]) + seconds / float(day["open_seconds"]) * (float(day["close_hour"]) - float(day["open_hour"])))
+	while not coming.is_empty() and float(coming[0]["at"]) <= seconds:
+		var team: Dictionary = coming.pop_front()
+		teams.append(team)
+		tally["visitors"] += 1
+		SoundFx.play_doorbell()
+		team_came.emit(team)
+	for f in fryers.values():
+		for x in f:
+			var before := cook_state(x["t"])
+			x["t"] += d
+			if cook_state(x["t"]) != before:
+				SoundFx.play_ready() if before == "raw" else SoundFx.play_too_long()
+	for p in plates:
+		p["t"] += d
+	for who in [me, cook]:
+		if who["hands"].get("kind", "") == "plate":
+			who["hands"]["t"] += d
+		if not who["work"].is_empty():
+			who["work"]["left"] -= d
+			if who["work"]["left"] <= 0.0:
+				var task: Dictionary = who["work"]
+				who["work"] = {}
+				_finish(who, task)
+	for team in teams.duplicate():
+		_tick_team(team, d)
+	if seconds >= float(day["open_seconds"]) and teams.is_empty():
+		GameState.close_business_day()
+		return
+	GameState.state_changed.emit()
+
+
+func _tick_team(team: Dictionary, d: float) -> void:
+	match str(team["phase"]):
+		"line":
+			team["t"] += d
+			var free := free_table()
+			if free != "":
+				_seat(team, free)
+			elif team["t"] > float(book["line"]["patience"]):
+				tally["line"] += 1
+				_go(team, "waited", "자리가 안 나네요. 다음에 올게요.")
+		"order", "food":
+			team["wait"] += d
+			if team["wait"] > float(book["wait"]["leave"]):
+				tally["left"] += 1
+				_go(team, "waited", "너무 오래 걸리네요...")
+		"eat":
+			team["t"] -= d
+			if team["t"] <= 0.0:
+				team["phase"] = "pay"
+				team["at_counter"] = false
+				tables[team["table"]] = {"team": "", "dirty": true}
+
+
+func free_table() -> String:
+	for id in tables:
+		if tables[id]["team"] == "" and not tables[id]["dirty"]:
+			return id
+	return ""
+
+
+## The guests are through the door.
+func at_door(team: Dictionary) -> void:
+	if team["phase"] != "come":
+		return
+	var free := free_table()
+	if free != "" and not teams.any(func(t): return t["phase"] == "line"):
+		_seat(team, free)
+	elif teams.filter(func(t): return t["phase"] == "line").size() < int(book["line"]["room"]):
+		team["phase"] = "line"
+		team["t"] = 0.0
+	else:
+		tally["line"] += 1
+		_go(team, "", "꽉 찼네요. 다음에 올게요.")
+
+
+func _seat(team: Dictionary, table: String) -> void:
+	team["phase"] = "seat"
+	team["table"] = table
+	tables[table]["team"] = team["id"]
+
+
+func sat_down(team: Dictionary) -> void:
+	if team["phase"] == "seat":
+		team["phase"] = "order"
+		team["wait"] = 0.0
+
+
+func reached_counter(team: Dictionary) -> void:
+	team["at_counter"] = true
+
+
+func gone(team: Dictionary) -> void:
+	teams.erase(team)
+
+
+func _go(team: Dictionary, mood: String, words: String) -> void:
+	if team["table"] != "" and tables.has(team["table"]) and tables[team["table"]]["team"] == team["id"]:
+		tables[team["table"]]["team"] = ""
+	team["phase"] = "leave"
+	team["words"] = words
+	team["mood"] = mood
+	if mood != "":
+		_remember(team, mood)
+	if words != "":
+		GameState._push_log("%s: \"%s\"" % [team["citizen_name"], words])
+
+
+func last_call() -> void:
+	coming = []
+	seconds = maxf(seconds, float(book["day"]["open_seconds"]))
+	for team in teams.duplicate():
+		if team["phase"] in ["come", "line"]:
+			_go(team, "", "벌써 닫는군요.")
+	if teams.is_empty():
+		GameState.close_business_day()
+		return
+	GameState.toast_emitted.emit("마감 준비! 안에 있는 %d팀까지만 받고 문을 닫아요." % teams.size())
+
+
+# === WORK ===
+## Everything that can be done right now by somebody with these hands, most pressing first.
+## {"id", "at": furniture id (or "counter"), "label", "seconds"}
+func tasks(who: Dictionary) -> Array:
+	if not GameState.is_open or not who["work"].is_empty():
+		return []
+	var out: Array = []
+	var h: Dictionary = who["hands"]
+	var need: Dictionary = book["seconds"]
+	match str(h.get("kind", "")):
+		"coated":
+			for id in fryers:
+				if fryers[id].size() < fryer_room():
+					out.append(_task("fry", id, "튀김기에 넣기", need["fry"]))
+			out.append(_task("toss", pieces("kit_prep")[0]["id"], "버리기", need["toss"]))
+		"fried":
+			var d := dish(h["menu"])
+			var words := "접시에 담기" if d["sauce"] == "none" else "%s 묻혀 담기" % sauce(d["sauce"])["name_ko"]
+			var spoiled: bool = cook_state(h["cooked"]) in ["burnt", "raw"]
+			for o in pieces("kit_pass"):
+				out.append(_task("sauce", o["id"], words, need["plain"] if d["sauce"] == "none" else need["sauce"]))
+			var bin := _task("toss", pieces("kit_prep")[0]["id"], "버리기", need["toss"])
+			if spoiled or waiting_for(h["menu"]) == 0:
+				out.push_front(bin)
+			else:
+				out.append(bin)
+		"plate":
+			for t in _by_wait("food").filter(func(t): return t["menu"] == h["menu"]):
+				out.append(_task("serve", t["table"], "%s 내기" % dish(h["menu"])["name_ko"], need["serve"], t["id"]))
+			if plates.size() < pass_room():
+				for o in pieces("kit_pass"):
+					out.append(_task("shelve", o["id"], "접시 내려놓기", 0.3))
+			if waiting_for(h["menu"]) == 0:
+				out.append(_task("toss", pieces("kit_prep")[0]["id"], "버리기", need["toss"]))
+		_:
+			for id in fryers:
+				for x in fryers[id]:
+					if cook_state(x["t"]) != "raw" and not _taken("lift", id, who):
+						out.append(_task("lift", id, "닭 건지기 (%s)" % {"good": "딱 좋아요", "brown": "조금 탔어요", "burnt": "탔어요"}[cook_state(x["t"])], need["lift"]))
+						break
+			for p in plates:
+				var ts := _by_wait("food").filter(func(t): return t["menu"] == p["menu"])
+				if not ts.is_empty():
+					out.append(_task("take", pieces("kit_pass")[0]["id"], "%s 들기" % dish(p["menu"])["name_ko"], 0.2))
+					break
+			for t in _by_wait("order"):
+				out.append(_task("order", t["table"], "주문 받기", need["order"], t["id"]))
+			for t in teams:
+				if t["phase"] == "pay" and t.get("at_counter", false):
+					out.append(_task("pay", "counter", "%s님 계산하기" % t["citizen_name"], need["pay"], t["id"]))
+					break
+			for id in tables:
+				if tables[id]["dirty"]:
+					out.append(_task("clear", id, "식탁 치우기", need["clear"]))
+			if to_start() > 0 and oil_free() > 0 and not _taken("coat", "", who):
+				out.append(_task("coat", pieces("kit_prep")[0]["id"], "%s 튀김옷 입히기" % dish(next_dish())["name_ko"], need["coat"]))
+			for id in fryers: # too early, but nobody stops you
+				if not fryers[id].is_empty() and fryers[id].all(func(x): return cook_state(x["t"]) == "raw"):
+					out.append(_task("lift", id, "닭 건지기 (덜 익었어요)", need["lift"]))
+			# Somebody waiting at the door makes an empty table urgent
+			if teams.any(func(t): return t["phase"] == "line"):
+				var clears := out.filter(func(t): return t["id"] == "clear")
+				out = clears + out.filter(func(t): return t["id"] != "clear")
+	return out
+
+
+func _task(id: String, at: String, label: String, secs: float, team: String = "") -> Dictionary:
+	return {"id": id, "at": at, "label": label, "seconds": secs, "team": team}
+
+
+func _taken(id: String, at: String, who: Dictionary) -> bool:
+	var other := cook if who == me else me
+	return other["work"].get("id", "") == id and at in ["", other["work"]["at"]]
+
+
+## The cook's share of tasks(): the kitchen, and never a bird that is not done.
+func cook_tasks() -> Array:
+	return tasks(cook).filter(func(t): return t["id"] in ["fry", "sauce", "coat", "toss"] or (t["id"] == "lift" and not t["label"].contains("덜 익")))
+
+
+func food_art(menu_id: String) -> String:
+	var d := dish(menu_id)
+	return "food_%s_%s" % [d.get("coat", "thin"), d.get("sauce", "none")]
+
+
+## Places in the oil nobody is on the way to. A bird battered without one would leave its cook with full hands.
+func oil_free() -> int:
+	var n := fryers.size() * fryer_room()
+	for f in fryers.values():
+		n -= f.size()
+	return n - [me, cook].filter(func(w): return w["hands"].get("kind", "") == "coated" or w["work"].get("id", "") == "coat").size()
+
+
+func fryer_room() -> int:
+	return 2
+
+
+func pass_room() -> int:
+	return 3 * pieces("kit_pass").size()
+
+
+func _by_wait(phase: String) -> Array:
+	var out := teams.filter(func(t): return t["phase"] == phase)
+	out.sort_custom(func(a, b): return a["wait"] > b["wait"])
+	return out
+
+
+## The dish of the longest waiting order nobody has started on.
+func next_dish() -> String:
+	var spare := {}
+	for t in _by_wait("food"):
+		if not spare.has(t["menu"]):
+			spare[t["menu"]] = under_way(t["menu"])
+		if spare[t["menu"]] <= 0:
+			return t["menu"]
+		spare[t["menu"]] -= 1
+	return ""
+
+
+func begin(who: Dictionary, task: Dictionary) -> void:
+	# The room may have changed while they walked over
+	if not tasks(who).any(func(t): return t["id"] == task["id"] and t["at"] == task["at"]):
+		return
+	who["work"] = task.merged({"left": float(task["seconds"]), "total": float(task["seconds"])})
+	if task["id"] == "fry":
+		SoundFx.play_sizzle()
+	elif task["id"] == "coat":
+		SoundFx.play_box_pickup()
+
+
+func _team(id: String) -> Dictionary:
+	return _find(teams, id)
+
+
+func _finish(who: Dictionary, task: Dictionary) -> void:
+	var h: Dictionary = who["hands"]
+	match str(task["id"]):
+		"order":
+			var team := _team(task["team"])
+			if team.get("phase", "") == "order":
+				_take_order(team)
+		"coat":
+			var id := next_dish()
+			if id != "":
+				for part in ["chicken", "kit", coat(dish(id)["coat"])["uses"]]:
+					_use(part)
+				who["hands"] = {"kind": "coated", "menu": id}
+				SoundFx.play_shelf_stock()
+		"fry":
+			if fryers[task["at"]].size() < fryer_room():
+				fryers[task["at"]].append({"menu": h["menu"], "t": 0.0})
+				who["hands"] = {}
+		"lift":
+			var f: Array = fryers[task["at"]]
+			if not f.is_empty():
+				f.sort_custom(func(a, b): return a["t"] > b["t"])
+				var x: Dictionary = f.pop_front()
+				who["hands"] = {"kind": "fried", "menu": x["menu"], "cooked": x["t"]}
+				SoundFx.play_box_pickup()
+		"sauce":
+			var d := dish(h["menu"])
+			if d["sauce"] != "none":
+				_use(sauce(d["sauce"])["uses"])
+			var plate := {"menu": h["menu"], "cooked": h["cooked"], "t": 0.0}
+			# The cook leaves it on the pass; the shopkeeper can walk on with it
+			if who == cook:
+				plates.append(plate)
+				who["hands"] = {}
+			else:
+				who["hands"] = plate.merged({"kind": "plate"})
+			SoundFx.play_shelf_stock()
+		"take":
+			for p in plates:
+				if waiting_for(p["menu"]) > 0:
+					plates.erase(p)
+					who["hands"] = p.merged({"kind": "plate"})
+					SoundFx.play_box_pickup()
+					break
+		"shelve":
+			plates.append({"menu": h["menu"], "cooked": h["cooked"], "t": h["t"]})
+			who["hands"] = {}
+		"serve":
+			var team := _team(task["team"])
+			if team.get("phase", "") == "food" and team["menu"] == h["menu"]:
+				_serve(team, h)
+				who["hands"] = {}
+		"pay":
+			var team := _team(task["team"])
+			if team.get("phase", "") == "pay":
+				_pay(team)
+		"clear":
+			if tables.has(task["at"]):
+				tables[task["at"]]["dirty"] = false
+				SoundFx.play_click()
+		"toss":
+			who["hands"] = {}
+			tally["burnt"] += 1
+			GameState._push_log("닭 한 마리를 버렸어요.")
+
+
+# === GUESTS DECIDE ===
+func _take_order(team: Dictionary) -> void:
+	var offer := on_offer()
+	if offer.is_empty():
+		tally["none"] += 1
+		_go(team, "sold_out", "재료가 떨어졌다고요? 아쉽네요.")
+		return
+	var want := rival(str(team["ask"].get("rival", "")))
+	if not want.is_empty():
+		for d in offer:
+			if d["sauce"] == want["sauce"]:
+				team["hoped"] = true
+				_order(team, d["id"])
+				return
+		team["phase"] = "choose"
+		GameState.modal_paused = true
+		must_choose.emit(team)
+		return
+	offer.sort_custom(func(a, b): return _wish(team, a) > _wish(team, b))
+	_order(team, offer[0]["id"])
+
+
+## Their own taste, the price, and a bit of whim.
+func _wish(team: Dictionary, d: Dictionary) -> float:
+	return suits(team["archetype"], d) - _price_loss(d) + 12.0 * GameState._daily_roll("whim", str(team["citizen_id"]) + str(d["id"]))
+
+
+func _price_loss(d: Dictionary) -> float:
+	return maxf(0.0, float(d["price"]) / fair_price(d) - 1.0) * 100.0
+
+
+## What this kind of guest likes, in their own words.
+func likes(archetype: String) -> String:
+	var like: Dictionary = book["types"][archetype]["like"]
+	var words := {"crisp": "바삭한", "spicy": "매콤한", "sweet": "달콤한", "savory": "짭짤한"}
+	var axes: Array = like.keys().filter(func(a): return int(like[a]) >= 2)
+	axes.sort_custom(func(a, b): return int(like[a]) > int(like[b]))
+	var last: String = axes.pop_back()
+	return " ".join(axes.map(func(a): return str(words[a]).trim_suffix("한") + "하고") + [words[last]]) + " 게 좋아요."
+
+
+## The shopkeeper suggests a dish. True when they take it; the second refusal sends them home.
+func suggest(team: Dictionary, menu_id: String) -> bool:
+	if menu_id != "" and suits(team["archetype"], dish(menu_id)) - _price_loss(dish(menu_id)) >= 60:
+		team["phase"] = "food"
+		_order(team, menu_id)
+		return true
+	team["refused"] += 1
+	if menu_id == "" or team["refused"] >= 2:
+		tally["none"] += 1
+		_go(team, "left" if menu_id != "" else "", "그럼 다음에 올게요.")
+	return false
+
+
+func _order(team: Dictionary, menu_id: String) -> void:
+	team["menu"] = menu_id
+	team["phase"] = "food"
+	var drinks := ["cola", "sikhye"]
+	if GameState._daily_roll("drink", str(team["citizen_id"])) < 0.4:
+		drinks.reverse()
+	for id in drinks:
+		if left(id) > 0:
+			team["drink"] = id
+			_use(id)
+			break
+	team["words"] = "%s 하나 주세요!" % dish(menu_id)["name_ko"]
+	GameState._push_log("%s: \"%s\"" % [team["citizen_name"], team["words"]])
+	SoundFx.play_barcode_beep()
+
+
+## 0 to 100 for the whole visit: taste, frying, warmth, the wait, the price and what their AI promised.
+func rate(team: Dictionary, plate: Dictionary) -> int:
+	var d := dish(team["menu"])
+	var n := suits(team["archetype"], d) - _price_loss(d)
+	var fry: Dictionary = book["fry"]
+	n -= {"raw": fry["raw_loss"], "good": 0, "brown": fry["brown_loss"], "burnt": fry["burnt_loss"]}[cook_state(plate["cooked"])]
+	n -= float(book["cold"]["loss"]) if plate["t"] > float(book["cold"]["after"]) else 0.0
+	n -= float(book["wait"]["very_long_loss"]) if team["wait"] > float(book["wait"]["very_long"]) else (float(book["wait"]["long_loss"]) if team["wait"] > float(book["wait"]["long"]) else 0.0)
+	n -= 10.0 if team["hoped"] else 0.0
+	var decor := {}
+	for o in GameState.data["layout"]["objects"]:
+		if o["kind"] == "decor":
+			decor[o["def_id"]] = true
+	return clampi(roundi(n + minf(5.0, decor.size() * 1.5)), 0, 100)
+
+
+func _serve(team: Dictionary, plate: Dictionary) -> void:
+	team["phase"] = "eat"
+	team["t"] = float(book["seconds"]["eat"])
+	team["score"] = rate(team, plate)
+	team["cooked"] = plate["cooked"]
+	team["cold"] = plate["t"] > float(book["cold"]["after"])
+	SoundFx.play_consult_chime()
+
+
+func verdict(team: Dictionary) -> String:
+	var n := int(team["score"])
+	return "happy" if n >= 80 else ("okay" if n >= 60 else ("meh" if n >= 40 else "sad"))
+
+
+## What they say about it. A clear fault in the kitchen comes before taste.
+func review(team: Dictionary) -> String:
+	var state := cook_state(team["cooked"])
+	var kind: Dictionary = book["types"][team["archetype"]]
+	var bad: bool = team["score"] < 60
+	if state == "raw":
+		return "속이 덜 익은 것 같아요."
+	if state == "burnt":
+		return "너무 탔는데요..."
+	if bad and team["cold"]:
+		return "다 식어서 나왔어요."
+	if bad and team["wait"] > float(book["wait"]["long"]):
+		return "맛보다 기다린 게 기억나요."
+	match verdict(team):
+		"happy":
+			return "%s 맛이랑 비슷해요. AI 말 듣길 잘했네요!" % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else str(kind["happy"])
+		"okay":
+			return "맛있게 먹었어요."
+		"meh":
+			return "%s만큼은 아니네요." % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else "음, 그냥 그래요."
+	return str(kind["sad"]).replace("{경쟁점}", "거기")
+
+
+func _pay(team: Dictionary) -> void:
+	var gain := int(dish(team["menu"])["price"])
+	if team["drink"] != "":
+		gain += int(ingredient(team["drink"])["price"])
+	GameState.data["cash"] = int(GameState.data["cash"]) + gain
+	tally["revenue"] += gain
+	tally["sold"] += 1
+	tally["scores"].append(int(team["score"]))
+	if not str(team["ask"].get("rival", "")) == "":
+		tally["ai"] += 1
+	var d := dish(team["menu"])
+	d["sold"] = int(d.get("sold", 0)) + 1
+	SoundFx.play_coin()
+	GameState.sale_completed.emit(gain)
+	_go(team, verdict(team), "")
+	team["paid"] = true
+	GameState._push_log("%s: \"%s\" (+₩%s)" % [team["citizen_name"], review(team), GameState.format_won(gain)])
+
+
+const TRUST := {"happy": 0.20, "okay": 0.08, "meh": -0.02, "sad": -0.15, "waited": -0.12, "sold_out": -0.08, "left": -0.03}
+
+func _remember(team: Dictionary, mood: String) -> void:
+	var cit := GameState.find_citizen(str(team["citizen_id"]))
+	cit["memory"] = {"day": int(GameState.data["day"]), "mood": mood, "item_id": team["menu"], "name": dish(team["menu"]).get("name_ko", "치킨"), "bought": ""}
+	cit["visits"] = int(cit.get("visits", 0)) + 1
+	cit["shop_trust"] = clampf(float(cit["shop_trust"]) + float(TRUST[mood]), 0.0, 1.0)
+	if mood in ["sad", "waited"]:
+		GameState.data["grumbles"] = int(GameState.data.get("grumbles", 0)) + 1
+	if not cit["is_regular"] and float(cit["shop_trust"]) >= MarketRules.REGULAR_FROM:
+		cit["is_regular"] = true
+		team["became_regular"] = true
+		GameState.data.get_or_add("new_regulars", []).append(cit["name"])
+	elif cit["is_regular"] and float(cit["shop_trust"]) < MarketRules.REGULAR_LOST:
+		cit["is_regular"] = false
+
+
+# === CLOSING, AND THE ORDER FOR TOMORROW ===
+func costs() -> Dictionary:
+	var wages := 0
+	for s in GameState.data["staff"]:
+		wages += int(MarketRules.STAFF[s["role"]]["wage"])
+	return {"rent": int(book["start"]["rent"]), "care": int(book["start"]["care"]), "wages": wages}
+
+
+func close_day() -> Dictionary:
+	var c := costs()
+	var fixed: int = c["rent"] + c["care"] + c["wages"]
+	GameState.data["cash"] = int(GameState.data["cash"]) - fixed
+	var day := int(GameState.data["day"])
+	var news: Array = []
+	for nm in GameState.data.get("new_regulars", []):
+		news.append("%s님이 단골이 됐어요!" % nm)
+	for id in kept()["pantry"]: # past its date: out it goes
+		var lost := 0
+		var keep: Array = []
+		for b in kept()["pantry"][id]:
+			if day - int(b[0]) + 1 >= int(ingredient(id)["keep"]):
+				lost += int(b[1])
+			else:
+				keep.append(b)
+		kept()["pantry"][id] = keep
+		if lost > 0:
+			tally["cost"] += lost * int(ingredient(id)["cost"])
+			news.append("기한이 지난 %s %d개를 버렸어요." % [ingredient(id)["name_ko"], lost])
+	var scores: Array = tally["scores"]
+	var mean: float = scores.reduce(func(a, b): return a + b, 0.0) / maxf(1.0, scores.size())
+	if not scores.is_empty():
+		GameState.data["reputation"] = clampf(float(GameState.data["reputation"]) + clampf((mean - 58.0) / 120.0, -0.2, 0.2), 1.0, 5.0)
+	GameState.data["bad_word"] = int(GameState.data.get("grumbles", 0)) >= MarketRules.BAD_WORD_FROM
+	if GameState.data["bad_word"]:
+		news.append("실망한 손님 이야기가 퍼졌어요. 내일은 한 팀이 덜 와요.")
+	GameState.data["grumbles"] = 0
+	GameState.data["new_regulars"] = []
+	kept()["evening"] = true
+	var profit: int = tally["revenue"] - tally["cost"] - fixed
+	var receipt := {
+		"day": day, "edition_week": GameState.data["active_edition_week"], "visitors": tally["visitors"], "sold_count": tally["sold"],
+		"gross_revenue": tally["revenue"], "goods_cost": tally["cost"], "rent_cost": c["rent"], "staff_cost": c["care"] + c["wages"],
+		"net_profit": profit, "ending_cash": int(GameState.data["cash"]), "mean_score": roundi(mean), "news": news,
+		"lost_to_line": tally["line"], "lost_to_wait": tally["left"], "lost_to_menu": tally["none"], "tossed": tally["burnt"], "ai_sales": tally["ai"],
+	}
+	GameState.data["receipts"].append(receipt)
+	return receipt
+
+
+func receipt_lines(r: Dictionary) -> Array:
+	var out := [
+		"손님 %d팀 방문 → %d팀 식사" % [r["visitors"], r["sold_count"]],
+		"맛 평가: %s" % ("없음" if int(r["sold_count"]) == 0 else ("★".repeat(clampi(roundi(r["mean_score"] / 20.0), 1, 5)))),
+	]
+	for pair in [["lost_to_line", "자리가 없어 돌아간 손님: %d팀"], ["lost_to_wait", "음식을 기다리다 나간 손님: %d팀"], ["lost_to_menu", "맞는 메뉴가 없어 나간 손님: %d팀"], ["tossed", "버린 닭: %d마리"]]:
+		if int(r[pair[0]]) > 0:
+			out.append(pair[1] % int(r[pair[0]]))
+	out.append_array([
+		"매출: +₩%s" % GameState.format_won(int(r["gross_revenue"])),
+		"쓰거나 버린 재료: -₩%s" % GameState.format_won(int(r["goods_cost"])),
+		"임대료 + 관리비 + 급여: -₩%s" % GameState.format_won(int(r["rent_cost"]) + int(r["staff_cost"])),
+		"오늘 순이익: %s₩%s" % ["+" if int(r["net_profit"]) >= 0 else "-", GameState.format_won(absi(int(r["net_profit"])))],
+		"마감 잔액: ₩%s" % GameState.format_won(int(r["ending_cash"])),
+	])
+	return out
+
+
+## Ingredients the menu uses right now, drinks included.
+func in_use() -> Array:
+	return book["ingredients"].filter(func(x): return x.has("price") or left(x["id"]) > 0 or kept()["menu"].any(func(d): return parts(d).has(x["id"])))
+
+
+func price_of(id: String) -> int:
+	return roundi(int(ingredient(id)["cost"]) * (1.0 if kept()["evening"] else float(book["day"]["morning_price"])) / 10.0) * 10
+
+
+## Packs that bring the pantry up to tomorrow's likely need, with a little over.
+func advised() -> Dictionary:
+	var guests := teams_today() + 2
+	var out := {}
+	for x in in_use():
+		var need := 0
+		if x["id"] in ["chicken", "kit"]:
+			need = guests
+		elif x.has("price"):
+			need = ceili(guests * 0.7)
+		else:
+			var users: int = kept()["menu"].filter(func(d): return parts(d).has(x["id"])).size()
+			need = ceili(guests * minf(1.0, float(users) / kept()["menu"].size() + 0.25)) if users > 0 else 0
+		out[x["id"]] = maxi(0, ceili(float(need - left(x["id"])) / int(x["pack"])))
+	return out
+
+
+func basket_cost(basket: Dictionary) -> int:
+	return basket.keys().reduce(func(sum, id): return sum + int(basket[id]) * int(ingredient(id)["pack"]) * price_of(id), 0)
+
+
+## Fridge room in use, with the basket added.
+func fridge_used(basket: Dictionary = {}) -> int:
+	var n := 0
+	for x in book["ingredients"]:
+		if int(x["room"]) > 0:
+			var count: int = left(x["id"]) + int(basket.get(x["id"], 0)) * int(x["pack"])
+			n += count if x["id"] == "chicken" else ceili(count / 10.0) * int(x["room"])
+	return n
+
+
+func fridge_room() -> int:
+	return int(book["day"]["fridge_room"]) * pieces("kit_fridge").size()
+
+
+func buy(basket: Dictionary) -> bool:
+	var cost := basket_cost(basket)
+	if GameState.is_open or cost <= 0 or cost > int(GameState.data["cash"]) + CREDIT or fridge_used(basket) > fridge_room():
+		return false
+	GameState.data["cash"] = int(GameState.data["cash"]) - cost
+	for id in basket:
+		if int(basket[id]) > 0:
+			kept()["pantry"].get_or_add(id, []).append([int(GameState.data["day"]), int(basket[id]) * int(ingredient(id)["pack"])])
+	SoundFx.play_coin()
+	GameState.save_game()
+	GameState.state_changed.emit()
+	return true
+
+
+func morning() -> void:
+	if kept()["evening"]:
+		kept()["evening"] = false
+		GameState.save_game()
+		GameState.toast_emitted.emit("아침이에요. 냉장고에 닭 %d마리가 있어요." % left("chicken"))
+
+
+# === NEW DISHES ===
+func set_price(menu_id: String, price: int) -> void:
+	if not GameState.is_open:
+		dish(menu_id)["price"] = clampi(price, 5000, 60000)
+		SoundFx.play_click()
+		GameState.save_game()
+		GameState.state_changed.emit()
+
+
+## Fries one bird for up to three tasters. {} when an ingredient is missing.
+func try_out(coat_id: String, sauce_id: String) -> Array:
+	var d := {"coat": coat_id, "sauce": sauce_id}
+	if GameState.is_open or parts(d).any(func(id): return left(id) < 1):
+		return []
+	tally["cost"] = 0
+	for id in parts(d):
+		_use(id)
+	kept()["made"] = int(kept()["made"]) + 1
+	var people: Array = GameState.data["citizens"].duplicate()
+	people.sort_custom(func(a, b): return GameState._daily_roll("taster%d" % kept()["made"], str(a["id"])) < GameState._daily_roll("taster%d" % kept()["made"], str(b["id"])))
+	var out: Array = []
+	for c in people:
+		if out.size() < 3 and not out.any(func(o): return o["archetype"] == c["archetype"]):
+			var n := suits(c["archetype"], d)
+			var kind: Dictionary = book["types"][c["archetype"]]
+			out.append({"citizen_id": c["id"], "name": c["name"], "archetype": c["archetype"], "mood": "happy" if n >= 80 else ("okay" if n >= 60 else "sad"),
+				"words": str(kind["happy"]) if n >= 80 and c["archetype"] != "ai_devotee" else ("와, 이건 꼭 메뉴에 올려 주세요!" if n >= 80 else ("나쁘지 않아요." if n >= 60 else ("음, 저는 잘 모르겠어요." if n >= 40 else str(kind["sad"]))))})
+	GameState.save_game()
+	GameState.state_changed.emit()
+	return out
+
+
+func same_dish(coat_id: String, sauce_id: String) -> Dictionary:
+	for d in kept()["menu"]:
+		if d["coat"] == coat_id and d["sauce"] == sauce_id:
+			return d
+	return {}
+
+
+func put_on_menu(coat_id: String, sauce_id: String, dish_name: String, instead_of: String) -> bool:
+	var at := kept()["menu"].find(dish(instead_of)) as int
+	if GameState.is_open or at < 0 or not same_dish(coat_id, sauce_id).is_empty():
+		return false
+	kept()["dishes"] = int(kept().get("dishes", 0)) + 1
+	var d := {"id": "own-%d" % kept()["dishes"], "name_ko": dish_name.strip_edges(), "coat": coat_id, "sauce": sauce_id, "memo": "직접 만든 메뉴"}
+	d["price"] = fair_price(d)
+	kept()["menu"][at] = d
+	SoundFx.play_consult_chime()
+	GameState.save_game()
+	GameState.state_changed.emit()
+	return true
+
+
+# === A DAY LEFT HALFWAY ===
+func live() -> Dictionary:
+	return {"teams": teams, "coming": coming, "tables": tables, "fryers": fryers, "plates": plates, "seconds": seconds, "tally": tally,
+		"hands": me["hands"], "cook_hands": cook["hands"]}
+
+
+func restore(l: Dictionary) -> void:
+	teams = l["teams"]
+	coming = l["coming"]
+	tables = l["tables"]
+	fryers = l["fryers"]
+	plates = l["plates"]
+	seconds = float(l["seconds"])
+	tally = l["tally"]
+	me = {"hands": l["hands"], "work": {}}
+	cook = {"hands": l["cook_hands"], "work": {}}
+	for t in teams.duplicate():
+		if t["phase"] == "leave":
+			teams.erase(t)
+		elif t["phase"] == "choose": # ask again
+			t["phase"] = "order"

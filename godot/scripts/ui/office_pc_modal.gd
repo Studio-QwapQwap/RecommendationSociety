@@ -64,15 +64,7 @@ func _ready() -> void:
 	tab_h.add_theme_constant_override("v_separation", 6)
 	tab_bar.add_child(tab_h)
 
-	var tabs := [
-		["order", "도매 발주"],
-		["price", "가격·재고"],
-		["market", "GenRank 시장"],
-		["people", "단골 수첩"],
-		["staff", "직원 채용"],
-		["decor", "인테리어"],
-		["grow", "가게 넓히기"],
-	]
+	var tabs := _tabs()
 	for t in tabs:
 		var b := Button.new()
 		b.text = t[1]
@@ -111,6 +103,18 @@ func _ready() -> void:
 		if visible:
 			refresh()
 	)
+
+
+func _tabs() -> Array:
+	return [
+		["order", "도매 발주"],
+		["price", "가격·재고"],
+		["market", "GenRank 시장"],
+		["people", "단골 수첩"],
+		["staff", "직원 채용"],
+		["decor", "인테리어"],
+		["grow", "가게 넓히기"],
+	]
 
 
 func fit() -> void:
@@ -171,12 +175,18 @@ func refresh() -> void:
 		else:
 			UiStyle.style_button(b, Color("#fff3d6"), Color("#6b4a3f"), Color("#a86f45"), 12)
 
-	tab_buttons["grow"].visible = GameState.can_grow()
+	if tab_buttons.has("grow"):
+		tab_buttons["grow"].visible = GameState.can_grow()
 	if active_tab == "grow" and not GameState.can_grow():
 		active_tab = "order"
 	for ch in content_box.get_children():
 		ch.queue_free()
 
+	_build_tab()
+	UiStyle.pass_drags(content_box)
+
+
+func _build_tab() -> void:
 	match active_tab:
 		"order":
 			_build_order_tab()
@@ -192,7 +202,6 @@ func refresh() -> void:
 			_build_decor_tab()
 		"grow":
 			_build_grow_tab()
-	UiStyle.pass_drags(content_box)
 
 
 ## With several corners the lists show one at a time.
@@ -422,6 +431,11 @@ const ARCHETYPE_NAMES := {"ai_devotee": "AI 말을 잘 믿는 손님", "rational
 const MOOD_NOTES := {"happy": "%s에 크게 만족했다.", "okay": "%s 구매. 무난했다고 한다.", "sad": "%s에 실망했다.", "waited": "줄이 길어서 그냥 갔다.", "sold_out": "%s 품절이라 못 샀다.", "left": "%s 앞에서 망설이다 갔다."}
 
 
+func _note(memory: Dictionary) -> String:
+	var note := str(MOOD_NOTES[memory["mood"]])
+	return note % GameState.short_name(GameState.find_item(str(memory["item_id"]))) if note.contains("%s") else note
+
+
 ## The shopkeeper's notes: who comes, how close they are and what happened last time.
 func _build_people_tab() -> void:
 	var people: Array = GameState.data["citizens"].duplicate()
@@ -443,11 +457,9 @@ func _build_people_tab() -> void:
 		UiStyle.set_font(l, 12)
 		_wrap(l)
 		if known:
-			var note := "아직 산 물건이 없다."
+			var note := "아직 산 물건이 없다." if not Diner.on() else "아직 먹고 간 적이 없다."
 			if not memory.is_empty():
-				note = str(MOOD_NOTES[memory["mood"]])
-				if note.contains("%s"):
-					note = note % GameState.short_name(GameState.find_item(str(memory["item_id"])))
+				note = _note(memory)
 				note = "%d일차: %s" % [int(memory["day"]), note]
 			l.text = "%s%s · %s\n%s" % [c["name"], " (단골)" if c["is_regular"] else "", ARCHETYPE_NAMES[c["archetype"]], note]
 			if int(c.get("promise", {}).get("day", 0)) >= int(GameState.data["day"]):
@@ -464,11 +476,15 @@ func _build_people_tab() -> void:
 		content_box.add_child(card)
 
 
-func _build_staff_tab() -> void:
-	for role_info in [
+func _roles() -> Array:
+	return [
 		["stocker", "진열 직원 (준호)", "박스를 매대까지 옮겨 진열합니다. 영업 중에도 추가 발주할 수 있습니다."],
 		["cashier", "계산 직원 (서연)", "계산대를 맡습니다. 그동안 망설이는 손님에게 직접 권할 수 있습니다."],
-	]:
+	]
+
+
+func _build_staff_tab() -> void:
+	for role_info in _roles():
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffaf0"), Color("#c99a66"), 10, 1, 10))
 		var h := _row(12)
@@ -581,7 +597,7 @@ func _build_decor_tab() -> void:
 	top_h.add_theme_constant_override("h_separation", 8)
 	top_h.add_theme_constant_override("v_separation", 8)
 	var b_move := Button.new()
-	b_move.text = "매대·가구 옮기기"
+	b_move.text = "시설·가구 옮기기" if Diner.on() else "매대·가구 옮기기"
 	b_move.disabled = GameState.is_open
 	UiStyle.style_button(b_move, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 13)
 	b_move.pressed.connect(func():
@@ -617,7 +633,7 @@ func _build_decor_tab() -> void:
 	content_box.add_child(th_h)
 
 	# Placeable Decor & Extra Shelves
-	for d in FurnitureCatalog.PIECES:
+	for d in FurnitureCatalog.sold_to(str(GameState.data["sector_id"])):
 		if d.has("corner") and not GameState.open_corners().any(func(c): return c["id"] == d["corner"]):
 			continue
 		var card := PanelContainer.new()

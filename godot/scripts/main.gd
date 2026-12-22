@@ -55,6 +55,7 @@ func _ready() -> void:
 	_measure_screen()
 	world = ShopWorld.new()
 	add_child(world)
+	_listen_to_world()
 
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 10
@@ -72,17 +73,13 @@ func _ready() -> void:
 	get_window().size_changed.connect(_on_screen_changed)
 	_fit()
 
-	world.request_open_office_pc.connect(func(): office_pc.open_modal("order"))
-	world.request_open_shelf.connect(func(shelf): shelf_modal.open_modal(shelf))
-	world.request_open_checkout.connect(func(): checkout_pos.open_modal())
-	world.nearby_prompt_changed.connect(_on_nearby_prompt_changed)
-
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.layout_changed.connect(_rebuild_build_grid)
 	GameState.boxes_changed.connect(_refresh_hud)
 	GameState.checkout_queue_changed.connect(_refresh_hud)
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
+	Diner.must_choose.connect(func(team): dialogue_box.show_suggest(team))
 
 	# Check for automated live GUI capture flags
 	for arg in OS.get_cmdline_user_args():
@@ -94,6 +91,39 @@ func _ready() -> void:
 			var out_dir := arg.trim_prefix("--capture-title=")
 			call_deferred("_run_title_capture", out_dir)
 			return
+
+
+func _listen_to_world() -> void:
+	world.request_open_office_pc.connect(func(): office_pc.open_modal("order"))
+	world.request_open_shelf.connect(func(shelf): shelf_modal.open_modal(shelf))
+	world.request_open_checkout.connect(func(): checkout_pos.open_modal())
+	world.nearby_prompt_changed.connect(_on_nearby_prompt_changed)
+
+
+## A restaurant has another floor and another office than a shop. Call before starting or loading one.
+func _use_world(diner: bool) -> void:
+	if diner == (world is DinerWorld):
+		return
+	GameState.data = {}
+	var old := world
+	remove_child(old)
+	old.free() # at once: it must not hear about the new shop
+	world = DinerWorld.new() if diner else ShopWorld.new()
+	add_child(world)
+	move_child(world, 0)
+	world.camera.make_current()
+	_listen_to_world()
+	build_overlay.world = world
+	var at := office_pc.get_index()
+	office_pc.free()
+	office_pc = DinerOfficeModal.new() if diner else OfficePcModal.new()
+	ui_root.add_child(office_pc)
+	ui_root.move_child(office_pc, at)
+	office_pc.closed.connect(func():
+		if Diner.on() and not GameState.is_open:
+			Diner.morning()
+	)
+	quick_actions_key = ""
 
 
 func _process(delta: float) -> void:
@@ -128,7 +158,6 @@ func _fit() -> void:
 	hud_bar.vertical = UiStyle.portrait
 	for lbl in [hud_day_lbl, hud_cash_lbl, hud_rep_lbl, hud_love_lbl, hud_ai_lbl]:
 		UiStyle.set_font(lbl, 12 if small else 14)
-	hud_ai_lbl.get_parent().get_parent().visible = not small # the market tab shows it on phones
 	interact_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var side := 6.0 if small else 14.0
 
@@ -189,6 +218,8 @@ func _place_chip() -> void:
 	var same := false
 	if UiStyle.touch:
 		for b in quick_actions_v.get_children():
+			if Diner.on():
+				same = same or (b is Button and world.last_prompt.ends_with(b.text))
 			for word in ["상담", "망설이는", "계산대", "배송 박스"]:
 				same = same or (b is Button and b.text.contains(word) and world.last_prompt.contains(word))
 	interact_chip.visible = world.last_prompt != "" and not same and not title_screen.visible
@@ -494,6 +525,9 @@ func _build_modals() -> void:
 		GameState.modal_paused = false
 		SoundFx.play_click()
 		_refresh_hud()
+		if Diner.on():
+			office_pc.open_modal("food")
+			return
 		if GameState.data.get("just_grown", false):
 			GameState.data.erase("just_grown")
 			GameState.save_game()
@@ -506,11 +540,13 @@ func _build_modals() -> void:
 func _build_title_overlay() -> void:
 	title_screen = TitleScreen.new()
 	title_screen.start_new_shop_requested.connect(func(sid: String, sname: String, stype: String, use_t: bool):
+		_use_world(sid == Diner.SECTOR)
 		GameState.start_new_shop(sid, sname, stype, use_t)
 		title_screen.visible = false
 		hud_container.visible = true
 	)
 	title_screen.continue_shop_requested.connect(func():
+		_use_world(GameState.saved_diner())
 		if GameState.load_game():
 			title_screen.visible = false
 			hud_container.visible = true
@@ -541,6 +577,7 @@ func _refresh_hud() -> void:
 	hud_cash_lbl.text = "₩%s" % GameState.format_won(int(GameState.data["cash"]))
 	hud_rep_lbl.text = "%.1f" % float(GameState.data["reputation"])
 	hud_ai_lbl.text = ("%d" if UiStyle.compact else "AI 노출 %d") % int(GameState.data["ai_visibility_meter"])
+	hud_ai_lbl.get_parent().get_parent().visible = not UiStyle.compact and not Diner.on() # phones show it in the market tab
 	hud_love_lbl.text = ("%d" if UiStyle.compact else "단골 %d명") % GameState.regular_count()
 
 	btn_build.visible = not GameState.is_open
@@ -552,8 +589,8 @@ func _refresh_hud() -> void:
 	if GameState.is_open and not GameState.live_logs.is_empty():
 		feed_lbl.text = "%s | 판매 %d건 (+₩%s)\n%s" % [
 			clock_str,
-			GameState.day_sold_count,
-			GameState.format_won(GameState.day_revenue),
+			int(Diner.tally["sold"]) if Diner.on() else GameState.day_sold_count,
+			GameState.format_won(int(Diner.tally["revenue"]) if Diner.on() else GameState.day_revenue),
 			"\n".join(GameState.live_logs.slice(0, 2)),
 		]
 	else:
@@ -564,6 +601,10 @@ func _refresh_hud() -> void:
 		GameState.data["active_edition_week"],
 		GameState.data_label(),
 	]
+
+	if Diner.on():
+		_diner_actions()
+		return
 
 	# Quick Action Buttons (bottom-right). Rebuilt only when they change: this runs every frame while open,
 	# and a button replaced between press and release never fires.
@@ -614,6 +655,34 @@ func _refresh_hud() -> void:
 			quick_actions_v.add_child(b_pos)
 
 
+const TASK_COLORS := {"lift": "#b8373f", "order": "#0284c7", "pay": "#16a34a", "serve": "#16a34a", "take": "#16a34a", "clear": "#8f5230"}
+
+## The restaurant's next jobs as buttons, each one walks the shopkeeper there.
+func _diner_actions() -> void:
+	var jobs: Array = []
+	if GameState.build_mode == "none" and GameState.is_open:
+		jobs = world.actions()
+	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.left("chicken")])
+	if key == quick_actions_key:
+		return
+	quick_actions_key = key
+	for ch in quick_actions_v.get_children():
+		ch.queue_free()
+	if not GameState.is_open and GameState.build_mode == "none" and Diner.left("chicken") < Diner.teams_today():
+		jobs = [{"id": "fridge", "label": "닭이 모자라요 (%d마리). 재료 사러 가기" % Diner.left("chicken")}]
+	for t in jobs:
+		var b := Button.new()
+		b.text = t["label"]
+		UiStyle.style_button(b, Color(TASK_COLORS.get(t["id"], "#d97706")), Color.WHITE, Color(TASK_COLORS.get(t["id"], "#d97706")).darkened(0.25), 13)
+		b.pressed.connect(func():
+			if t["id"] == "fridge":
+				world.walk_and_do("fridge")
+			else:
+				world.do_task(t)
+		)
+		quick_actions_v.add_child(b)
+
+
 func _after_actions() -> void:
 	for b in quick_actions_v.get_children():
 		if b is Button:
@@ -637,6 +706,16 @@ func _show_toast(msg: String) -> void:
 func _show_receipt(receipt: Dictionary) -> void:
 	receipt_overlay.visible = true
 	GameState.modal_paused = true
+	if Diner.on():
+		var out := ["%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]], "-".repeat(30 if UiStyle.portrait else 40)]
+		out.append_array(Diner.receipt_lines(receipt))
+		if not receipt["news"].is_empty():
+			out.append("-".repeat(30 if UiStyle.portrait else 40))
+			out.append_array(receipt["news"])
+		receipt_body_lbl.text = "\n".join(out)
+		receipt_next_btn.text = "내일 쓸 재료 주문하기"
+		_fit_receipt.call_deferred()
+		return
 	var lines := [
 		"%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]],
 		"-".repeat(30 if UiStyle.portrait else 40),

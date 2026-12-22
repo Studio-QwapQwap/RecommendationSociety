@@ -48,7 +48,10 @@ func _to_tex(img: Image) -> ImageTexture:
 
 
 func tex(sprite_name: String) -> Texture2D:
-	return load(SPRITE_DIR + sprite_name + ".png")
+	var key := "tex_" + sprite_name # kept: a picture drawn by hand must outlive the frame that asked for it
+	if not _cache.has(key):
+		_cache[key] = load(SPRITE_DIR + sprite_name + ".png")
+	return _cache[key]
 
 
 func _image(sprite_name: String) -> Image:

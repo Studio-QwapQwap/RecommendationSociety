@@ -20,6 +20,11 @@ const PIECES := [
 	{"id": "typing_stand", "name_ko": "타건 체험대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 200000, "desc": "팔지 않는 체험대. 손님이 멈춰서 두드려 봅니다", "corner": "gaming"},
 	{"id": "photo_booth", "name_ko": "촬영 체험 공간", "kind": "decor", "size": Vector2i(2, 2), "place": "", "cost": 300000, "desc": "팔지 않는 체험 공간. 손님이 배경 앞에서 카메라를 써 봅니다", "corner": "studio"},
 	{"id": "repair_bench", "name_ko": "수리 작업대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 350000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다", "corner": "daily"},
+	{"id": "table_set", "name_ko": "식탁과 의자", "kind": "table", "size": Vector2i(3, 2), "place": "", "cost": 120000, "desc": "한 팀이 앉습니다. 식탁이 늘면 손님도 조금 늘어납니다", "sector": "chicken"},
+	{"id": "kit_fryer", "name_ko": "튀김기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 350000, "desc": "한 번에 두 마리를 튀깁니다", "sector": "chicken"},
+	{"id": "kit_pass", "name_ko": "음식 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "소스를 묻히고 접시를 세 개까지 올려 둡니다", "sector": "chicken"},
+	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "닭, 소스, 음료를 40칸까지 보관합니다", "sector": "chicken"},
+	{"id": "kit_prep", "name_ko": "손질대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "닭에 튀김옷을 입힙니다", "sector": "chicken"},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
@@ -27,6 +32,13 @@ const PIECES := [
 	{"id": "warm_rug", "name_ko": "포근한 패브릭 러그", "kind": "decor", "size": Vector2i(4, 2), "place": "", "cost": 110000, "desc": "겉모습 장식. 위로 걸어 다닐 수 있습니다"},
 ]
 const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "size": Vector2i(4, 1), "place": "", "cost": 0}
+
+
+## What can be bought for this kind of shop: its own pieces, and decoration that suits any.
+static func sold_to(sector: String) -> Array:
+	if sector == "chicken":
+		return PIECES.filter(func(p): return p.get("sector", "") == sector or (p["kind"] == "decor" and not p.has("corner") and p["id"] != "listening_stand"))
+	return PIECES.filter(func(p): return not p.has("sector"))
 
 
 static func find(def_id: String) -> Dictionary:

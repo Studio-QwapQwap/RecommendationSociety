@@ -147,6 +147,8 @@ ICONS = {
 }
 
 EMOTES = {  # drawn inside a speech bubble
+    'ready': ['...##...', '..#yy#..', '..#yy#..', '..#yy#..', '..#yy#..', '...##...', '..#yy#..', '...##...'],
+    'raise': ['...##.....', '..#kk#....', '..#kk#....', '..#kk###..', '.##kkkkk#.', '#k#kkkkk#.', '#kkkkkkk#.', '.#kkkkk#..', '..#####...'],
     'heart': ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
     'dots': ['.......', '.......', '#.#.#..', '#.#.#..', '.......', '.......'],
     'sad': ['.#...#.', '.#...#.', '.b.....', '.b###..', '.#...#.', '.......'],
@@ -155,6 +157,34 @@ EMOTES = {  # drawn inside a speech bubble
 }
 
 # --- characters --------------------------------------------------------------
+# What the chicken shop cooks with (10x10) and serves (14x10): one drawing, coloured by batter and sauce
+INGREDIENTS = {
+    'chicken': ['..........', '....##....', '...#kk##..', '..#kkkkk#.', '.#kkKkkKk#', '.#kkkKKkk#', '##kkkkkkK#', '#w#kkkKK#.', '##.#####..', '..........'],
+    'kit': ['..........', '.######...', '#llllll###', '.#wwww#yy#', '.#wlww##y#', '.#wwlw#yY#', '.#wwww#yY#', '..####.#Y#', '........#.', '..........'],
+    'coat_thin': ['..........', '..######..', '..#rrrr#..', '.#aaaaaa#.', '.#aDDDDa#.', '.#aaaaaa#.', '.#aannaa#.', '.#aaaaan#.', '.########.', '..........'],
+    'coat_crispy': ['..........', '..######..', '..#yyyy#..', '.#nnnnnn#.', '.#nDDDDn#.', '.#nnnnnn#.', '.#nTnTnT#.', '.#nnTnTn#.', '.########.', '..........'],
+    'sauce_spicy': ['...###....', '...#g#....', '..#####...', '.#rrrrR#..', '.#rwwrR#..', '.#rwrrR#..', '.#rwwrR#..', '.#rrrRR#..', '..#####...', '..........'],
+    'sauce_soy_garlic': ['...###....', '...#r#....', '..#####...', '.#TTTTD#..', '.#TwwTD#..', '.#TwTTD#..', '.#TwwTD#..', '.#TTTDD#..', '..#####...', '..........'],
+    'cola': ['...###....', '...#r#....', '...#D#....', '..#DDT#...', '..#rrr#...', '..#wrw#...', '..#rrr#...', '..#DDT#...', '..####....', '..........'],
+    'sikhye': ['..........', '..#####...', '.#lllll#..', '.#aaaan#..', '.#awaan#..', '.#aaawn#..', '.#awaan#..', '.#aaann#..', '..#####...', '..........'],
+}
+FOOD = ['....####......', '..##1112####..', '.#1112#112233#', '.#1122#122233#', '#1#12##12233##', '#ww#########w#', '#wwwwwwwwwwwl#', '.#lllllllllm#.', '..##########..']
+FOOD_LOOK = {  # light, middle, dark
+    'thin_none': 'ayt', 'crispy_none': 'cyY', 'thin_spicy': 'orR', 'crispy_spicy': 'yrR', 'thin_soy_garlic': 'ntT', 'crispy_soy_garlic': 'ytT',
+}
+BIRD = ['..####....', '.#1112##..', '#111222##.', '#1122223##', '.#22233#w#', '..####..#.']
+BIRD_LOOK = {'raw': 'WaK', 'good': 'cyY', 'brown': 'ytT', 'burnt': 'TDN'}
+
+
+def dishes():
+    for k, r in INGREDIENTS.items():
+        grid(r).save(os.path.join(OUT, 'ing_%s.png' % k))
+    for art, looks, name in ((FOOD, FOOD_LOOK, 'food'), (BIRD, BIRD_LOOK, 'bird')):
+        for k, (a, b, c) in looks.items():
+            grid([r.replace('1', a).replace('2', b).replace('3', c) for r in art]).save(os.path.join(OUT, '%s_%s.png' % (name, k)))
+    grid(['......####....', '.##..#ww#w##..', '#wD##wDDw#ww#.', '#wwDwwwDwwwl#.', '.#lllllllll#..', '..#########...']).save(os.path.join(OUT, 'food_bones.png'))
+
+
 SKIN = [('k1', 'k2', 'k3'), ('w2', 'k1', 'k2')]
 HAIR = {'black': ('ink', 's0'), 'brown': ('w0', 'w1'), 'chest': ('w1', 'w2'), 'blond': ('y1', 'y2'),
         'red': ('r0', 'r1'), 'grey': ('s1', 's2'), 'navy': ('b0', 'b1'), 'violet': ('v1', 'v2')}
@@ -336,6 +366,7 @@ LOOKS = {
     'cit-32': dict(hair='brown', style='spiky', top='blue', open='r2', pants=('s0', 's1')),
     'cit-33': dict(hair='violet', style='bun', top='grey', skirt=True, pants=('g0', 'g1')),
     'staff-cashier': dict(hair='brown', style='tail', top='blue', apron=True),
+    'staff-cook': dict(hair='black', style='cap', cap='white', top='white', apron=True, pants=('ink', 's0')),
     'staff-stocker': dict(hair='black', style='cap', cap='yellow', top='grey', apron=True),
 }
 
@@ -457,6 +488,25 @@ PROPS = {
     'warm_rug': ((60, 34), [
         rect('r2', 1, 1, 58, 32, g='a', tone=-1, r=2), rect('w4', 4, 4, 52, 26, g='b', tone=0, r=1, line=False), rect('r2', 7, 7, 46, 20, g='c', tone=0, line=False),
         px(13, 11, ['....a........a........a........a....', '...aaa......aaa......aaa......aaa...', '..aaaaa....aaaaa....aaaaa....aaaaa..', '...aaa......aaa......aaa......aaa...', '....a........a........a........a....', '.....................................', '....a........a........a........a....', '...aaa......aaa......aaa......aaa...', '..aaaaa....aaaaa....aaaaa....aaaaa..', '...aaa......aaa......aaa......aaa...', '....a........a........a........a....'])]),
+    # the chicken shop
+    'table_set': ((48, 34), [
+        rect('w1', 1, 8, 4, 15, g='bl', tone=0), rect('r2', 1, 21, 13, 5, g='sl', tone=0), rect('w1', 2, 26, 11, 6, g='ll', tone=-1),
+        rect('w1', 43, 8, 4, 15, g='br', tone=0), rect('r2', 34, 21, 13, 5, g='sr', tone=0), rect('w1', 35, 26, 11, 6, g='lr', tone=-1),
+        rect('w1', 21, 24, 6, 8, g='leg', tone=-1), rect('w2', 11, 19, 26, 6, g='edge', tone=0), rect('w4', 11, 8, 26, 13, g='top', tone=0),
+        px(33, 10, ['rr', 'rr', 'RR'])]),
+    'kit_fridge': ((18, 38), [
+        rect('s2', 1, 1, 16, 35, g='f', tone=0), rect('s3', 2, 2, 14, 13, g='d1', tone=0), rect('s3', 2, 17, 14, 17, g='d2', tone=0),
+        px(13, 6, ['d', 'd', 'd', 'd']), px(13, 20, ['d', 'd', 'd', 'd', 'd']), px(4, 5, ['.yy...', 'yyyy.r', 'YyyYrr', '.YY...']), px(4, 23, ['bb.gg', 'bb.gg'])]),
+    'kit_prep': ((34, 30), [
+        rect('s1', 1, 14, 32, 14, g='front', tone=0), rect('s3', 1, 7, 32, 9, g='top', tone=0),
+        rect('w3', 3, 8, 13, 6, g='board', tone=0), ell('s2', 25, 9, 6, 4, g='bowl'), px(21, 7, ['.aaaaaaa', 'aaaaaaaa', '.aaaaaa.']),
+        px(5, 9, ['..kk...', '.kkkkk.', 'kKkkkKw']), px(5, 19, ['dddddddddd..dddddddddd', '......................', '......................', 'dddddddddd..dddddddddd'])]),
+    'kit_fryer': ((18, 34), [
+        rect('s1', 1, 14, 16, 18, g='front', tone=0), rect('s2', 1, 5, 16, 11, g='top', tone=0), rect('y1', 3, 7, 12, 7, g='oil', tone=0),
+        rect('s2', 1, 1, 16, 5, g='hood', tone=0), px(4, 2, ['r.g.....yy']), px(4, 19, ['NNNNNNNNNN', 'NrrNNNNggN', 'NNNNNNNNNN']), px(4, 26, ['dddddddddd'])]),
+    'kit_pass': ((34, 30), [
+        rect('w2', 1, 14, 32, 14, g='front', tone=0), rect('w4', 1, 7, 32, 9, g='top', tone=0),
+        px(4, 19, ['rr..rr..rr..rr..rr..rr..rr', 'rr..rr..rr..rr..rr..rr..rr', '..rr..rr..rr..rr..rr..rr..', '..rr..rr..rr..rr..rr..rr..'])]),
     # fixed scenery
     'fridge': ((26, 50), [
         rect('s3', 1, 1, 24, 48, g='f', tone=0), rect('b2', 4, 9, 18, 34, g='glass', tone=0), rect('r2', 3, 3, 20, 4, g='sign', tone=0),
@@ -604,7 +654,7 @@ def main():
         grid(r).save(os.path.join(OUT, 'icon_%s.png' % k))
     for k, r in EMOTES.items():
         grid(r).save(os.path.join(OUT, 'emote_%s.png' % k))
-    characters(); tiles(); bubble(); props()
+    characters(); tiles(); bubble(); dishes(); props()
     building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
     building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
     building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))

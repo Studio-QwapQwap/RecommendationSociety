@@ -71,3 +71,28 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   fs.writeFileSync(path.join(ROOT, `godot/data/genrank_${corner}.json`), JSON.stringify(out) + '\n');
   console.log(`${corner}: ${out.weeks.length} weeks, ${products.length} products`);
 }
+
+// The chicken shop: whole brands instead of products. Shared places keep the same rank; names stay out here too.
+{
+  const weekly = read('data/genrank/chicken/chicken_weekly.json');
+  const rivals = read('data/genrank/chicken/chicken_rivals.json');
+  const answers = {};
+  for (const a of weekly.answers) {
+    if (!AIS[a.ai]) continue;
+    (answers[a.week] ??= {})[AIS[a.ai]] = a.picks.filter((p) => p.rank <= SCAN).map((p) => [p.entity, p.rank]);
+  }
+  const out = {
+    source: weekly.source,
+    retrieved: weekly.retrieved,
+    questions: weekly.questions.map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page })),
+    weeks: weekly.weeks.map((w) => ({
+      week_start: w.week_start,
+      methodology_version: w.methodology_version,
+      weights: Object.fromEntries(Object.entries(AIS).map(([src, id]) => [id, w.weights[src]])),
+    })),
+    groups: rivals.real_groups.map((g) => g.entities.map((e) => e.entity)),
+    answers,
+  };
+  fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_chicken.json'), JSON.stringify(out) + '\n');
+  console.log(`chicken: ${out.weeks.length} weeks, ${out.groups.length} brands`);
+}

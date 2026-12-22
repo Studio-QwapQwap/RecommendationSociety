@@ -1,0 +1,92 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "menu": [
+  {
+   "id": "fried",
+   "name_ko": "옛날 후라이드",
+   "coat": "thin",
+   "sauce": "none",
+   "fry": "once",
+   "price": 18000,
+   "food_cost": 6900,
+   "taste": {
+    "crisp": 1,
+    "spicy": 0,
+    "sweet": 0,
+    "savory": 2
+   },
+   "memo": "기본. 싫어하는 손님이 적다",
+   "scores": {
+    "regular": 70,
+    "rational": 60,
+    "ai_devotee": 40,
+    "trend_chaser": 60,
+    "taste_driven": 70,
+    "explorer": 50
+   }
+  },
+  {
+   "id": "spicy",
+   "name_ko": "매콤양념 치킨",
+   "coat": "thin",
+   "sauce": "spicy",
+   "fry": "once",
+   "price": 20000,
+   "food_cost": 7800,
+   "taste": {
+    "crisp": 0,
+    "spicy": 2,
+    "sweet": 1,
+    "savory": 2
+   },
+   "memo": "튀김옷이 눅눅해지니 빨리 날라야 한다",
+   "scores": {
+    "regular": 50,
+    "rational": 40,
+    "ai_devotee": 60,
+    "trend_chaser": 40,
+    "taste_driven": 30,
+    "explorer": 70
+   }
+  },
+  {
+   "id": "garlic",
+   "name_ko": "마늘간장 치킨",
+   "coat": "thin",
+   "sauce": "soy_garlic",
+   "fry": "once",
+   "price": 20000,
+   "food_cost": 7800,
+   "taste": {
+    "crisp": 0,
+    "spicy": 0,
+    "sweet": 1,
+    "savory": 3
+   },
+   "memo": "단골이 가장 좋아한다",
+   "scores": {
+    "regular": 80,
+    "rational": 30,
+    "ai_devotee": 30,
+    "trend_chaser": 50,
+    "taste_driven": 60,
+    "explorer": 40
+   }
+  }
+ ],
+ "drinks": [
+  {
+   "id": "cola",
+   "name_ko": "콜라",
+   "price": 2500,
+   "cost": 900
+  },
+  {
+   "id": "sikhye",
+   "name_ko": "식혜",
+   "price": 3500,
+   "cost": 1300
+  }
+ ],
+ "no_alcohol": "이용 등급에 영향을 줄 수 있어 맥주는 넣지 않는 것을 추천"
+}
