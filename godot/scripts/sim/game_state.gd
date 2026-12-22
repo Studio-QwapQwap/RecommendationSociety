@@ -89,8 +89,9 @@ const FLOOR_COLS := 35
 const FLOOR_ROWS := 10 # a bigger shop has more, see floor_rows()
 
 const CITIZEN_NAMES := ["민수", "지현", "서준", "하윤", "도윤", "수빈", "예진", "현우", "소연", "태현", "유진", "지훈"]
-## Customers who only come once the shop has grown. wallet: how much more than others they can spend.
-const NEW_CITIZENS := [["나래", 1.0], ["성호", 1.0], ["다온", 1.5], ["보람", 1.0], ["은주", 1.0], ["마루", 1.2]]
+## Customers who only come once the shop has grown, by the stage that brings them. wallet: how much more than others they can spend.
+const NEW_CITIZENS := {2: [["나래", 1.0], ["성호", 1.0], ["다온", 1.5], ["보람", 1.0], ["은주", 1.0], ["마루", 1.2]],
+	3: [["준서", 1.0], ["아름", 1.2], ["태오", 1.0], ["미소", 1.0], ["규리", 1.4], ["한별", 1.0]]}
 const ARCHETYPES := ["ai_devotee", "rational", "taste_driven", "trend_chaser", "regular", "explorer"]
 
 # Persistent Game Data Dictionary
@@ -495,17 +496,23 @@ func _grow_shop() -> void:
 		var it := _new_item(str(data["sector_id"]), b, mapping, data["snapshot"])
 		it["stock"] = 0
 		data["items"].append(it)
+		if stage > 2: # the builders put a new corner's first goods on its shelves
+			it["stock"] = int(rules["first_stock"])
+			continue
 		data["delivery_boxes"].append({
 			"id": "box-new-%s" % b["id"], "item_id": it["id"], "item_name": it["name_ko"],
 			"quantity": int(rules["first_stock"]), "unit_cost": it["wholesale_cost"], "arrived_day": int(data["day"]),
 		})
 	if stage > 2: # a new corner comes with its own shelves, on the new part of the floor
-		for i in range(2):
-			data["layout"]["objects"].append({"id": "sh-c%d-%d" % [stage, i], "def_id": "shelf_unit", "kind": "shelf", "tx": (4 if stage % 2 == 1 else 18) + i * 6, "ty": old_rows, "rot": 0, "items": [], "corner": Catalog.opened_by(stage)["id"]})
+		var ids: Array = new_goods(stage).map(func(b): return "%s-%s" % [data["sector_id"], b["id"]])
+		for i in range(ceili(ids.size() / 4.0)):
+			data["layout"]["objects"].append({"id": "sh-c%d-%d" % [stage, i], "def_id": "shelf_unit", "kind": "shelf", "tx": (4 if stage % 2 == 1 else 19) + i * 5, "ty": old_rows, "rot": 0, "items": ids.slice(i * 4, i * 4 + 4), "corner": Catalog.opened_by(stage)["id"]})
+	var people: Array = NEW_CITIZENS.get(stage, [])
+	if people.is_empty():
 		return
-	var ais: Array = GenRankData.share_out_ais(NEW_CITIZENS.size(), rng) if is_measured_shop() else GenRankData.AI_SURFACES
-	for i in range(NEW_CITIZENS.size()):
-		data["citizens"].append(_new_citizen(CITIZEN_NAMES.size() + i, NEW_CITIZENS[i][0], ais[i], int(data["items"][0]["recommended_price"]), NEW_CITIZENS[i][1]))
+	var ais: Array = GenRankData.share_out_ais(people.size(), rng) if is_measured_shop() else GenRankData.AI_SURFACES
+	for i in range(people.size()):
+		data["citizens"].append(_new_citizen(data["citizens"].size(), people[i][0], ais[i], int(data["items"][0]["recommended_price"]), people[i][1]))
 
 
 func is_measured_shop() -> bool:
@@ -1360,7 +1367,7 @@ func _generate_day_timeline() -> Array:
 			elif str(ask["question"]) == "":
 				says = "%s 좀 보러 왔어요." % Catalog.corner(corner)["wants"]
 			else:
-				says = "제 AI가 말한 건 없네요. 둘러볼게요."
+				says = NOT_NAMED_WORDS[(k + day_num) % NOT_NAMED_WORDS.size()] % str(Catalog.corner(corner).get("wants", "물건"))
 		if memory.get("mood", "") == "sold_out" and is_for_sale(find_item(str(memory["item_id"]))):
 			it = find_item(str(memory["item_id"]))
 			was_ai = false
@@ -1440,8 +1447,21 @@ func _refusal(cit_id: String, archetype: String, item: Dictionary, advised: bool
 		trust += MarketRules.REGULAR_PRICE_TRUST
 	if stands_on(str(item["id"]), "shelf_glass"):
 		trust += MarketRules.GLASS_TRUST
-	var budget := budget_of(cit_id, archetype, corner_of(item)) * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
+	var money := float(budget_of(cit_id, archetype, corner_of(item)))
+	if str(item["id"]) == asked_for(cit_id): # they looked it up before coming, so they know what it costs
+		money = maxf(money, float(item["recommended_price"]) * MarketRules.KNOWS_PRICE)
+	var budget := money * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
 	return MarketRules.refused_because(archetype, item, _daily_roll("price", cit_id), trust, budget)
+
+
+## The product this customer's AI sent them for ("" when it named nothing we sell).
+func asked_for(cit_id: String) -> String:
+	var cit := find_citizen(cit_id)
+	if cit.is_empty():
+		return ""
+	if is_measured_shop():
+		return str(get_ai_ask(cit)["item_id"])
+	return str(get_top_trend_item(wanted_corner(cit)).get("id", "")) if cit["archetype"] in ["ai_devotee", "trend_chaser"] else ""
 
 
 func find_citizen(cit_id: String) -> Dictionary:
@@ -1649,6 +1669,13 @@ func leave_over_price(ev: Dictionary) -> void:
 	state_changed.emit()
 
 
+const NOT_NAMED_WORDS := [
+	"%s 보러 왔어요. 제 AI가 말한 건 없네요.",
+	"%s, 여기서 직접 보고 고를래요.",
+	"AI가 말한 건 없어도 %s 많네요.",
+	"%s 뭐가 있나 둘러볼게요.",
+	"AI 말고 제 눈으로 %s 골라 볼게요.",
+]
 const REFUSAL_WORDS := {"rival": "옆 가게가 더 싸네요.", "budget": "오늘 가진 돈으로는 안 되겠어요.", "price": "저한테는 비싸네요."}
 
 
@@ -2106,6 +2133,9 @@ func close_business_day() -> Dictionary:
 	elif can_grow() and not data.get("growth_offered", false) and int(data["day"]) + 1 >= int(growth()["day"]) and growth_terms().slice(1).all(func(t): return t[1]):
 		data["growth_offered"] = true
 		news.append("건물 주인이 가게를 넓혀 보겠냐고 물어요. 사무실 PC에 계약서가 있어요.")
+	var weeks: int = data["snapshot"].get("history_weeks", []).size()
+	if weeks > 1 and int(data["week_cursor"]) + 1 >= weeks:
+		news.append("준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요.")
 	_recompute_meters()
 
 	var closed_day: int = int(data["day"])
@@ -2140,7 +2170,7 @@ func close_business_day() -> Dictionary:
 	data.erase("just_grown")
 	if data.get("growth_signed", false):
 		_grow_shop()
-	_apply_historical_week(int(data["week_cursor"]) + 1)
+	_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, weeks))
 	data["trend_locked_day"] = int(data["day"])
 
 	checkout_queue = []

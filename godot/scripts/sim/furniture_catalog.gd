@@ -17,6 +17,7 @@ const PIECES := [
 	{"id": "shelf_window", "name_ko": "창가 진열대", "kind": "shelf", "size": Vector2i(2, 1), "slots": 2, "place": "window", "cost": 180000, "desc": "창문 앞에 놓으면 지나가던 사람이 보고 들어옵니다"},
 	{"id": "shelf_hook", "name_ko": "계산대 옆 걸이", "kind": "shelf", "size": Vector2i(1, 1), "slots": 2, "place": "counter", "cost": 60000, "desc": "계산하던 손님이 5만 원 이하 상품을 하나 더 집습니다"},
 	{"id": "listening_stand", "name_ko": "청음대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 200000, "desc": "팔지 않는 체험대. 손님이 멈춰서 들어 봅니다"},
+	{"id": "typing_stand", "name_ko": "타건 체험대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 200000, "desc": "팔지 않는 체험대. 손님이 멈춰서 두드려 봅니다", "corner": "gaming"},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},

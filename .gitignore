@@ -28,5 +28,5 @@ Thumbs.db
 .idea/
 
 # GenRank API originals: only the condensed rankings and sources are public
-data/genrank/audio/raw/
-data/genrank/audio/manifest.json
+data/genrank/*/raw/
+data/genrank/*/manifest.json

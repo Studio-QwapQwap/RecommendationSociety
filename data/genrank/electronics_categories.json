@@ -1,0 +1,103 @@
+{
+  "source": "GenRank.com",
+  "request_path": "/api/v2/categories/products-electronics?language=ko",
+  "generated_at": "2026-12-22T10:12:18.607Z",
+  "week_start": "2026-12-20",
+  "parent": {
+    "key": "products-electronics",
+    "name_ko": "전자기기 및 가젯",
+    "questions": 91
+  },
+  "children": [
+    {
+      "key": "products-electronics-phones",
+      "name_ko": "스마트폰 및 태블릿",
+      "questions": 7
+    },
+    {
+      "key": "products-electronics-computers",
+      "name_ko": "컴퓨터 및 노트북",
+      "questions": 7
+    },
+    {
+      "key": "products-electronics-audio",
+      "name_ko": "오디오 및 헤드폰",
+      "questions": 6
+    },
+    {
+      "key": "products-electronics-cameras",
+      "name_ko": "카메라 및 사진",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-wearables",
+      "name_ko": "웨어러블 및 스마트워치",
+      "questions": 5
+    },
+    {
+      "key": "products-electronics-gaming",
+      "name_ko": "게이밍 하드웨어",
+      "questions": 5
+    },
+    {
+      "key": "products-electronics-smarthome",
+      "name_ko": "스마트홈 기기",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-tvs",
+      "name_ko": "TV 및 디스플레이",
+      "questions": 6
+    },
+    {
+      "key": "products-electronics-networking",
+      "name_ko": "공유기 및 네트워크 기기",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-printers",
+      "name_ko": "프린터 및 스캐너",
+      "questions": 5
+    },
+    {
+      "key": "products-electronics-storage",
+      "name_ko": "저장장치 및 메모리",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-power",
+      "name_ko": "충전기 및 보조배터리",
+      "questions": 5
+    },
+    {
+      "key": "products-electronics-ereaders",
+      "name_ko": "전자책 리더기",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-drones",
+      "name_ko": "드론 및 액션캠",
+      "questions": 3
+    },
+    {
+      "key": "products-electronics-projectors",
+      "name_ko": "프로젝터 및 홈시어터",
+      "questions": 4
+    },
+    {
+      "key": "products-electronics-peripherals",
+      "name_ko": "키보드, 마우스 및 주변기기",
+      "questions": 6
+    },
+    {
+      "key": "products-electronics-speakers",
+      "name_ko": "스피커 및 홈오디오",
+      "questions": 5
+    },
+    {
+      "key": "products-electronics-phone-accessories",
+      "name_ko": "휴대폰 케이스 및 액세서리",
+      "questions": 5
+    }
+  ]
+}

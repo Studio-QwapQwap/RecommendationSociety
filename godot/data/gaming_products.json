@@ -1,0 +1,279 @@
+{
+ "note": "Every gaming product. Same shape as audio_products.json. Draft: 사비 has not confirmed names, stories or prices. All companies and products are made up. mapped_rank is -1 everywhere: real ranks come from gaming_weekly.json.",
+ "companies": [
+  {
+   "name": "브락시온",
+   "what": "게이밍 장비 전문 회사"
+  },
+  {
+   "name": "도각정밀",
+   "what": "시계 부품을 깎던 키보드 회사"
+  },
+  {
+   "name": "플루비",
+   "what": "가족 게임기 회사"
+  },
+  {
+   "name": "오르벨",
+   "what": "종합 전자 대기업"
+  },
+  {
+   "name": "벨크란트",
+   "what": "고급 음향 회사"
+  },
+  {
+   "name": "텔로나",
+   "what": "통화와 업무 장비 회사"
+  },
+  {
+   "name": "미피코",
+   "what": "저가 전자제품 회사"
+  },
+  {
+   "name": "귀본",
+   "what": "이어폰 액세서리와 수리 용품 회사"
+  }
+ ],
+ "products": [
+  {
+   "id": "gm-home",
+   "stage": 3,
+   "company": "플루비",
+   "model": "모아 2",
+   "category": "가족 게임기",
+   "short": "모아 2",
+   "mapped_rank": -1,
+   "wholesale": 339000,
+   "price": 389000,
+   "quality": 0.8,
+   "pos": "ai_top",
+   "fans": [
+    "ai_devotee",
+    "trend_chaser"
+   ],
+   "look": "조약돌처럼 둥근 거실용 게임기",
+   "secret": "삼 남매가 리모컨을 두고 싸우다 만든 회사다. 네 명이 동시에 해야 제일 재미있고, 혼자 하면 심심하다.",
+   "need": "명절에 조카들이랑 다 같이 할 만한 게 필요해요."
+  },
+  {
+   "id": "gm-hand",
+   "stage": 3,
+   "company": "브락시온",
+   "model": "BRX-P7",
+   "category": "휴대용 게임 PC",
+   "short": "BRX-P7",
+   "mapped_rank": -1,
+   "wholesale": 428000,
+   "price": 489000,
+   "quality": 0.77,
+   "pos": "ai_top",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "look": "양손에 꽉 차는 까만 게임기",
+   "secret": "집에서 하던 게임이 그대로 돌아간다. 배터리는 두 시간이면 끝나서 침대와 소파 사이가 활동 범위다.",
+   "need": "침대에 누워서도 하던 게임을 이어서 하고 싶어요."
+  },
+  {
+   "id": "gm-view",
+   "stage": 3,
+   "company": "오르벨",
+   "model": "OV-27",
+   "category": "게이밍 모니터",
+   "short": "OV-27",
+   "mapped_rank": -1,
+   "wholesale": 237000,
+   "price": 289000,
+   "quality": 0.79,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "trend_chaser"
+   ],
+   "look": "테두리가 얇은 27인치 화면",
+   "secret": "화면이 아주 부드럽다. 그런데 상자에서 꺼낸 그대로 쓰면 절반 속도로 돌아서, 설정을 바꾸라고 꼭 말해 줘야 한다.",
+   "need": "총 게임을 하는데 화면이 뚝뚝 끊겨 보여요."
+  },
+  {
+   "id": "gm-key",
+   "stage": 3,
+   "company": "브락시온",
+   "model": "BRX-11",
+   "category": "게이밍 키보드",
+   "short": "BRX-11",
+   "mapped_rank": -1,
+   "wholesale": 104000,
+   "price": 149000,
+   "quality": 0.78,
+   "pos": "ai_mid",
+   "fans": [
+    "ai_devotee",
+    "trend_chaser"
+   ],
+   "look": "불빛이 열한 가지 색으로 흐른다",
+   "secret": "손끝만 스쳐도 눌릴 만큼 빠르다. 그래서 보고서를 쓰면 오타도 그만큼 빨라진다.",
+   "need": "친구한테 자꾸 져요. 반응이 빠른 키보드면 좋겠어요."
+  },
+  {
+   "id": "gm-mouse",
+   "stage": 3,
+   "company": "브락시온",
+   "model": "BRX-5",
+   "category": "게이밍 마우스",
+   "short": "BRX-5",
+   "mapped_rank": -1,
+   "wholesale": 58000,
+   "price": 89000,
+   "quality": 0.82,
+   "pos": "ai_mid",
+   "fans": [
+    "trend_chaser",
+    "rational"
+   ],
+   "look": "달걀 하나보다 가벼운 마우스",
+   "secret": "무게를 줄이려고 회사 로고까지 뺐다. 손이 작은 손님에게 특히 잘 맞는다.",
+   "need": "오래 하면 손목이 뻐근해요. 가벼운 게 있을까요?"
+  },
+  {
+   "id": "gm-first",
+   "stage": 3,
+   "company": "도각정밀",
+   "model": "DP-87",
+   "category": "기계식 키보드",
+   "short": "DP-87",
+   "mapped_rank": -1,
+   "wholesale": 59000,
+   "price": 89000,
+   "quality": 0.85,
+   "pos": "ai_mid",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "look": "옛날 타자기처럼 단정한 키보드",
+   "secret": "시계 부품을 깎던 공장이 만든다. 누를 때마다 도각도각 소리가 나서 치고 싶어서 일기를 쓰게 된다. 사무실에서는 눈총을 받는다.",
+   "need": "기계식 키보드는 처음이에요. 치는 맛이 궁금해요."
+  },
+  {
+   "id": "gm-set",
+   "stage": 3,
+   "company": "미피코",
+   "model": "MC-9",
+   "category": "키보드 마우스 세트",
+   "short": "MC-9",
+   "mapped_rank": -1,
+   "wholesale": 20000,
+   "price": 32000,
+   "quality": 0.68,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "look": "한 상자에 둘 다 들어 있다",
+   "secret": "값만큼은 확실히 한다. 숫자판이 뻑뻑해서 계산을 많이 하는 손님에게는 안 맞는다.",
+   "need": "둘 다 고장 났는데 이번 달은 돈이 빠듯해요."
+  },
+  {
+   "id": "gm-hush",
+   "stage": 3,
+   "company": "텔로나",
+   "model": "TK-30",
+   "category": "저소음 키보드",
+   "short": "TK-30",
+   "mapped_rank": -1,
+   "wholesale": 38000,
+   "price": 59000,
+   "quality": 0.81,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "look": "회색에 아무 특징이 없다",
+   "secret": "전화 상담 중에 자판 소리가 안 들리게 하려고 만들었다. 게임하기에는 눌리는 느낌이 밋밋하다.",
+   "need": "옆자리 동료가 제 키보드 소리를 싫어해요."
+  },
+  {
+   "id": "gm-wrist",
+   "stage": 3,
+   "company": "텔로나",
+   "model": "TM-57",
+   "category": "버티컬 마우스",
+   "short": "TM-57",
+   "mapped_rank": -1,
+   "wholesale": 31000,
+   "price": 49000,
+   "quality": 0.83,
+   "pos": "ai_mid",
+   "fans": [
+    "regular",
+    "explorer"
+   ],
+   "look": "악수하듯 세워서 잡는 마우스",
+   "secret": "종일 전화를 받던 상담원들의 손목 때문에 나왔다. 이틀은 어색하고 사흘째부터 못 돌아간다. 빠른 게임에는 안 맞는다.",
+   "need": "하루 종일 마우스를 써서 손목이 시큰거려요."
+  },
+  {
+   "id": "gm-head",
+   "stage": 3,
+   "company": "벨크란트",
+   "model": "HG-35",
+   "category": "게이밍 헤드셋",
+   "short": "HG-35",
+   "mapped_rank": -1,
+   "wholesale": 79000,
+   "price": 119000,
+   "quality": 0.86,
+   "pos": "hidden_local",
+   "fans": [
+    "taste_driven",
+    "explorer"
+   ],
+   "look": "번쩍이는 불빛이 하나도 없다",
+   "secret": "음악용 헤드폰을 만들던 회사의 첫 게임용이다. 발소리가 어느 쪽에서 나는지까지 들린다. 불빛이 없어서 게임용인 줄 아무도 모른다.",
+   "need": "뒤에서 오는 발소리를 못 들어서 맨날 져요."
+  },
+  {
+   "id": "gm-rest",
+   "stage": 3,
+   "company": "귀본",
+   "model": "WR-2",
+   "category": "손목 받침대",
+   "short": "WR-2",
+   "mapped_rank": -1,
+   "wholesale": 7000,
+   "price": 19000,
+   "quality": 0.9,
+   "pos": "hidden_local",
+   "fans": [
+    "regular",
+    "taste_driven"
+   ],
+   "look": "그냥 나무토막처럼 보인다",
+   "secret": "바둑판을 깎던 장인이 남은 나무로 만든다. 새 마우스를 사러 온 손님이 이것만 사고 웃으며 나가기도 한다.",
+   "need": "손목이 아파서 마우스를 바꿔 볼까 해요."
+  },
+  {
+   "id": "gm-oil",
+   "stage": 3,
+   "company": "도각정밀",
+   "model": "LK-1",
+   "category": "키보드 관리 키트",
+   "short": "LK-1",
+   "mapped_rank": -1,
+   "wholesale": 5000,
+   "price": 14000,
+   "quality": 0.92,
+   "pos": "hidden_local",
+   "fans": [
+    "explorer",
+    "taste_driven"
+   ],
+   "look": "작은 붓과 기름 한 병",
+   "secret": "시계 공장에서 쓰던 기름이다. 삐걱대던 키보드가 새것보다 조용해진다. 새 키보드는 덜 팔리지만 단골이 는다.",
+   "need": "키보드에서 삐걱 소리가 나요. 새로 사야 할까요?"
+  }
+ ]
+}

@@ -61,6 +61,8 @@ const BUDGET := {
 	"taste_driven": 2.4,
 	"trend_chaser": 2.7,
 }
+## Somebody whose AI named the product brings at least this many times its usual price.
+const KNOWS_PRICE := 1.05
 ## Wallets differ by up to this share up or down, per person and day.
 const BUDGET_SPREAD := 0.25
 ## Advice gets a customer to go this far over budget, never further.

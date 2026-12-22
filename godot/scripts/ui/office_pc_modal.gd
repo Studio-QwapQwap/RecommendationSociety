@@ -79,6 +79,7 @@ func _ready() -> void:
 		var tid: String = t[0]
 		b.pressed.connect(func():
 			active_tab = tid
+			scroll.scroll_vertical = 0
 			SoundFx.play_click()
 			refresh()
 		)
@@ -141,6 +142,7 @@ func _wrap(l: Label) -> void:
 
 func open_modal(tab: String = "order") -> void:
 	active_tab = tab
+	scroll.scroll_vertical = 0
 	visible = true
 	GameState.modal_paused = true
 	SoundFx.play_click()
@@ -211,6 +213,7 @@ func _corner_items() -> Array:
 		UiStyle.style_button(b, Color("#5cae4b") if on else Color("#fffaf0"), Color.WHITE if on else Color("#6b4a3f"), Color("#2f7a45") if on else Color("#c99a66"), 12)
 		b.pressed.connect(func():
 			corner = id
+			scroll.scroll_vertical = 0
 			SoundFx.play_click()
 			refresh()
 		)
@@ -509,7 +512,7 @@ func _build_grow_tab() -> void:
 	var here := GameState.stage_rules(stage)
 	var fresh := GameState.new_goods(stage + 1)
 	_text(v, "가게 확장 계약서" if opens.is_empty() else "%s 코너 계약서" % opens["name_ko"], 20, "#1c1917")
-	_text(v, "안쪽 창고가 비었습니다. 벽을 터서 가게를 넓혀 드립니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." if opens.is_empty() else "가게를 더 넓히고 %s 코너를 새로 엽니다. 매대 2개가 함께 옵니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." % opens["name_ko"], 12, "#57534e")
+	_text(v, "안쪽 창고가 비었습니다. 벽을 터서 가게를 넓혀 드립니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." if opens.is_empty() else "가게를 더 넓히고 %s 코너를 새로 엽니다. 매대 %d개에 첫 상품을 진열해 드립니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." % [opens["name_ko"], ceili(fresh.size() / 4.0)], 12, "#57534e")
 
 	var now := GameState.fixed_costs(stage)
 	var then := GameState.fixed_costs(stage + 1)
@@ -605,6 +608,8 @@ func _build_decor_tab() -> void:
 
 	# Placeable Decor & Extra Shelves
 	for d in FurnitureCatalog.PIECES:
+		if d.has("corner") and not GameState.open_corners().any(func(c): return c["id"] == d["corner"]):
+			continue
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffaf0"), Color("#c99a66"), 10, 1, 8))
 		var h := _row(10)
