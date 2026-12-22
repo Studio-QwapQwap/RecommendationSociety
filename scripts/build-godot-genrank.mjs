@@ -20,7 +20,7 @@ const AIS = { chatgpt: 'chatgpt', naver_briefing: 'naver_briefing', claude: 'cla
 // Game product ids where the mapping uses another key.
 const BRANDS = { cloudpod: 'rb-3', callbud: 'au-call', mute_zone: 'au-quiet', thrift_bean: 'au-bean', last_club: 'au-run', feather_hat: 'au-hat', bare_face: 'au-bare' };
 
-for (const corner of ['audio', 'gaming']) {
+for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
   const mapping = read(`data/genrank/${corner}/product_mapping_draft.json`);
   const sold = new Set(read(`godot/data/${corner}_products.json`).products.map((p) => p.id));
@@ -28,13 +28,15 @@ for (const corner of ['audio', 'gaming']) {
   // Customers ask only the questions our products are paired with, from the shop stage that first sells such a product.
   const homes = new Map();
   for (const p of mapping.products) if (p.question_home) homes.set(p.question_home, Math.min(p.stage, homes.get(p.question_home) ?? p.stage));
+  // Some questions are answered with brands instead of products; those count where a product is paired with one.
+  const paired = new Set(mapping.products.flatMap((p) => (p.candidates ?? []).flat().map((e) => e.entity)));
   const answers = {};
   for (const a of weekly.answers) {
     if (!AIS[a.ai] || !homes.has(a.question)) continue;
     const products = [...a.picks]
       .sort((x, y) => x.rank - y.rank)
       .map((p) => p.entity)
-      .filter((id) => weekly.entities[id]?.type === 'product')
+      .filter((id) => weekly.entities[id]?.type === 'product' || paired.has(id))
       .slice(0, SCAN);
     ((answers[a.week] ??= {})[a.question] ??= {})[AIS[a.ai]] = products;
   }

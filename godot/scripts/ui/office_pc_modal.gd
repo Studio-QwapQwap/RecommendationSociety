@@ -236,7 +236,17 @@ func _build_order_tab() -> void:
 	info.add_child(il)
 	content_box.add_child(info)
 
-	for item in _corner_items():
+	var goods := _corner_items()
+	var low := GameState.running_low(goods)
+	if low.size() > 1:
+		var all := Button.new()
+		all.text = "거의 떨어진 %d종 한 번에 발주 (-₩%s)" % [low.size(), GameState.format_won(low.reduce(func(sum, it): return sum + GameState.box_cost(it), 0))]
+		all.disabled = GameState.is_open and not GameState.has_staff("stocker")
+		UiStyle.style_button(all, Color("#5cae4b"), Color.WHITE, Color("#2f7a45"), 12)
+		all.pressed.connect(func(): GameState.order_boxes(low))
+		content_box.add_child(all)
+
+	for item in goods:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffaf0"), Color("#c99a66"), 10, 1, 10))
 		var h := _row(10)

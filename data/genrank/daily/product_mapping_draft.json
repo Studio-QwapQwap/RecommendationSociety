@@ -1,0 +1,1051 @@
+{
+ "status": "draft",
+ "source": "GenRank.com",
+ "note": "새 게임 시작 때 후보 묶음에서 하나를 뽑고 한 회차 동안 고정. 실제 이름은 가게 밖 원본 자료 화면에서만 표시. key가 게임 상품 id",
+ "rule": "dy-case의 후보는 제품이 아니라 브랜드이고, dy-charge와 dy-bank의 후보는 같은 회사의 비슷한 제품을 묶은 것이다",
+ "products": [
+  {
+   "key": "dy-tab",
+   "name_ko": "오르벨 OT-24 필기용 태블릿",
+   "stage": 5,
+   "questions": [
+    "electronics-phones-best-general"
+   ],
+   "question_home": "electronics-phones-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "0f08450b-a5d9-4dd4-bdf4-dbe0eb2bb362",
+      "name": "S10 FE 플러스"
+     },
+     {
+      "entity": "2994013d-7eeb-4e6f-ae4f-ae518ec40974",
+      "name": "갤럭시 탭 S10 FE(Wi‑Fi)"
+     },
+     {
+      "entity": "2d413c01-1342-409f-9adb-911f2ef34ad4",
+      "name": "삼성전자 갤럭시탭 S10 FE WiFi 128GB 그레이 영상용 학습용 SM-X520"
+     },
+     {
+      "entity": "552a203b-21e1-46c6-a7ee-027a08982d2c",
+      "name": "갤럭시탭 S10 FE"
+     },
+     {
+      "entity": "b82b53f8-c048-4d1c-8dd8-c2b8e750a8d7",
+      "name": "삼성 갤럭시탭 S10 FE 플러스"
+     },
+     {
+      "entity": "e05f64e8-eb35-468c-9c21-e8be502d3175",
+      "name": "삼성 갤럭시탭 S10 FE 플러스 128GB WIFI 태블릿PC 13.1형 그레이"
+     }
+    ],
+    [
+     {
+      "entity": "0038aa15-2f15-4257-9ab8-c2d3315b59f5",
+      "name": "아이패드 에어 (6세대)"
+     },
+     {
+      "entity": "10d1d36a-ca5c-4d02-9faa-955c9d3a2d18",
+      "name": "Apple iPad Air"
+     },
+     {
+      "entity": "39194629-1218-474c-bd18-9acb7b88c96c",
+      "name": "iPad Air (13-inch)"
+     },
+     {
+      "entity": "3b0beb44-b099-4d66-bab6-43222a800a5e",
+      "name": "iPad Air 11-inch (M4)"
+     },
+     {
+      "entity": "49296f98-ef82-4a67-ab56-ecdf62a32611",
+      "name": "아이패드 에어 (M3)"
+     },
+     {
+      "entity": "55d84ab2-39cb-4158-97c3-99fe5cf95d13",
+      "name": "iPad Air M4"
+     },
+     {
+      "entity": "6eff5bd0-ac35-4d82-ad16-f72e48b3d6e3",
+      "name": "아이패드 Air"
+     },
+     {
+      "entity": "8bf9d651-c6d8-40b0-976b-34b6331710d6",
+      "name": "아이패드 Air 11 M4"
+     },
+     {
+      "entity": "9462ac87-cbd1-4ab4-b8ff-3558e499574f",
+      "name": "애플 아이패드 에어 11 M4 WiFi"
+     },
+     {
+      "entity": "98c991c2-2ee9-4764-adc5-65c6a19b8742",
+      "name": "아이패드 에어"
+     },
+     {
+      "entity": "9c97c80a-148c-4e1b-a36e-fef1e7bc80ab",
+      "name": "아이패드 Air 11 M3"
+     },
+     {
+      "entity": "a1d0f407-fc65-4469-9654-97da39358e63",
+      "name": "Apple 아이패드 에어 13 M4"
+     },
+     {
+      "entity": "a660886f-0064-44f9-9921-be88fe3ad3e7",
+      "name": "iPad Air 6세대"
+     },
+     {
+      "entity": "a67e16d6-c19a-460b-988c-40cb656f103c",
+      "name": "아이패드 에어 13형"
+     },
+     {
+      "entity": "bb45cffb-7728-4882-915b-1ad93fcb14ae",
+      "name": "iPad Air 11-inch"
+     },
+     {
+      "entity": "d0b5c6d7-e83d-47a6-88ef-f2d17903a517",
+      "name": "아이패드 에어 11인치 (M2)"
+     },
+     {
+      "entity": "db130d96-53f9-41f2-9d8e-923484403c34",
+      "name": "iPad Air (M2)"
+     },
+     {
+      "entity": "f2bce0dc-a41f-4245-a508-6ebc18ee14aa",
+      "name": "아이패드 에어 M4"
+     }
+    ],
+    [
+     {
+      "entity": "2a7d936c-d06b-45f1-b10b-4650c9cab717",
+      "name": "Samsung Galaxy Tab S11 Ultra"
+     },
+     {
+      "entity": "31dd1c53-616c-410b-8a67-efb365d5b7bd",
+      "name": "삼성전자 갤럭시탭 S12 플러스"
+     },
+     {
+      "entity": "669f2acf-23ae-4d6d-a492-fd96f846fc8d",
+      "name": "Samsung Galaxy Tab S12+"
+     },
+     {
+      "entity": "7d02c025-3f9b-4f5e-bb2d-3b479f5cc648",
+      "name": "삼성 갤럭시탭 S11"
+     },
+     {
+      "entity": "8587b339-1335-4982-83e7-e0c9862dd713",
+      "name": "갤럭시탭 S12 플러스"
+     },
+     {
+      "entity": "92a4e23a-d6ec-4812-93ce-3fa657851dea",
+      "name": "갤럭시 탭 S12 울트라"
+     },
+     {
+      "entity": "9a527476-a8e2-439c-9e65-2ad0e26742d9",
+      "name": "삼성전자 갤럭시탭 S12 플러스 WiFi전용 256GB 그레이 12.6형 S펜포함"
+     },
+     {
+      "entity": "a359b7d3-7a97-432c-891b-5fba1f6e0a34",
+      "name": "갤럭시 탭 S11 Wi‑Fi"
+     },
+     {
+      "entity": "f2001de6-17b6-49b4-a6cf-797dd1f4f8e9",
+      "name": "Samsung Galaxy Tab S11"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-phone",
+   "name_ko": "오르벨 OP-40 실속형 스마트폰",
+   "stage": 5,
+   "questions": [
+    "electronics-phones-best-general-2"
+   ],
+   "question_home": "electronics-phones-best-general-2",
+   "candidates": [
+    [
+     {
+      "entity": "2aca1f3b-0159-46b0-a5b8-e1c0833b831d",
+      "name": "갤럭시 A36"
+     },
+     {
+      "entity": "8d266862-55ef-4ed1-9c81-3bfedd63d7d9",
+      "name": "삼성 갤럭시 A35 5G"
+     },
+     {
+      "entity": "ab311139-6791-45bf-a5c6-0e87f4404aa6",
+      "name": "삼성 갤럭시 A37"
+     }
+    ],
+    [
+     {
+      "entity": "0bcf6d09-e403-4ae9-92f2-d0330cd7a6c5",
+      "name": "삼성 갤럭시 S25 FE"
+     },
+     {
+      "entity": "4b1a5a54-8bbe-4bef-8f88-082754583f9f",
+      "name": "갤럭시 S24 FE"
+     },
+     {
+      "entity": "c808179e-99c2-4655-a2e3-01f09c900ca4",
+      "name": "삼성 갤럭시 S23 FE"
+     },
+     {
+      "entity": "fb5bca4f-b81a-4f10-9556-2610066ed6ea",
+      "name": "Samsung Galaxy S26 FE"
+     }
+    ],
+    [
+     {
+      "entity": "5abcce7e-e90f-4e4c-9391-c7cab6a3517a",
+      "name": "Poco X8 Pro (단일 모델)"
+     },
+     {
+      "entity": "6cc82c74-ea19-437b-8277-f2cd13ecf253",
+      "name": "샤오미 포코 X6 Pro"
+     },
+     {
+      "entity": "a6080e75-4dc8-4903-bfbe-9d7126c65656",
+      "name": "샤오미 포코 X7 프로"
+     },
+     {
+      "entity": "c0b7167d-7a82-45d8-8f08-9d9883738295",
+      "name": "샤오미 포코 M8 5G 자급제"
+     },
+     {
+      "entity": "cb920e59-ef9e-4c0b-8a41-bb1c50692115",
+      "name": "포코 F7 프로"
+     },
+     {
+      "entity": "d466536e-07f1-45c6-8f2b-e9fe4f7b77ea",
+      "name": "샤오미 포코 M8 5G"
+     },
+     {
+      "entity": "ee5f53b9-abcc-4d43-8fbb-d31098d12ff0",
+      "name": "샤오미 포코 M8 5G (8GB)"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-watch",
+   "name_ko": "런웨이브 RW-7 스마트워치",
+   "stage": 5,
+   "questions": [
+    "electronics-wearables-best-general"
+   ],
+   "question_home": "electronics-wearables-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "46c5da56-a166-454f-b929-6065549ed3c3",
+      "name": "Apple Watch SE 3"
+     },
+     {
+      "entity": "81d5cf57-f907-4364-8fec-59c1a42ea840",
+      "name": "애플워치 SE"
+     },
+     {
+      "entity": "b5dbe811-197b-48c9-b878-eb3d26d86e79",
+      "name": "Apple Watch SE 2"
+     }
+    ],
+    [
+     {
+      "entity": "0ac2e574-0786-45e0-a6f0-e2242172a881",
+      "name": "Samsung Galaxy Watch 8"
+     },
+     {
+      "entity": "2b208c6a-82a5-48d3-a207-fb8152696a6e",
+      "name": "워치9"
+     },
+     {
+      "entity": "3a3e11d4-27ad-4165-92a9-d43b34aedbe2",
+      "name": "삼성전자 갤럭시 워치9 그라파이트, 40mm, 블루투스"
+     },
+     {
+      "entity": "4326f9cc-1d94-433b-b72b-7f9f48dbc049",
+      "name": "워치8"
+     },
+     {
+      "entity": "45b8166d-4dad-4d33-8383-b77ecf26e50b",
+      "name": "갤럭시워치8 클래식"
+     },
+     {
+      "entity": "646fa913-b591-428f-b56d-d6a15bada615",
+      "name": "삼성 갤럭시워치8 강화유리 패키지"
+     },
+     {
+      "entity": "81f7e0fd-394c-425c-91e8-c8eb0f15a679",
+      "name": "갤럭시워치 8 (클래식 포함)"
+     },
+     {
+      "entity": "828ada14-3335-4db6-b8e2-75b7025e475e",
+      "name": "삼성 갤럭시 워치9 스마트워치 강화유리 패키지"
+     },
+     {
+      "entity": "8843ef6a-f107-4050-8177-800949fc9be6",
+      "name": "삼성 갤럭시 워치8 클래식"
+     },
+     {
+      "entity": "9c839bcc-6318-412c-877d-dce722325964",
+      "name": "갤럭시 워치8 44mm"
+     },
+     {
+      "entity": "df3570a8-2466-4021-afe7-aa3d855cb56c",
+      "name": "Samsung Galaxy Watch9"
+     },
+     {
+      "entity": "e2b45265-fa48-483d-832d-ba53c9a0db76",
+      "name": "갤럭시 워치8 클래식 화이트"
+     },
+     {
+      "entity": "f6536a6e-2850-429e-a9a2-78810d7e1422",
+      "name": "삼성 갤럭시 워치9 (44mm)"
+     },
+     {
+      "entity": "fed1535d-43a6-49bc-846e-f572df18ef4c",
+      "name": "삼성 갤럭시 워치8 골프 에디션"
+     }
+    ],
+    [
+     {
+      "entity": "417092e7-c666-4108-b04d-5394b20a783c",
+      "name": "Apple Watch Series 10"
+     },
+     {
+      "entity": "478d7117-070f-4abd-a768-88ad97b9ee71",
+      "name": "Apple Watch Series 12 GPS Aluminum"
+     },
+     {
+      "entity": "67550f77-e739-4c85-b40a-6dbae55a8d90",
+      "name": "Apple Watch Series 11"
+     },
+     {
+      "entity": "97913aca-bc7d-4bd7-96cc-fdd949f00007",
+      "name": "애플워치 Series 10"
+     },
+     {
+      "entity": "9afcf7dd-2a5a-4be5-850a-00671e18f023",
+      "name": "Apple Watch Series 12"
+     },
+     {
+      "entity": "b85044f4-3ccf-46e5-9dc4-2c56ba80eb2b",
+      "name": "애플워치 시리즈 11"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-senior",
+   "name_ko": "텔로나 TP-6 효도폰",
+   "stage": 5,
+   "questions": [
+    "electronics-phones-best-general-4"
+   ],
+   "question_home": "electronics-phones-best-general-4",
+   "candidates": [
+    [
+     {
+      "entity": "07c52004-264f-4de5-9369-f5c1f8713a25",
+      "name": "삼성전자 갤럭시 A16 128GB 4램 듀얼심 LTE 자급제 키즈 효도폰 세금포함"
+     },
+     {
+      "entity": "2495855f-9347-455c-a419-eba078c9107c",
+      "name": "삼성 갤럭시 A17"
+     },
+     {
+      "entity": "2a3658f7-cb64-4872-94b4-8cc520ace48c",
+      "name": "삼성 갤럭시 A16"
+     },
+     {
+      "entity": "30c15787-373f-44f8-b694-9c003061b3f8",
+      "name": "삼성 갤럭시 A18"
+     },
+     {
+      "entity": "64537d37-6f30-4ae0-af98-7de8097f798e",
+      "name": "삼성 갤럭시 A17 LTE"
+     },
+     {
+      "entity": "a6c3228c-8298-408b-b2ad-8d79a19f4237",
+      "name": "삼성전자 갤럭시 A16 LTE"
+     },
+     {
+      "entity": "afd07047-e946-4099-9e10-8327178b48d4",
+      "name": "갤럭시 A18 안심실버폰"
+     },
+     {
+      "entity": "d455c9b0-a57b-4f67-99d9-89511523b6f2",
+      "name": "갤럭시 A18 LTE"
+     }
+    ],
+    [
+     {
+      "entity": "11e9ef56-194b-4da2-91a2-660c0a2cd60a",
+      "name": "ZTE 클래식폴더폰"
+     },
+     {
+      "entity": "5fe83b21-9e28-46b0-8db7-94145d4b10f5",
+      "name": "LG 와인폴더폰"
+     },
+     {
+      "entity": "a8d00041-2efc-4e5b-8030-5a7b76e2f073",
+      "name": "폴더2"
+     },
+     {
+      "entity": "aee4bc9c-34a8-42ea-a8f4-cf79cf9463e3",
+      "name": "LG 폴더 2"
+     },
+     {
+      "entity": "b22ac384-0998-444f-b55f-b3ea09fe38cd",
+      "name": "갤럭시 폴더"
+     },
+     {
+      "entity": "b47a1a45-90a3-4ff6-a4ac-91b7cc79b086",
+      "name": "Samsung Galaxy Folder2"
+     },
+     {
+      "entity": "bca78a08-d313-40b6-8d89-6f952d097fb9",
+      "name": "스타일폴더2"
+     },
+     {
+      "entity": "e77be2ce-30dc-4d35-bfd9-4c6719f84034",
+      "name": "LG 와인폰"
+     },
+     {
+      "entity": "ebf4764b-9b50-44f3-8d4b-5f041bb48966",
+      "name": "스타일폴더2 AT-M140"
+     }
+    ],
+    [
+     {
+      "entity": "2aead941-9af8-41a9-b4cf-65615ec727c9",
+      "name": "삼성 갤럭시 버디4 효도폰"
+     },
+     {
+      "entity": "58cad742-f420-4c6b-9f9d-665064bd90c9",
+      "name": "와이드8"
+     },
+     {
+      "entity": "60f5a16b-42fa-47b7-8109-09f312e11706",
+      "name": "Samsung Galaxy A25"
+     },
+     {
+      "entity": "7c82afcf-86c3-46e5-8c83-093d487b367c",
+      "name": "Samsung Galaxy A23"
+     },
+     {
+      "entity": "adfdaaa7-c2ad-4e62-8548-f6a1c3ef03e8",
+      "name": "갤럭시 A26 5G"
+     },
+     {
+      "entity": "d3edddce-91a3-441b-8e28-2051d7e0609d",
+      "name": "삼성 갤럭시 와이드7 5G 128GB 공기계"
+     },
+     {
+      "entity": "dfc095d0-e55c-4d46-b0a8-150abf86eace",
+      "name": "A25"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-speaker",
+   "name_ko": "벨크란트 HS-25 휴대용 스피커",
+   "stage": 5,
+   "questions": [
+    "electronics-speakers-best-general"
+   ],
+   "question_home": "electronics-speakers-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "15d9a0be-e7af-40f1-8cbb-19e2f0a97d50",
+      "name": "JBL Flip"
+     },
+     {
+      "entity": "2029cbae-2eb9-4376-8a74-0dbf05243ebe",
+      "name": "JBL Flip 6"
+     },
+     {
+      "entity": "7f2273e6-10f1-4ad5-ac5e-db400ae237ff",
+      "name": "JBL 플립 7"
+     }
+    ],
+    [
+     {
+      "entity": "5f32ae21-b819-4939-9760-f0bc9d239a0b",
+      "name": "JBL GO 3"
+     },
+     {
+      "entity": "7e459f3b-f065-4cc7-aa48-186eb2afa84d",
+      "name": "JBL GO 4"
+     },
+     {
+      "entity": "ed77b641-4d23-4256-bfc7-9be773ed1705",
+      "name": "JBL Go 5"
+     }
+    ],
+    [
+     {
+      "entity": "3fc3955f-b821-43c2-a31e-972fb1c8f468",
+      "name": "Bose SoundLink Flex"
+     },
+     {
+      "entity": "f6fa9d32-547a-4585-8686-deedec670994",
+      "name": "보스 사운드링크 플렉스 2세대"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-charge",
+   "name_ko": "텔로나 TC-65 멀티 충전기",
+   "stage": 5,
+   "questions": [
+    "chargers-laptops-multi-device-charging-ko"
+   ],
+   "question_home": "chargers-laptops-multi-device-charging-ko",
+   "candidates": [
+    [
+     {
+      "entity": "167ba615-9ea9-4367-907d-79e651e4628f",
+      "name": "유그린 Nexode Pro 100W / 140W 4포트"
+     },
+     {
+      "entity": "185695fd-33af-4aa9-aa41-8f669fe04461",
+      "name": "유그린 200W"
+     },
+     {
+      "entity": "1c7afc5d-c32d-4ae1-842e-e97cd901a5b7",
+      "name": "Ugreen 100W 디스플레이 멀티 고속충전기 X773"
+     },
+     {
+      "entity": "1d17adbc-c397-47c5-8a26-79b295f7e619",
+      "name": "UGREEN Nexode 200W 데스크탑형"
+     },
+     {
+      "entity": "200bfa6f-2975-4086-aea9-df26b658c90a",
+      "name": "UGREEN Nexode 300W~500W 데스크톱형"
+     },
+     {
+      "entity": "263f0a3a-50b2-4ea4-881d-b0da9789a37d",
+      "name": "UGREEN Nexode 100W"
+     },
+     {
+      "entity": "282ac992-f014-43fa-aa66-57e5c346dbc2",
+      "name": "유그린 Nexode 65W 3포트"
+     },
+     {
+      "entity": "4e7fdd24-c95d-44ea-80c3-f7cee04f504b",
+      "name": "UGREEN CD333"
+     },
+     {
+      "entity": "517d2a6e-82f0-44a8-9801-3fd3b36d79db",
+      "name": "UGREEN Nexode Pro"
+     },
+     {
+      "entity": "7b26e948-3a93-40d8-8733-d3fa80c2b8a9",
+      "name": "UGREEN Nexode Pro 160W GaN 5포트"
+     },
+     {
+      "entity": "89f17336-8ae5-43ab-8c99-4006a82e3202",
+      "name": "유그린 GaN 200W 8포트 PD PPS 멀티 고속충전기 접지형 X766"
+     },
+     {
+      "entity": "8a13b02e-db7b-4352-9de3-d285a0254d86",
+      "name": "유그린 Nexode 200W 6포트 데스크탑 충전기"
+     },
+     {
+      "entity": "9ac38892-7b66-4cb4-97b9-dcb84eec68ea",
+      "name": "UGREEN Nexode Pro X763 160W"
+     },
+     {
+      "entity": "a2230d0e-dc47-4cfc-93a5-f9ab2832aeff",
+      "name": "UGREEN Nexode Pro 160W"
+     },
+     {
+      "entity": "abd6450f-99fe-40bb-9c07-d241bab4a9e2",
+      "name": "유그린 300W 8포트"
+     },
+     {
+      "entity": "bd4342e1-461c-4c3d-b697-4743de757eee",
+      "name": "UGREEN Nexode 100W 5포트"
+     },
+     {
+      "entity": "dcbd1e94-091d-4023-93cb-5a06fc0aa6af",
+      "name": "유그린 넥소드 140W"
+     },
+     {
+      "entity": "e8f51fa0-b30b-47ae-a15e-5332cc150c88",
+      "name": "UGREEN Nexode Pro 65W"
+     },
+     {
+      "entity": "e9f0e3e7-b6cd-47c7-b081-0bb59f568321",
+      "name": "Ugreen 140W GaN 충전기"
+     },
+     {
+      "entity": "ebf232d1-787b-44f9-985f-0d75a7a63b08",
+      "name": "유그린 넥소드 프로 X773"
+     },
+     {
+      "entity": "f4b9bd6b-4fb8-4897-8359-8e30053d8d57",
+      "name": "유그린 Nexode 200W/300W 데스크탑"
+     },
+     {
+      "entity": "f4f57d20-6a29-4277-8312-b855fb59e05c",
+      "name": "유그린 X766"
+     },
+     {
+      "entity": "f74b6c5e-a330-4545-adbf-ad3c78598d52",
+      "name": "유그린"
+     },
+     {
+      "entity": "fd86c1e2-000c-479b-8c7c-c9b1665506c8",
+      "name": "UGREEN Nexode Pro 100W 3포트"
+     }
+    ],
+    [
+     {
+      "entity": "46de5f8e-0290-49f1-8b28-601148372268",
+      "name": "아트뮤 230W 멀티 충전기"
+     },
+     {
+      "entity": "55bd6f13-61ec-4e52-a218-8a41aef55542",
+      "name": "아트뮤 GS610"
+     },
+     {
+      "entity": "580b7ca5-b59b-41ff-81f6-9a5a9b339368",
+      "name": "아트뮤 GS710"
+     },
+     {
+      "entity": "5edd936a-4087-44a8-91c0-bce91451b6e1",
+      "name": "아트뮤 GE1140"
+     },
+     {
+      "entity": "76dedba9-aacc-4d96-a27e-8155518cf59c",
+      "name": "아트뮤 GE410"
+     },
+     {
+      "entity": "89a1aec5-28e5-4537-ad37-1de234f49936",
+      "name": "아트뮤 PD3.1 150W GaN 접지 멀티 초고속 충전기 (GX410)"
+     },
+     {
+      "entity": "90cae38d-f370-4f3a-adc0-2cc9f8dc70bd",
+      "name": "아트뮤 GS210"
+     },
+     {
+      "entity": "96ba3f92-5201-4ca6-a63a-cfcaf7614935",
+      "name": "아트뮤 GS310"
+     },
+     {
+      "entity": "a0368d53-a93e-4659-8b83-d69e00059e1b",
+      "name": "아트뮤 PD 3.2 AVS GaN 접지 멀티 충전기 GB102"
+     },
+     {
+      "entity": "a4df6737-6999-4bf8-9d33-7d90d56a162e",
+      "name": "아트뮤(ARTMU) GaN 접지 충전기 (100W 라인업)"
+     },
+     {
+      "entity": "acc5081e-06d3-46a1-ae0d-95a867bc0524",
+      "name": "아트뮤 PD 3.2 AVS GaN 접지 멀티 충전기 GB103"
+     },
+     {
+      "entity": "b63f85ff-ecce-41b3-a3a0-09062de62d9e",
+      "name": "아트뮤 GS610 100W 3포트"
+     },
+     {
+      "entity": "d6fc276b-70a2-4658-8dea-6e4aeb0685e6",
+      "name": "아트뮤 GN410"
+     },
+     {
+      "entity": "e59b98fd-e358-4310-9aaf-d377ba2d5cd8",
+      "name": "아트뮤 PD PPS 100W 3포트 GaN 접지 충전기 (GS710)"
+     },
+     {
+      "entity": "e6bc4beb-ba8b-4f51-8f75-94bb72e37801",
+      "name": "아트뮤 200W 멀티 충전기"
+     },
+     {
+      "entity": "eeab056a-1f91-440e-bff5-6c0e6cd29d0f",
+      "name": "아트뮤 GS510"
+     }
+    ],
+    [
+     {
+      "entity": "01cd78db-3a45-4e23-81d4-9773192eab83",
+      "name": "벨킨 WCH015kr"
+     },
+     {
+      "entity": "03c92c89-dc85-41d5-b8d5-a7a83568d3bc",
+      "name": "신지모루 OPD 100W"
+     },
+     {
+      "entity": "06e8d13e-cbbf-459e-9e79-105593cc4e5e",
+      "name": "벨킨 부스트차지 프로 140W (WCH014kr)"
+     },
+     {
+      "entity": "335d3c8a-7a06-4308-826f-04e4c0a64e05",
+      "name": "신지모루 오피디 65W"
+     },
+     {
+      "entity": "3511cf1a-4365-4b3d-963b-678c64fa84cd",
+      "name": "벨킨 100W 3포트"
+     },
+     {
+      "entity": "3a951665-a518-4154-ac05-ceb965eac380",
+      "name": "벨킨 WCH016"
+     },
+     {
+      "entity": "50239aa7-24ed-4fd8-ba72-ea4ef9d3723d",
+      "name": "벨킨 100W 듀얼 C타입 초고속"
+     },
+     {
+      "entity": "689a3c7d-5098-42f8-8d2a-e4036fccf7af",
+      "name": "신지모루 O-PD 65W 3포트"
+     },
+     {
+      "entity": "6be08baf-39a9-47df-9433-89a86b0537fa",
+      "name": "벨킨 부스트차지 프로 65W"
+     },
+     {
+      "entity": "6d0b6a3f-cfeb-4ca0-82e6-f93ded696377",
+      "name": "벨킨 BoostCharge Pro WCH016krWH"
+     },
+     {
+      "entity": "84b42af6-1a20-454a-a11a-f32a76573fca",
+      "name": "벨킨 부스트차지 프로 70W 3포트 초고속 충전기 WCH018"
+     },
+     {
+      "entity": "8b426673-bb64-4d8f-aab6-44a9254f17c1",
+      "name": "벨킨 140W 4포트 GaN 충전기 WCH014kr"
+     },
+     {
+      "entity": "8c2743ed-ff15-4703-8af8-9c6be960d710",
+      "name": "신지모루 오피디 140W 접지 4포트 GaN PD3.1 멀티 충전기"
+     },
+     {
+      "entity": "93478a1d-a39a-440f-a287-2233366c629c",
+      "name": "신지모루 오피디"
+     },
+     {
+      "entity": "b45239b1-29e4-48e6-81ee-d598b5050fee",
+      "name": "벨킨 70W 3포트 충전기"
+     },
+     {
+      "entity": "c33c5dae-20d8-45f6-8c60-51ccdfe0a666",
+      "name": "벨킨 공식몰"
+     },
+     {
+      "entity": "cfd9cdcb-2bf6-4eb4-beff-f555412bc472",
+      "name": "신지모루 O-PD 100W 4포트 GaN 접지 생활 고속 충전기"
+     },
+     {
+      "entity": "e63f5957-1cf1-47ab-9e9e-87df6902b723",
+      "name": "신지모루 오피디 140W"
+     },
+     {
+      "entity": "f5dd6839-2403-43c5-812b-90765bf6ebc2",
+      "name": "벨킨 200W 4포트"
+     },
+     {
+      "entity": "f8139bdf-986d-4b2e-9122-a0b13010a79e",
+      "name": "벨킨 부스트차지 프로 PD PPS 200W 4포트 GaN 충전기"
+     },
+     {
+      "entity": "fd3da78d-f6b4-4cec-bbfb-9040caee6528",
+      "name": "벨킨 100W 3포트 GaN 초고속 충전기 듀얼 C타입 USB-A WCH016"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-band",
+   "name_ko": "미피코 MB-15 스마트밴드",
+   "stage": 5,
+   "questions": [
+    "electronics-wearables-best-general-4"
+   ],
+   "question_home": "electronics-wearables-best-general-4",
+   "candidates": [
+    [
+     {
+      "entity": "a7c1931f-cbf4-4211-a661-c37916738866",
+      "name": "삼성 갤럭시핏 3 (Galaxy Fit 3)"
+     }
+    ],
+    [
+     {
+      "entity": "1b546bda-0b54-47ab-9caa-332c1dfa99d6",
+      "name": "샤오미 스마트밴드 10 Pro"
+     },
+     {
+      "entity": "1ec5ab9e-f552-413d-9a3d-843edafc9a37",
+      "name": "Xiaomi Smart Band 11"
+     },
+     {
+      "entity": "2e30dfca-55e5-4504-b7d2-1e247c621d2f",
+      "name": "샤오미 미밴드 10 프로"
+     },
+     {
+      "entity": "3c45443b-0607-4586-9047-8b1187e7cbbf",
+      "name": "미밴드 10 PRO"
+     },
+     {
+      "entity": "598ccf84-59fb-4d02-8b7a-602723cd5d77",
+      "name": "스마트미밴드 11 액티브"
+     },
+     {
+      "entity": "a42605a3-5186-4c41-8e6e-96828e7a0280",
+      "name": "미밴드10프로"
+     },
+     {
+      "entity": "b35a2eca-b99f-4dd6-b008-e78845ed3607",
+      "name": "샤오미 미밴드 11 한글판"
+     },
+     {
+      "entity": "d29119da-b1d1-40e0-b9fe-ea504afa9ba4",
+      "name": "스마트 밴드 10"
+     },
+     {
+      "entity": "d92b4a36-a87e-41a6-9688-b121eb800652",
+      "name": "샤오미 미 밴드 10"
+     },
+     {
+      "entity": "f99985c7-44eb-4232-afad-e3cc1eb268e9",
+      "name": "Xiaomi Smart Band 11 Active"
+     }
+    ],
+    [
+     {
+      "entity": "0310b7ce-3ef8-4c7e-ade2-f4231d7154c6",
+      "name": "화웨이 밴드 11"
+     },
+     {
+      "entity": "0c06a401-8393-415b-b789-e2fb7f80ab4a",
+      "name": "화웨이 밴드 10"
+     },
+     {
+      "entity": "325e6550-fc28-456b-89c9-ba98e50fa577",
+      "name": "화웨이 밴드 8"
+     },
+     {
+      "entity": "3ee7b9e1-e747-4eac-9fa6-65dc768b8c06",
+      "name": "화웨이 밴드 11 프로"
+     },
+     {
+      "entity": "a3f0b3bc-86bd-49ef-b2b9-b3dce6cb6f72",
+      "name": "화웨이 밴드 9"
+     },
+     {
+      "entity": "eaf52de5-a763-4505-a791-28d5f9d4e1d8",
+      "name": "화웨이 밴드 7"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-bank",
+   "name_ko": "미피코 MX-20 보조배터리",
+   "stage": 5,
+   "questions": [
+    "power-banks-ko"
+   ],
+   "question_home": "power-banks-ko",
+   "candidates": [
+    [
+     {
+      "entity": "08a46695-8450-4827-8782-767a6d8721cb",
+      "name": "삼성 EB-P5420"
+     },
+     {
+      "entity": "271991de-1555-4f3c-b647-f5886a7e27b0",
+      "name": "삼성 정품 EB-P5300 (20000mAh, 25W)"
+     },
+     {
+      "entity": "59cfb98d-5a14-4fcc-a8a5-28c27c9620d1",
+      "name": "삼성 EB-P3400"
+     },
+     {
+      "entity": "95229f7b-e916-4111-b993-0dc65d165bb6",
+      "name": "삼성전자 10,000mAh 25W PD 배터리 (EB-P3400)"
+     },
+     {
+      "entity": "9dc51d9d-f3ef-43e0-bc9d-b3f02528e112",
+      "name": "다나와 삼성 45W 보조배터리 _iRrdasSyJM6x5NoP5r6jeA_19"
+     },
+     {
+      "entity": "c22bbf04-2098-4366-9ce2-39a30e09c9a9",
+      "name": "삼성전자 20,000mAh 45W PD 배터리 (EB-P4520)"
+     },
+     {
+      "entity": "f856bf9e-9d82-4be4-84e6-8e3a8377d9e3",
+      "name": "EB-P3400"
+     },
+     {
+      "entity": "fae75395-c186-40ed-b153-032636a44bb7",
+      "name": "삼성 EB-P4520"
+     }
+    ],
+    [
+     {
+      "entity": "1107077c-588e-43f0-9042-a9746f6c232c",
+      "name": "Anker MagGo Nano Power Bank 5,000mAh"
+     },
+     {
+      "entity": "44a8ef4b-a009-4665-97c5-636936732980",
+      "name": "Anker Nano Power Bank 10K 45W"
+     },
+     {
+      "entity": "4d41c42e-4948-4669-9997-963354a914d0",
+      "name": "Anker Nano 10,000mAh"
+     },
+     {
+      "entity": "4db8648b-7a02-4cbc-8717-88bdca7fffa1",
+      "name": "앤커 나노 보조배터리 10000mAh 30W (A1259)"
+     },
+     {
+      "entity": "711e40b2-730d-445a-b185-ab04030f7f12",
+      "name": "앤커 나노 45W"
+     },
+     {
+      "entity": "8a0a4ffc-4f8d-4935-90d1-4dc29f2064c5",
+      "name": "앤커 나노 파워뱅크"
+     },
+     {
+      "entity": "a5f313c1-cb02-4fcf-8660-661d8b1975a5",
+      "name": "앤커 나노 파워뱅크 (10000mAh, 22.5W)"
+     },
+     {
+      "entity": "ae99ed37-796d-4834-ad2c-a9a6061cd768",
+      "name": "앤커 나노 보조배터리 (5,000mAh ~ 10,000mAh)"
+     },
+     {
+      "entity": "ba61f325-9b59-41bd-a443-f4c299659067",
+      "name": "앤커 맥고 나노 (Anker MagGo)"
+     },
+     {
+      "entity": "cc2a5630-2fed-4720-8833-2b43449e635a",
+      "name": "앤커 나노 파워뱅크 10,000mAh (케이블 일체형)"
+     },
+     {
+      "entity": "e21791b7-e2d8-4825-8ba3-f2181c559f3c",
+      "name": "앤커 나노 파워뱅크 A1638"
+     },
+     {
+      "entity": "ea7b8f13-9484-466a-9e88-b3953126243d",
+      "name": "Anker Nano 10K"
+     },
+     {
+      "entity": "ea8b6b40-6ca4-43f7-af05-c9de8def191a",
+      "name": "앤커 나노 파워뱅크 (10K / 45W 또는 고출력 라인)"
+     }
+    ],
+    [
+     {
+      "entity": "1ca0c9e7-cdd2-43af-9fce-5390fcda6ca7",
+      "name": "앤커 프라임 20,100mAh·220W"
+     },
+     {
+      "entity": "2e6e609f-fd38-49ea-b3ca-b8627b42c0bf",
+      "name": "앤커 랩탑 파워뱅크 25,000mAh 165W"
+     },
+     {
+      "entity": "35cd5c17-c9a8-4439-b808-54ad45df72ed",
+      "name": "앤커 랩탑 파워뱅크"
+     },
+     {
+      "entity": "3ba91297-123d-401c-ada5-a5ca15d3ef6a",
+      "name": "앤커 프라임"
+     },
+     {
+      "entity": "5988c0ee-59cf-412a-99e5-2c3db2ec171e",
+      "name": "앤커 프라임 (Anker Prime 737 / 27,650mAh 250W)"
+     },
+     {
+      "entity": "72d760ba-1ccd-4ae1-afa4-2672c15dc26d",
+      "name": "Anker Prime 27,650mAh 250W"
+     },
+     {
+      "entity": "7734c2fe-34c3-4b18-b7be-0f0cebb19daf",
+      "name": "앤커 프라임 26250mAh 300W"
+     },
+     {
+      "entity": "8e5da52f-37b4-4545-9196-7a33c1fc8f4a",
+      "name": "앤커 랩탑 파워뱅크 A1695"
+     },
+     {
+      "entity": "904ef27c-8e0f-427d-b2dd-14e578dbd562",
+      "name": "앤커 프라임(Anker Prime) 고속충전 보조배터리"
+     },
+     {
+      "entity": "9a9166fd-ec78-456f-ad17-ac5254e3eab4",
+      "name": "Anker Prime 20,000mAh"
+     },
+     {
+      "entity": "ab7e49ec-6d42-45b8-a526-36ef6b6017c5",
+      "name": "앤커 랩탑 파워뱅크 25000mAh 165W 고속충전 대용량 기내반입 보조배터리 A1695"
+     },
+     {
+      "entity": "b7c3ec33-67c6-431a-a275-7f896911f287",
+      "name": "Anker 87W 20K (A1383)"
+     },
+     {
+      "entity": "e9968dfd-e93c-497b-8260-e5cf87d43a33",
+      "name": "앤커 (Anker) 프라임"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-case",
+   "name_ko": "귀본 GC-5 튼튼한 휴대폰 케이스",
+   "stage": 5,
+   "questions": [
+    "electronics-phone-accessories-best-general"
+   ],
+   "question_home": "electronics-phone-accessories-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "42580e0b-b885-4ef3-8274-e7c6ce1de9ef",
+      "name": "슈피겐"
+     }
+    ],
+    [
+     {
+      "entity": "08478a7a-63b1-408f-8461-0fc716064f0e",
+      "name": "UAG"
+     }
+    ],
+    [
+     {
+      "entity": "24c4b707-9a1e-4c17-916f-8602cb295a76",
+      "name": "라이노쉴드"
+     },
+     {
+      "entity": "3755f0c8-5ff5-4e8d-8477-25fd05a2c134",
+      "name": "케이스티파이"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "dy-radio",
+   "name_ko": "온재음향 OJ-15 탁상 라디오",
+   "stage": 5,
+   "untracked": true
+  },
+  {
+   "key": "dy-clock",
+   "name_ko": "도각정밀 DC-12 탁상시계",
+   "stage": 5,
+   "untracked": true
+  },
+  {
+   "key": "dy-kit",
+   "name_ko": "귀본 RK-4 휴대폰 수리 키트",
+   "stage": 5,
+   "untracked": true
+  }
+ ]
+}

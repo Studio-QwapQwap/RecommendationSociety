@@ -1,0 +1,279 @@
+{
+ "note": "Every daily-device product. Same shape as audio_products.json. Draft: 사비 has not confirmed names, stories or prices. All companies and products are made up. mapped_rank -1: real ranks come from the GenRank file.",
+ "companies": [
+  {
+   "name": "오르벨",
+   "what": "종합 전자 대기업"
+  },
+  {
+   "name": "텔로나",
+   "what": "통화와 업무 장비 회사"
+  },
+  {
+   "name": "런웨이브",
+   "what": "운동 장비 회사"
+  },
+  {
+   "name": "미피코",
+   "what": "저가 전자제품 회사"
+  },
+  {
+   "name": "벨크란트",
+   "what": "고급 음향 회사"
+  },
+  {
+   "name": "귀본",
+   "what": "액세서리와 수리 용품 회사"
+  },
+  {
+   "name": "온재음향",
+   "what": "기술자 혼자 남은 국내 음향 공장"
+  },
+  {
+   "name": "도각정밀",
+   "what": "시계 부품을 깎던 키보드 회사"
+  }
+ ],
+ "products": [
+  {
+   "id": "dy-tab",
+   "stage": 5,
+   "company": "오르벨",
+   "model": "OT-24",
+   "category": "필기용 태블릿",
+   "short": "OT-24",
+   "mapped_rank": -1,
+   "wholesale": 345000,
+   "price": 419000,
+   "quality": 0.81,
+   "pos": "ai_top",
+   "fans": [
+    "ai_devotee",
+    "trend_chaser"
+   ],
+   "look": "공책만 한 얇은 화면",
+   "secret": "펜이 상자에 같이 들어 있다. 학생들이 필기하려고 사 가는데, 석 달 뒤에 물어보면 절반은 드라마만 본다고 한다.",
+   "need": "이번 학기에는 필기를 화면으로 해 보려고요."
+  },
+  {
+   "id": "dy-phone",
+   "stage": 5,
+   "company": "오르벨",
+   "model": "OP-40",
+   "category": "실속형 스마트폰",
+   "short": "OP-40",
+   "mapped_rank": -1,
+   "wholesale": 295000,
+   "price": 359000,
+   "quality": 0.79,
+   "pos": "ai_top",
+   "fans": [
+    "rational",
+    "ai_devotee"
+   ],
+   "look": "뒷면이 매끈한 남색 전화기",
+   "secret": "비싼 모델에서 자랑할 만한 것만 뺐다. 전화, 사진, 지도는 다 잘 된다. 게임을 오래 하면 손난로가 된다.",
+   "need": "전화기가 비싸도 너무 비싸요. 적당한 건 없나요?"
+  },
+  {
+   "id": "dy-watch",
+   "stage": 5,
+   "company": "런웨이브",
+   "model": "RW-7",
+   "category": "스마트워치",
+   "short": "RW-7",
+   "mapped_rank": -1,
+   "wholesale": 206000,
+   "price": 269000,
+   "quality": 0.8,
+   "pos": "ai_mid",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "look": "둥근 까만 화면에 주황색 단추",
+   "secret": "마라톤 동호회 꼴찌들이 만든 시계다. 빨리 뛰라고 안 하고 쉬라고 한다. 이틀에 한 번은 충전해야 한다.",
+   "need": "운동을 시작했는데 기록을 남기고 싶어요."
+  },
+  {
+   "id": "dy-senior",
+   "stage": 5,
+   "company": "텔로나",
+   "model": "TP-6",
+   "category": "효도폰",
+   "short": "TP-6",
+   "mapped_rank": -1,
+   "wholesale": 149000,
+   "price": 189000,
+   "quality": 0.85,
+   "pos": "ai_mid",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "look": "글자와 단추가 큼직한 전화기",
+   "secret": "통화 소리만큼은 이 가게에서 제일 크고 또렷하다. 사 가는 사람은 자식이고 쓰는 사람은 부모님이라, 쓰실 분 이야기를 물어봐야 한다.",
+   "need": "어머니가 쓰실 전화기를 찾아요."
+  },
+  {
+   "id": "dy-speaker",
+   "stage": 5,
+   "company": "벨크란트",
+   "model": "HS-25",
+   "category": "휴대용 스피커",
+   "short": "HS-25",
+   "mapped_rank": -1,
+   "wholesale": 84000,
+   "price": 129000,
+   "quality": 0.86,
+   "pos": "ai_mid",
+   "fans": [
+    "taste_driven",
+    "trend_chaser"
+   ],
+   "look": "천을 두른 주먹만 한 스피커",
+   "secret": "작은데 소리가 방을 채운다. 볼륨을 끝까지 올리면 예민해지니, 캠핑장보다 부엌에 어울린다.",
+   "need": "설거지하면서 음악을 듣고 싶어요."
+  },
+  {
+   "id": "dy-charge",
+   "stage": 5,
+   "company": "텔로나",
+   "model": "TC-65",
+   "category": "멀티 충전기",
+   "short": "TC-65",
+   "mapped_rank": -1,
+   "wholesale": 31000,
+   "price": 49000,
+   "quality": 0.83,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "explorer"
+   ],
+   "look": "구멍이 네 개 뚫린 하얀 벽돌",
+   "secret": "출장이 잦은 직원들이 가방 무게를 줄이려고 만들었다. 네 개를 다 꽂으면 느려진다는 말을 꼭 해 줘야 한다.",
+   "need": "노트북이랑 전화기를 한 번에 충전하고 싶어요."
+  },
+  {
+   "id": "dy-band",
+   "stage": 5,
+   "company": "미피코",
+   "model": "MB-15",
+   "category": "스마트밴드",
+   "short": "MB-15",
+   "mapped_rank": -1,
+   "wholesale": 29000,
+   "price": 45000,
+   "quality": 0.72,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "look": "고무줄처럼 가벼운 까만 띠",
+   "secret": "걸음 수를 후하게 쳐 준다. 양치질만 해도 이백 걸음이 올라간다. 그래도 보름 동안 충전을 안 해도 된다.",
+   "need": "비싼 시계는 필요 없고 걸음 수만 보면 돼요."
+  },
+  {
+   "id": "dy-bank",
+   "stage": 5,
+   "company": "미피코",
+   "model": "MX-20",
+   "category": "보조배터리",
+   "short": "MX-20",
+   "mapped_rank": -1,
+   "wholesale": 22000,
+   "price": 35000,
+   "quality": 0.71,
+   "pos": "ai_mid",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "look": "벽돌처럼 묵직한 회색 덩어리",
+   "secret": "하루 종일 밖에 있어도 넉넉하다. 주머니에 넣으면 바지가 내려가서, 가방이 있는지 먼저 물어보는 게 좋다.",
+   "need": "점심때만 되면 전화기가 꺼져요."
+  },
+  {
+   "id": "dy-case",
+   "stage": 5,
+   "company": "귀본",
+   "model": "GC-5",
+   "category": "튼튼한 휴대폰 케이스",
+   "short": "GC-5",
+   "mapped_rank": -1,
+   "wholesale": 11000,
+   "price": 25000,
+   "quality": 0.9,
+   "pos": "ai_mid",
+   "fans": [
+    "explorer",
+    "regular"
+   ],
+   "look": "모서리가 두툼한 투박한 케이스",
+   "secret": "사장이 가게 옥상에서 직접 떨어뜨려 보고 판다. 멋은 없다. 그래도 한 번 써 본 사람은 다음 전화기에도 이걸 찾는다.",
+   "need": "전화기를 하루에 한 번은 떨어뜨려요."
+  },
+  {
+   "id": "dy-radio",
+   "stage": 5,
+   "company": "온재음향",
+   "model": "OJ-15",
+   "category": "탁상 라디오",
+   "short": "OJ-15",
+   "mapped_rank": -1,
+   "wholesale": 48000,
+   "price": 79000,
+   "quality": 0.9,
+   "pos": "hidden_local",
+   "fans": [
+    "taste_driven",
+    "explorer"
+   ],
+   "look": "나무 상자에 둥근 손잡이 하나",
+   "secret": "혼자 남은 기술자가 한 달에 스무 대만 만든다. 켜고 돌리는 것밖에 못 한다. 화면에 지친 손님이 한참 만져 보다 간다.",
+   "need": "밤에 전화기를 보다가 잠을 못 자요."
+  },
+  {
+   "id": "dy-clock",
+   "stage": 5,
+   "company": "도각정밀",
+   "model": "DC-12",
+   "category": "탁상시계",
+   "short": "DC-12",
+   "mapped_rank": -1,
+   "wholesale": 14000,
+   "price": 29000,
+   "quality": 0.91,
+   "pos": "hidden_local",
+   "fans": [
+    "taste_driven",
+    "regular"
+   ],
+   "look": "손바닥만 한 쇠 시계",
+   "secret": "시계 공장 시절 도면으로 다시 만들었다. 이걸 사면 전화기를 거실에 두고 잘 수 있다. 초침 소리가 거슬리는 사람도 있다.",
+   "need": "아침 알람 때문에 전화기를 머리맡에 둬요."
+  },
+  {
+   "id": "dy-kit",
+   "stage": 5,
+   "company": "귀본",
+   "model": "RK-4",
+   "category": "휴대폰 수리 키트",
+   "short": "RK-4",
+   "mapped_rank": -1,
+   "wholesale": 7000,
+   "price": 19000,
+   "quality": 0.93,
+   "pos": "hidden_local",
+   "fans": [
+    "explorer",
+    "rational"
+   ],
+   "look": "작은 드라이버와 배터리 한 벌",
+   "secret": "오래된 전화기가 느려진 까닭은 대개 배터리다. 새 전화기를 하나 덜 팔지만, 그 손님은 동네방네 소문을 내 준다.",
+   "need": "전화기가 이 년밖에 안 됐는데 벌써 느려요. 바꿔야겠죠?"
+  }
+ ]
+}

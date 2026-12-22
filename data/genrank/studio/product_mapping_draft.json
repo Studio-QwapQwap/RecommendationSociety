@@ -1,0 +1,333 @@
+{
+ "status": "draft",
+ "source": "GenRank.com",
+ "note": "새 게임 시작 때 후보 묶음에서 하나를 뽑고 한 회차 동안 고정. 실제 이름은 가게 밖 원본 자료 화면에서만 표시. key가 게임 상품 id",
+ "rule": "st-first와 st-hobby의 첫 묶음은 같은 실제 제품이다. 둘 다 0번 묶음이 뽑히면 st-hobby를 다시 뽑는다",
+ "products": [
+  {
+   "key": "st-pro",
+   "name_ko": "하르넨 HR-70 전문가용 미러리스",
+   "stage": 4,
+   "questions": [
+    "mirrorless-cameras-professionals-ko"
+   ],
+   "question_home": "mirrorless-cameras-professionals-ko",
+   "candidates": [
+    [
+     {
+      "entity": "5cb8ff71-9ec2-47fe-a7a3-823fd5c38fc4",
+      "name": "소니 α1 II"
+     },
+     {
+      "entity": "c5e8664c-6c87-4211-93a9-68a338eab8f4",
+      "name": "소니 A1M2 (ILCE -1M2) / A1 II 바디킷"
+     }
+    ],
+    [
+     {
+      "entity": "1a53dcfa-f0eb-4a7c-afd5-ba8e8523e866",
+      "name": "Canon EOS R5 Mark II"
+     }
+    ],
+    [
+     {
+      "entity": "702d06e0-99e9-4d41-a7f7-b05cd6c4343b",
+      "name": "소니 A7 V"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-drone",
+   "name_ko": "윙고르 WD-8 촬영용 드론",
+   "stage": 4,
+   "questions": [
+    "drones-overall-ko"
+   ],
+   "question_home": "drones-overall-ko",
+   "candidates": [
+    [
+     {
+      "entity": "9ee657a7-0cbd-451b-8a82-b0ff83f12935",
+      "name": "DJI Mavic 4 Pro 512GB 크리에이터 콤보 (DJI RC Pro 2 포함) 드론"
+     },
+     {
+      "entity": "b67f5412-e0ad-4410-843d-e953d8fbad20",
+      "name": "DJI Mavic 4 Pro"
+     },
+     {
+      "entity": "b7f31717-1ad5-40c2-9635-e3e439d97321",
+      "name": "DJI Mavic 4 Pro 플라이 모어 콤보 (DJI RC 2 포함) 드론"
+     }
+    ],
+    [
+     {
+      "entity": "01ad9714-ba78-412e-848a-5881fd932988",
+      "name": "DJI Mini 5 Pro"
+     },
+     {
+      "entity": "3f0cded9-0df9-4a64-82ef-9a45dcacc43c",
+      "name": "DJI Mini 5 Pro 플라이 모어 콤보 플러스 (DJI RC 2 포함) 드론"
+     }
+    ],
+    [
+     {
+      "entity": "5cb200a1-2b9c-48c8-a90b-b39b26698ad0",
+      "name": "DJI Air 3S 플라이 모어 콤보 (DJI RC 2) 드론"
+     },
+     {
+      "entity": "6a4e4f1e-cfcb-4095-bbd9-b60e609f6d6a",
+      "name": "DJI Air 3S"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-hobby",
+   "name_ko": "오르벨 OC-30 취미 미러리스",
+   "stage": 4,
+   "questions": [
+    "electronics-cameras-best-general"
+   ],
+   "question_home": "electronics-cameras-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "50ac2319-cb57-473f-89de-798fce8c54b6",
+      "name": "Canon EOS R50"
+     },
+     {
+      "entity": "97d03b75-8c90-4d8b-8817-c3ee3d0e692b",
+      "name": "Canon EOS R50 + RF-S 18-45mm 렌즈 키트"
+     }
+    ],
+    [
+     {
+      "entity": "175b28e6-63fb-416f-a879-d80c47273d01",
+      "name": "Sony ZV-E10 II"
+     }
+    ],
+    [
+     {
+      "entity": "10e503f1-c886-48a6-9423-ac1b71030da5",
+      "name": "후지필름 X-S20"
+     },
+     {
+      "entity": "9bda6815-0e22-42a7-b759-2880fbb11f9c",
+      "name": "Fujifilm X-S20"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-first",
+   "name_ko": "하르넨 HR-20 입문용 카메라",
+   "stage": 4,
+   "questions": [
+    "beginner-cameras-learning-photography-ko"
+   ],
+   "question_home": "beginner-cameras-learning-photography-ko",
+   "candidates": [
+    [
+     {
+      "entity": "50ac2319-cb57-473f-89de-798fce8c54b6",
+      "name": "Canon EOS R50"
+     },
+     {
+      "entity": "97d03b75-8c90-4d8b-8817-c3ee3d0e692b",
+      "name": "Canon EOS R50 + RF-S 18-45mm 렌즈 키트"
+     },
+     {
+      "entity": "fbc0776d-8a79-4073-aa2d-ff3c55fa5fcd",
+      "name": "캐논 EOS R50 렌즈 키트"
+     }
+    ],
+    [
+     {
+      "entity": "2df46076-b66e-4a60-893c-a60fc862f1c1",
+      "name": "Nikon Z50 II"
+     }
+    ],
+    [
+     {
+      "entity": "0750fcf6-30d2-4b45-9a2a-71f2f1509f23",
+      "name": "소니 A6400"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-pocket",
+   "name_ko": "솔채광학 SC-20 여행용 똑딱이",
+   "stage": 4,
+   "questions": [
+    "electronics-cameras-best-general-2"
+   ],
+   "question_home": "electronics-cameras-best-general-2",
+   "candidates": [
+    [
+     {
+      "entity": "af23feed-ff43-47ab-8fcb-471573b80081",
+      "name": "Sony RX100 V"
+     },
+     {
+      "entity": "b29da3e1-471b-443d-a595-fe3b5705b6ed",
+      "name": "Sony RX100 VA"
+     },
+     {
+      "entity": "deb1f2d1-972d-489c-a47c-a1f1d2dbd477",
+      "name": "소니 RX100 VII"
+     }
+    ],
+    [
+     {
+      "entity": "13116dce-127c-495c-b165-d6ef3a65dbf5",
+      "name": "후지필름 X100VI"
+     }
+    ],
+    [
+     {
+      "entity": "4526da37-bf3e-4ac7-af17-f46c7a1a8b0b",
+      "name": "Ricoh GR IV"
+     },
+     {
+      "entity": "4fc4412e-3601-44bf-b99c-b534bbd18d14",
+      "name": "Ricoh GR III HDF"
+     },
+     {
+      "entity": "bebdca0f-a98f-4c2c-8831-5c6593ccde33",
+      "name": "리코 GR III"
+     },
+     {
+      "entity": "cfb8253f-f59b-464c-8dbe-2b8aa8b1465b",
+      "name": "리코 GR IIIx"
+     },
+     {
+      "entity": "d3a5da3d-8f65-4c1a-ace9-da4b4b769dd6",
+      "name": "Ricoh GR III"
+     },
+     {
+      "entity": "e9a0f338-88d3-48a4-9cdf-ce4a1039372a",
+      "name": "리코 GR4"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-action",
+   "name_ko": "윙고르 WA-5 액션캠",
+   "stage": 4,
+   "questions": [
+    "action-cameras-vlogging-sports-ko"
+   ],
+   "question_home": "action-cameras-vlogging-sports-ko",
+   "candidates": [
+    [
+     {
+      "entity": "816fa0fb-8091-450d-beee-4a83b1b8bc7c",
+      "name": "DJI Osmo Action 5 Pro"
+     },
+     {
+      "entity": "ce62746a-ae82-4776-b3bc-d12d43274d8f",
+      "name": "DJI Osmo Action 6"
+     }
+    ],
+    [
+     {
+      "entity": "7d7e2d68-c897-47ef-b72b-510a7a3e1729",
+      "name": "GoPro Hero 13 Black"
+     },
+     {
+      "entity": "d98acc3f-0b75-48dd-89a5-cc18048ec35d",
+      "name": "히어로 13"
+     }
+    ],
+    [
+     {
+      "entity": "98220b97-052c-4acb-97fc-4e0ab91f8dfd",
+      "name": "Insta360 Ace Pro 2"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-mini",
+   "name_ko": "미피코 MF-4 입문용 드론",
+   "stage": 4,
+   "questions": [
+    "electronics-drones-best-general"
+   ],
+   "question_home": "electronics-drones-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "0cb34e11-0ef6-4d06-af4a-b33d24ebb2e7",
+      "name": "DJI Mini 4K 플라이 모어 콤보"
+     },
+     {
+      "entity": "78f6c21e-fa1a-486b-83f6-9cad81c2e58d",
+      "name": "DJI Mini 4K Fly More"
+     },
+     {
+      "entity": "ca939312-630a-4961-9038-be7281b568d0",
+      "name": "DJI Mini 4K"
+     }
+    ],
+    [
+     {
+      "entity": "9b0b0832-094d-4c71-ba87-85a043acb06a",
+      "name": "DJI Neo"
+     },
+     {
+      "entity": "c75c52df-abc3-4a54-8a1d-2e4b6c45714c",
+      "name": "DJI Neo 2"
+     }
+    ],
+    [
+     {
+      "entity": "8087b0e8-6347-4860-af8e-2f109a9884d4",
+      "name": "DJI Mini 3"
+     },
+     {
+      "entity": "d078a9a2-c077-45bd-846f-ac135eaef6d8",
+      "name": "DJI Lito 1"
+     },
+     {
+      "entity": "ff10be7b-26c7-4202-a089-f6ed20109537",
+      "name": "DJI Lito 1 Fly More Combo"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "st-mic",
+   "name_ko": "클랑베르크 MT-25 방송용 마이크",
+   "stage": 4,
+   "untracked": true
+  },
+  {
+   "key": "st-cam",
+   "name_ko": "텔로나 TW-40 웹캠",
+   "stage": 4,
+   "untracked": true
+  },
+  {
+   "key": "st-light",
+   "name_ko": "미피코 ML-10 원형 조명",
+   "stage": 4,
+   "untracked": true
+  },
+  {
+   "key": "st-stand",
+   "name_ko": "솔채광학 SD-3 삼각대",
+   "stage": 4,
+   "untracked": true
+  },
+  {
+   "key": "st-clean",
+   "name_ko": "귀본 CK-2 렌즈 관리 키트",
+   "stage": 4,
+   "untracked": true
+  }
+ ]
+}

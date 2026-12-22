@@ -1,7 +1,9 @@
 {
- "note": "The corners of the electronics shop, in the order the player opens them. To add one: put its product file next to this one, draw item_<id>.png for every product, and add a line here. products: file in the shape of audio_products.json. genrank: weekly answers built by scripts/build-godot-genrank.mjs, \"\" while there are none (its products then show as not ranked). name_ko: on the sign in the shop. wants: what a customer comes in for, used in \"… 보러 왔는데\". The first corner opens with the shop and grows once; every later corner is one contract. Optional numbers replace those in CORNER (market_rules.gd): cost, first_stock, regulars, days, shoppers.",
+ "note": "The corners of the electronics shop, in the order the player opens them. To add one: put its product file next to this one, draw item_<id>.png for every product, and add a line here. products: file in the shape of audio_products.json. genrank: weekly answers built by scripts/build-godot-genrank.mjs, \"\" while there are none (its products then show as not ranked). name_ko: on the sign in the shop. wants: what a customer comes in for, used in \"… 보러 왔는데\". The first corner opens with the shop and grows once; every later corner is one contract. Optional numbers replace those in CORNER (market_rules.gd): cost, first_stock, regulars, days, shoppers, rent_more, staff_more.",
  "corners": [
   {"id": "audio", "name_ko": "오디오", "wants": "이어폰", "products": "audio_products.json", "genrank": "genrank_audio.json"},
-  {"id": "gaming", "name_ko": "게이밍 기어", "wants": "게임 장비", "products": "gaming_products.json", "genrank": "genrank_gaming.json", "cost": 400000, "first_stock": 1, "shoppers": 4}
+  {"id": "gaming", "name_ko": "게이밍 기어", "wants": "게임 장비", "products": "gaming_products.json", "genrank": "genrank_gaming.json", "cost": 400000, "first_stock": 1, "shoppers": 4},
+  {"id": "studio", "name_ko": "촬영 장비", "wants": "촬영 장비", "products": "studio_products.json", "genrank": "genrank_studio.json", "cost": 600000, "first_stock": 1, "shoppers": 3, "rent_more": 120000, "staff_more": 20000},
+  {"id": "daily", "name_ko": "일상 기기", "wants": "일상 기기", "products": "daily_products.json", "genrank": "genrank_daily.json", "cost": 500000, "first_stock": 1, "shoppers": 4, "rent_more": 80000, "staff_more": 20000}
  ]
 }

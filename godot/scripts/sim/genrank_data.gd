@@ -53,10 +53,11 @@ func draw_mapping(rng: RandomNumberGenerator, stage: int = 1, taken: Dictionary 
 	var products: Array = measured()["products"].filter(func(x): return int(x["stage"]) == stage) if opens.is_empty() else opens["answers"].get("products", [])
 	for p in products:
 		var pool: Array = []
-		for group in p["candidates"]:
-			var free: Array = group.filter(func(e): return not used.has(e))
-			if not free.is_empty():
-				pool.append(free)
+		for group in p["candidates"]: # a group is one real product under its several names
+			if not group.any(func(e): return used.has(e)):
+				pool.append(group)
+		if pool.is_empty():
+			pool = p["candidates"]
 		var pick: Array = pool[rng.randi() % pool.size()]
 		for e in pick:
 			used[e] = true

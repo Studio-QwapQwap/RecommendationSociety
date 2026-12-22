@@ -1,0 +1,279 @@
+{
+ "note": "Every studio product. Same shape as audio_products.json. Draft: 사비 has not confirmed names, stories or prices. All companies and products are made up. mapped_rank -1: real ranks come from the GenRank file.",
+ "companies": [
+  {
+   "name": "하르넨",
+   "what": "카메라 회사"
+  },
+  {
+   "name": "윙고르",
+   "what": "드론과 액션캠 회사"
+  },
+  {
+   "name": "솔채광학",
+   "what": "렌즈를 깎는 작은 공방"
+  },
+  {
+   "name": "오르벨",
+   "what": "종합 전자 대기업"
+  },
+  {
+   "name": "클랑베르크",
+   "what": "녹음실 장비 회사"
+  },
+  {
+   "name": "텔로나",
+   "what": "통화와 업무 장비 회사"
+  },
+  {
+   "name": "미피코",
+   "what": "저가 전자제품 회사"
+  },
+  {
+   "name": "귀본",
+   "what": "액세서리와 수리 용품 회사"
+  }
+ ],
+ "products": [
+  {
+   "id": "st-pro",
+   "stage": 4,
+   "company": "하르넨",
+   "model": "HR-70",
+   "category": "전문가용 미러리스",
+   "short": "HR-70",
+   "mapped_rank": -1,
+   "wholesale": 509000,
+   "price": 629000,
+   "quality": 0.84,
+   "pos": "ai_top",
+   "fans": [
+    "ai_devotee",
+    "rational"
+   ],
+   "look": "묵직하고 까만, 단추가 많은 카메라",
+   "secret": "사진관을 삼 대째 하던 집안이 만든 회사다. 결과물은 흠잡을 데가 없지만, 메뉴가 너무 많아서 처음 켠 사람은 십 분쯤 헤맨다.",
+   "need": "다음 달부터 결혼식 촬영을 맡았어요. 믿고 쓸 게 필요해요."
+  },
+  {
+   "id": "st-drone",
+   "stage": 4,
+   "company": "윙고르",
+   "model": "WD-8",
+   "category": "촬영용 드론",
+   "short": "WD-8",
+   "mapped_rank": -1,
+   "wholesale": 394000,
+   "price": 489000,
+   "quality": 0.81,
+   "pos": "ai_top",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "look": "접으면 물통만 한 회색 드론",
+   "secret": "바람이 불어도 화면이 안 흔들린다. 대신 어디서나 날릴 수 있는 게 아니라서, 비행 금지 구역을 꼭 알려 줘야 한다.",
+   "need": "바다 위에서 내려다보는 영상을 찍고 싶어요."
+  },
+  {
+   "id": "st-hobby",
+   "stage": 4,
+   "company": "오르벨",
+   "model": "OC-30",
+   "category": "취미 미러리스",
+   "short": "OC-30",
+   "mapped_rank": -1,
+   "wholesale": 362000,
+   "price": 459000,
+   "quality": 0.8,
+   "pos": "ai_mid",
+   "fans": [
+    "trend_chaser",
+    "rational"
+   ],
+   "look": "은색 테를 두른 가벼운 카메라",
+   "secret": "대기업답게 고장이 적고 설명서가 친절하다. 누구에게 권해도 욕은 안 먹는데, 두고두고 아끼는 사람도 드물다.",
+   "need": "주말에 산책하면서 찍을 카메라를 찾아요."
+  },
+  {
+   "id": "st-first",
+   "stage": 4,
+   "company": "하르넨",
+   "model": "HR-20",
+   "category": "입문용 카메라",
+   "short": "HR-20",
+   "mapped_rank": -1,
+   "wholesale": 254000,
+   "price": 329000,
+   "quality": 0.82,
+   "pos": "ai_mid",
+   "fans": [
+    "ai_devotee",
+    "regular"
+   ],
+   "look": "손잡이가 큼직한 첫 카메라",
+   "secret": "화면이 지금 뭘 만지는지 말로 풀어 준다. 반년쯤 지나면 설명이 귀찮아지는데, 그때가 다음 카메라를 살 때다.",
+   "need": "사진을 배워 보려고요. 뭐부터 사야 할지 모르겠어요."
+  },
+  {
+   "id": "st-pocket",
+   "stage": 4,
+   "company": "솔채광학",
+   "model": "SC-20",
+   "category": "여행용 똑딱이",
+   "short": "SC-20",
+   "mapped_rank": -1,
+   "wholesale": 226000,
+   "price": 299000,
+   "quality": 0.86,
+   "pos": "ai_mid",
+   "fans": [
+    "taste_driven",
+    "explorer"
+   ],
+   "look": "도시락 뚜껑처럼 납작한 카메라",
+   "secret": "현미경 렌즈를 깎던 작은 공방이 만든다. 확대가 안 된다. 가까이 찍고 싶으면 걸어가야 하고, 그게 좋다는 손님이 꼭 있다.",
+   "need": "여행 가방에 쏙 들어가는 카메라가 있을까요?"
+  },
+  {
+   "id": "st-action",
+   "stage": 4,
+   "company": "윙고르",
+   "model": "WA-5",
+   "category": "액션캠",
+   "short": "WA-5",
+   "mapped_rank": -1,
+   "wholesale": 163000,
+   "price": 219000,
+   "quality": 0.8,
+   "pos": "ai_mid",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "look": "성냥갑만 한 네모난 카메라",
+   "secret": "물에 빠뜨려도 자전거에서 떨어뜨려도 멀쩡하다. 어두운 데서는 화면이 지글거려서 밤 산책용으로는 말려야 한다.",
+   "need": "자전거 타면서 영상을 찍어 보고 싶어요."
+  },
+  {
+   "id": "st-mini",
+   "stage": 4,
+   "company": "미피코",
+   "model": "MF-4",
+   "category": "입문용 드론",
+   "short": "MF-4",
+   "mapped_rank": -1,
+   "wholesale": 88000,
+   "price": 129000,
+   "quality": 0.7,
+   "pos": "ai_mid",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "look": "날개마다 고무 테를 두른 장난감 같은 드론",
+   "secret": "벽에 부딪히라고 만든 드론이다. 거실에서 연습하기에 딱 좋고, 밖에서는 산들바람에도 떠내려간다.",
+   "need": "아이랑 드론을 처음 날려 보려고요."
+  },
+  {
+   "id": "st-mic",
+   "stage": 4,
+   "company": "클랑베르크",
+   "model": "MT-25",
+   "category": "방송용 마이크",
+   "short": "MT-25",
+   "mapped_rank": -1,
+   "wholesale": 97000,
+   "price": 149000,
+   "quality": 0.88,
+   "pos": "hidden_local",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "look": "굵고 까만 쇠막대 모양",
+   "secret": "녹음실에서 쓰던 마이크를 책상용으로 줄였다. 영상은 화질보다 소리가 나쁠 때 먼저 꺼진다는 걸 아는 사람만 찾는다.",
+   "need": "영상 조회수가 안 나와요. 카메라를 바꿔야 할까요?"
+  },
+  {
+   "id": "st-cam",
+   "stage": 4,
+   "company": "텔로나",
+   "model": "TW-40",
+   "category": "웹캠",
+   "short": "TW-40",
+   "mapped_rank": -1,
+   "wholesale": 36000,
+   "price": 59000,
+   "quality": 0.79,
+   "pos": "hidden_local",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "look": "모니터 위에 얹는 까만 막대",
+   "secret": "회의용으로 만들어서 얼굴 색을 자연스럽게 잡는다. 방송을 시작하는 사람에게는 비싼 카메라보다 이쪽이 먼저다.",
+   "need": "집에서 방송을 해 볼까 하는데 큰 카메라는 부담돼요."
+  },
+  {
+   "id": "st-light",
+   "stage": 4,
+   "company": "미피코",
+   "model": "ML-10",
+   "category": "원형 조명",
+   "short": "ML-10",
+   "mapped_rank": -1,
+   "wholesale": 16000,
+   "price": 29000,
+   "quality": 0.74,
+   "pos": "hidden_local",
+   "fans": [
+    "regular",
+    "trend_chaser"
+   ],
+   "look": "하얀 도넛처럼 생긴 조명",
+   "secret": "싸고 가볍고 잘 넘어진다. 그래도 어두운 방에서는 카메라를 바꾸는 것보다 이걸 켜는 게 더 티가 난다.",
+   "need": "방에서 찍으면 얼굴이 칙칙하게 나와요."
+  },
+  {
+   "id": "st-stand",
+   "stage": 4,
+   "company": "솔채광학",
+   "model": "SD-3",
+   "category": "삼각대",
+   "short": "SD-3",
+   "mapped_rank": -1,
+   "wholesale": 55000,
+   "price": 89000,
+   "quality": 0.91,
+   "pos": "hidden_local",
+   "fans": [
+    "explorer",
+    "taste_driven"
+   ],
+   "look": "나무 다리가 달린 옛날식 삼각대",
+   "secret": "현미경 받침을 만들던 솜씨로 깎았다. 무거워서 여행에는 못 들고 가지만, 한번 세우면 바람에도 꿈쩍 않는다.",
+   "need": "밤에 찍으면 사진이 다 흔들려요."
+  },
+  {
+   "id": "st-clean",
+   "stage": 4,
+   "company": "귀본",
+   "model": "CK-2",
+   "category": "렌즈 관리 키트",
+   "short": "CK-2",
+   "mapped_rank": -1,
+   "wholesale": 6000,
+   "price": 17000,
+   "quality": 0.92,
+   "pos": "hidden_local",
+   "fans": [
+    "explorer",
+    "regular"
+   ],
+   "look": "고무 바람통과 부드러운 천 한 장",
+   "secret": "사진이 뿌옇다는 손님 열에 셋은 렌즈에 손자국이 묻어 있다. 새 카메라를 못 파는 대신 단골이 생긴다.",
+   "need": "사진이 자꾸 뿌옇게 나와요. 카메라가 오래돼서 그런가요?"
+  }
+ ]
+}

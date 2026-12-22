@@ -91,7 +91,9 @@ const FLOOR_ROWS := 10 # a bigger shop has more, see floor_rows()
 const CITIZEN_NAMES := ["민수", "지현", "서준", "하윤", "도윤", "수빈", "예진", "현우", "소연", "태현", "유진", "지훈"]
 ## Customers who only come once the shop has grown, by the stage that brings them. wallet: how much more than others they can spend.
 const NEW_CITIZENS := {2: [["나래", 1.0], ["성호", 1.0], ["다온", 1.5], ["보람", 1.0], ["은주", 1.0], ["마루", 1.2]],
-	3: [["준서", 1.0], ["아름", 1.2], ["태오", 1.0], ["미소", 1.0], ["규리", 1.4], ["한별", 1.0]]}
+	3: [["준서", 1.0], ["아름", 1.2], ["태오", 1.0], ["미소", 1.0], ["규리", 1.4], ["한별", 1.0]],
+	4: [["해인", 1.2], ["도경", 1.4], ["찬미", 1.0], ["우진", 1.0], ["세라", 1.2]],
+	5: [["복순", 1.0], ["기태", 1.2], ["라온", 1.0], ["정호", 1.0], ["은별", 1.0]]}
 const ARCHETYPES := ["ai_devotee", "rational", "taste_driven", "trend_chaser", "regular", "explorer"]
 
 # Persistent Game Data Dictionary
@@ -102,6 +104,7 @@ var is_open: bool = false
 var clock_hour: float = 9.0
 var sim_speed: int = 1
 var carrying_box_id: String = ""
+var cart: Array = [] # ids of the boxes piled on the carried one, once the shop has a corner far from the door
 var stocker_box_id: String = "" # box in the hired stocker's hands
 var build_mode: String = "none" # "none" | "move" | "place" | "remove"
 var build_place_def_id: String = ""
@@ -698,6 +701,7 @@ func _reset_live_day_vars() -> void:
 	is_open = false
 	clock_hour = 9.0
 	carrying_box_id = ""
+	cart = []
 	stocker_box_id = ""
 	build_mode = "none"
 	build_moving_obj_id = ""
@@ -1072,6 +1076,25 @@ func apply_floor_theme(theme_id: String) -> bool:
 	return false
 
 
+## Goods with one piece or none left, counting the boxes on their way, that still fit in the delivery area.
+func running_low(items: Array) -> Array:
+	var coming := {}
+	for b in data["delivery_boxes"]:
+		coming[b["item_id"]] = int(coming.get(b["item_id"], 0)) + int(b["quantity"])
+	return items.filter(func(it): return int(it["stock"]) + int(coming.get(it["id"], 0)) <= 1).slice(0, maxi(0, box_limit() - data["delivery_boxes"].size()))
+
+
+func box_cost(item: Dictionary) -> int:
+	return int(item["wholesale_cost"]) * box_size(item)
+
+
+## One box of each, as far as the money goes.
+func order_boxes(items: Array) -> void:
+	for it in items:
+		if box_cost(it) <= int(data["cash"]):
+			order_delivery_box(it["id"], box_size(it))
+
+
 func order_delivery_box(item_id: String, qty: int) -> bool:
 	if (is_open and not has_staff("stocker")) or qty <= 0: # during opening hours somebody has to unpack it
 		return false
@@ -1105,9 +1128,13 @@ func order_delivery_box(item_id: String, qty: int) -> bool:
 
 ## Boxes in the delivery zone that nobody is carrying.
 func waiting_boxes() -> Array:
-	return data.get("delivery_boxes", []).filter(func(b): return not str(b["id"]) in [carrying_box_id, stocker_box_id])
+	return data.get("delivery_boxes", []).filter(func(b): return not str(b["id"]) in [carrying_box_id, stocker_box_id] and not cart.has(str(b["id"])))
 
 
+const CART_BOXES := 4
+
+
+## From the third stage on the shopkeeper takes several boxes for one corner at a time.
 func pickup_delivery_box() -> bool:
 	if is_open:
 		return false
@@ -1124,9 +1151,15 @@ func pickup_delivery_box() -> bool:
 		return false
 	var b: Dictionary = waiting[0]
 	carrying_box_id = str(b["id"])
+	if shop_stage() > 2:
+		var corner := corner_of(find_item(str(b["item_id"])))
+		cart = waiting_boxes().filter(func(x): return corner_of(find_item(str(x["item_id"]))) == corner).slice(0, CART_BOXES - 1).map(func(x): return str(x["id"]))
 	SoundFx.play_box_pickup()
 	boxes_changed.emit()
 	state_changed.emit()
+	if not cart.is_empty():
+		toast_emitted.emit("같은 코너의 박스 %d개를 한 번에 들었어요! 매대 앞에서 [E]로 진열하세요." % (cart.size() + 1))
+		return true
 	toast_emitted.emit("\"%s\" 박스(%d개) 들기 완료! 선반 앞에서 [E]로 진열하세요." % [b["item_name"], int(b["quantity"])])
 	return true
 
@@ -1148,17 +1181,28 @@ func stock_carried_box(shelf: Dictionary = {}) -> bool:
 		return false
 	var box_id := carrying_box_id
 	if get_box_item(box_id).is_empty():
-		carrying_box_id = ""
+		_next_in_cart()
 		return false
 	if not _unpack_box(box_id, shelf):
 		return false
+	# Whatever else goes on this shelf is unpacked in the same go
+	for id in cart.duplicate():
+		if not shelf.is_empty() and shelf_accepts(shelf, str(get_box_item(id).get("id", ""))) and _unpack_box(id, shelf):
+			cart.erase(id)
+	_next_in_cart()
 	return true
+
+
+func _next_in_cart() -> void:
+	carrying_box_id = "" if cart.is_empty() else str(cart.pop_front())
+	boxes_changed.emit()
+	state_changed.emit()
 
 
 ## The first waiting box that some shelf can take ({} when there is nothing to do).
 func next_stocker_box() -> Dictionary:
 	for b in data.get("delivery_boxes", []):
-		if str(b["id"]) != carrying_box_id and get_shelves().any(func(o): return shelf_accepts(o, str(b["item_id"]))):
+		if str(b["id"]) != carrying_box_id and not cart.has(str(b["id"])) and get_shelves().any(func(o): return shelf_accepts(o, str(b["item_id"]))):
 			return b
 	return {}
 
@@ -1268,6 +1312,7 @@ func open_business_day() -> void:
 	build_mode = "none"
 	build_moving_obj_id = ""
 	carrying_box_id = ""
+	cart = []
 	is_open = true
 	data["trend_locked_day"] = int(data["day"])
 	clock_hour = 9.0

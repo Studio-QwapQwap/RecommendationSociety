@@ -416,7 +416,7 @@ func _rebuild_shop_floor() -> void:
 	# 1. Delivery zone: floor marking + the boxes that are really waiting
 	var boxes: Array = []
 	for b in GameState.data.get("delivery_boxes", []):
-		if not str(b["id"]) in [GameState.carrying_box_id, GameState.stocker_box_id]:
+		if not str(b["id"]) in [GameState.carrying_box_id, GameState.stocker_box_id] and not GameState.cart.has(str(b["id"])):
 			boxes.append(b)
 	var mark := Rect2(DELIVERY_POS.x - 38, DELIVERY_POS.y - 8, 76, 18)
 	_rect(rug_layer, mark, Color("#f7c53b"))
@@ -889,7 +889,7 @@ func _update_proximity_prompt() -> void:
 			var carried_id := str(GameState.get_carried_item().get("id", ""))
 			var near := _nearest_shelf(pp, func(o): return GameState.shelf_accepts(o, carried_id))
 			if not near.is_empty() and pp.distance_to(near["pos"]) < 34.0:
-				next_prompt = "[E] 「%s」 진열하기" % item_name
+				next_prompt = "[E] 「%s」 진열하기" % item_name + (" (박스 %d개 더)" % GameState.cart.size() if not GameState.cart.is_empty() else "")
 				next_cb = func(): GameState.stock_carried_box(near["shelf"])
 			else:
 				next_prompt = "「%s」 박스 — 초록 테두리 진열대로 옮기세요!" % item_name

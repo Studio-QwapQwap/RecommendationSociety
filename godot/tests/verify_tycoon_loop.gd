@@ -207,7 +207,8 @@ func _initialize() -> void:
 				_assert(not ev.get("was_ai", false) or gs.is_measured(gs.find_item(ev["item_id"])), "No AI customer for an unmeasured product")
 			gs.open_business_day()
 			gs.close_business_day()
-		_assert(gs.data["active_edition_week"] == "2026-12-20", "Stays on the last measured week")
+		var weeks: Array = gs.data["snapshot"]["history_weeks"]
+		_assert(weeks.size() == 9 and gs.data["active_edition_week"] == weeks[10 % 9]["week_start"], "After the last measured week the first one comes round again")
 		_assert(gs.data["items"].map(func(it): return it["real_entities"]) == before, "Counterparts stay for the playthrough")
 
 	if failed:

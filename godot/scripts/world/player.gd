@@ -3,6 +3,8 @@ class_name ShopPlayer
 ## Controllable 2D Top-Down Shopkeeper (WASD / Arrow keys / Click-to-move + Real Collision)
 
 const MOVE_SPEED := 92.0
+const LONG_WALK := 2.0 # seconds; farther than this, and the shopkeeper runs
+const RUN := 1.9 # times the walking speed, at most
 
 var sprite: AnimatedSprite2D
 var carry_box_sprite: Sprite2D
@@ -10,6 +12,8 @@ var facing: String = "down"
 var move_target: Vector2 = Vector2.ZERO
 var has_move_target: bool = false
 var path: PackedVector2Array = []
+var pace: float = 1.0 # of the walk along path
+var keys_held: float = 0.0 # seconds the direction keys have been down
 var on_arrive: Callable = Callable()
 var input_blocked: bool = false
 
@@ -34,6 +38,11 @@ func _ready() -> void:
 	carry_box_sprite.position = Vector2(0, -35)
 	carry_box_sprite.visible = false
 	add_child(carry_box_sprite)
+	for i in range(GameState.CART_BOXES - 1): # the rest of the cart, piled on top
+		var more := Sprite2D.new()
+		more.texture = carry_box_sprite.texture
+		more.position = Vector2((1 - i % 2 * 2) * 1.0, -11 * (i + 1))
+		carry_box_sprite.add_child(more)
 
 
 ## Follow a walkable path, then run on_done (used by clicks and HUD shortcuts: the shopkeeper always walks there).
@@ -43,6 +52,12 @@ func follow_path(points: PackedVector2Array, on_done: Callable = Callable()) -> 
 	has_move_target = not path.is_empty()
 	if has_move_target:
 		move_target = path[0]
+	var way := 0.0
+	var from := global_position
+	for p in path:
+		way += from.distance_to(p)
+		from = p
+	pace = clampf(way / (MOVE_SPEED * LONG_WALK), 1.0, RUN)
 
 
 func stop() -> void:
@@ -51,8 +66,10 @@ func stop() -> void:
 	has_move_target = false
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	carry_box_sprite.visible = GameState.carrying_box_id != ""
+	for i in range(carry_box_sprite.get_child_count()):
+		carry_box_sprite.get_child(i).visible = i < GameState.cart.size()
 
 	if input_blocked or GameState.build_mode != "none":
 		velocity = Vector2.ZERO
@@ -73,7 +90,10 @@ func _physics_process(_delta: float) -> void:
 	if dir.length() > 0.01:
 		stop()
 		dir = dir.normalized()
-	elif has_move_target:
+		keys_held += delta
+	else:
+		keys_held = 0.0
+	if has_move_target:
 		var diff := move_target - global_position
 		while diff.length() <= 2.5 and has_move_target:
 			path.remove_at(0)
@@ -88,7 +108,8 @@ func _physics_process(_delta: float) -> void:
 		if has_move_target:
 			dir = diff.normalized()
 
-	velocity = dir * MOVE_SPEED
+	sprite.speed_scale = (pace if has_move_target else (1.5 if keys_held > 1.0 else 1.0))
+	velocity = dir * MOVE_SPEED * sprite.speed_scale
 	if velocity.length() > 1.0:
 		if absf(velocity.x) > absf(velocity.y):
 			facing = "right" if velocity.x > 0.0 else "left"
