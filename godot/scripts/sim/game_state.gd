@@ -144,8 +144,8 @@ func has_save() -> bool:
 
 
 func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁쾁 전자 테스트점", startup_type: String = "independent", use_test_data: bool = true) -> void:
-	if sector_id == Diner.SECTOR:
-		Diner.start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data)
+	if sector_id in [Diner.sector, Cafe.sector]:
+		(Cafe if sector_id == Cafe.sector else Diner).start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data)
 		_reset_live_day_vars()
 		save_game()
 		shop_started.emit()
@@ -621,10 +621,11 @@ func save_game() -> void:
 
 
 ## Whether the saved shop is a restaurant: it needs another floor before it can be opened.
-func saved_diner() -> bool:
+## The kind of shop in the save, "" without one.
+func saved_sector() -> String:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ) if has_save() else null
 	var parsed = JSON.parse_string(f.get_as_text()) if f else null
-	return parsed is Dictionary and parsed.has("diner")
+	return str(parsed.get("sector_id", "")) if parsed is Dictionary else ""
 
 
 func load_game() -> bool:
@@ -662,8 +663,8 @@ func load_game() -> bool:
 	for ev in active_visits:
 		shopper_spawned.emit(ev)
 	if is_open and Diner.on():
-		for team in Diner.teams:
-			Diner.team_came.emit(team)
+		for team in Diner.here.teams:
+			Diner.here.team_came.emit(team)
 	toast_emitted.emit("다시 오셨네요! %d일차부터 이어서 할게요." % int(data["day"]))
 	return true
 
@@ -671,7 +672,7 @@ func load_game() -> bool:
 ## Business hours survive leaving the game, so a day can never be replayed for extra sales.
 func _capture_live_day() -> Dictionary:
 	if Diner.on():
-		return {"diner": Diner.live(), "live_logs": live_logs}
+		return {"diner": Diner.here.live(), "live_logs": live_logs}
 	return {
 		"clock_hour": clock_hour,
 		"day_timeline": day_timeline,
@@ -699,7 +700,7 @@ func _restore_live_day(live: Dictionary) -> void:
 	is_open = true
 	if live.has("diner"):
 		live_logs = live["live_logs"]
-		Diner.restore(live["diner"])
+		Diner.here.restore(live["diner"])
 		return
 	clock_hour = float(live["clock_hour"])
 	day_timeline = live["day_timeline"]
@@ -1365,10 +1366,10 @@ func open_business_day() -> void:
 	day_reviews = []
 	live_logs = ["09:00 \"%s\" 문을 열었어요!" % data["shop_name"]]
 	if Diner.on():
-		Diner.kept()["evening"] = false
+		Diner.here.kept()["evening"] = false
 		live_logs = ["\"%s\" 문을 열었어요!" % data["shop_name"]]
-		clock_hour = float(Diner.book["day"]["open_hour"])
-		Diner.open_day()
+		clock_hour = float(Diner.here.book["day"]["open_hour"])
+		Diner.here.open_day()
 		save_game()
 		SoundFx.play_doorbell()
 		day_opened.emit()
@@ -1871,7 +1872,7 @@ func tick_business_day(delta: float) -> void:
 	if not is_open or modal_paused or not active_consult.is_empty():
 		return
 	if Diner.on():
-		Diner.tick(delta)
+		Diner.here.tick(delta)
 		return
 
 	clock_hour += delta * 0.34 * float(sim_speed)
@@ -1949,7 +1950,7 @@ func request_close() -> void:
 	if not is_open:
 		return
 	if Diner.on():
-		Diner.last_call()
+		Diner.here.last_call()
 		return
 	if active_visits.is_empty():
 		close_business_day()
@@ -2056,7 +2057,7 @@ func _keep_story(by_trend: bool, proud: bool, kind: String, who: Dictionary, wha
 
 ## How strongly the shop went each way, 1 = clearly.
 func way_scores() -> Dictionary:
-	var goal: Dictionary = MarketRules.WAYS["chicken" if Diner.on() else "electronics"]
+	var goal: Dictionary = MarketRules.WAYS[Diner.here.sector if Diner.on() else "electronics"]
 	var week: Dictionary = data.get("week", {})
 	var sales := maxf(1.0, float(week.get("sales", 0)))
 	return {
@@ -2280,7 +2281,7 @@ func close_business_day() -> Dictionary:
 	active_consult = {}
 	consult_ready = false
 	if Diner.on():
-		var slip := Diner.close_day()
+		var slip := Diner.here.close_day()
 		if _look_back():
 			save_game()
 			day_closed.emit(slip)

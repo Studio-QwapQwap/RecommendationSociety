@@ -161,6 +161,26 @@ func get_bubble_texture(content: String) -> ImageTexture:
 	return out
 
 
+const CUP_BASE := {"espresso": ["#5c3226", "#c98f5c"], "cold_brew": ["#3f2a33", "#a5775a"], "black_tea": ["#b8502f", "#dda277"], "dark_roast": ["#2c1b25", "#94664e"]} # as it is, with milk
+const CUP_FLAVOR := {"vanilla": "#fff0a0", "citrus": "#f7c53b", "caramel": "#d98b2b", "berry": "#e2607f", "regular_secret": "#a47bd0"}
+
+## A cup from the café, seen from the side: milk on top, the drink, syrup at the bottom.
+func get_cup_texture(base: String, milk: String, flavor: String) -> Texture2D:
+	var key := "cup_%s_%s_%s" % [base, milk, flavor]
+	if not _cache.has(key):
+		var drink := Color(CUP_BASE[base][0 if milk == "none" else 1])
+		var layers := [drink if milk == "none" else Color({"milk": "#f4dfc0", "oat": "#e3c48d", "foam": "#ffffff"}[milk]), Color("#fffaf0") if milk == "foam" else drink, Color(CUP_FLAVOR.get(flavor, drink.to_html()))]
+		var img: Image = _image("cup_glass").duplicate()
+		for i in range(3):
+			var part := _image("cup_layer%d" % (i + 1))
+			for x in range(part.get_width()):
+				for y in range(part.get_height()):
+					if part.get_pixel(x, y).a > 0.0:
+						img.set_pixel(x, y, layers[i])
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
 ## Look = sheet name: "player", a citizen id ("cit-3") or a staff role ("staff-cashier").
 func get_character_frames(look: String) -> SpriteFrames:
 	var key := "sf_" + look

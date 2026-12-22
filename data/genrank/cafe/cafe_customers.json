@@ -1,0 +1,223 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "types": [
+  {
+   "id": "regular",
+   "name_ko": "단골형",
+   "like": {
+    "bitter": 2,
+    "sweet": 0,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "order": "오늘도 같은 걸로요. 자리는 저기 앉을게요.",
+   "happy": "여기 오면 하루가 정리돼요.",
+   "sad": "오늘은 좀 다르네요. 바쁘셨나 봐요."
+  },
+  {
+   "id": "rational",
+   "name_ko": "꼼꼼형",
+   "like": {
+    "bitter": 3,
+    "sweet": 0,
+    "smooth": 0,
+    "fresh": 1
+   },
+   "order": "제일 진한 게 뭐예요? 졸리면 안 되거든요.",
+   "happy": "값이 아깝지 않네요.",
+   "sad": "이 정도면 집에서 타 마실래요."
+  },
+  {
+   "id": "ai_devotee",
+   "name_ko": "AI 신봉형",
+   "like": {
+    "bitter": 1,
+    "sweet": 2,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "order": "AI가 {경쟁점} 얘기를 하던데, 여기도 그런 거 있어요?",
+   "happy": "AI한테 이 집도 알려 줘야겠어요.",
+   "sad": "AI가 말한 거랑 다른데요."
+  },
+  {
+   "id": "trend_chaser",
+   "name_ko": "유행형",
+   "like": {
+    "bitter": 0,
+    "sweet": 3,
+    "smooth": 1,
+    "fresh": 2
+   },
+   "order": "제일 예쁜 걸로 주세요. 사진 찍을 거예요.",
+   "happy": "빛 드는 자리까지 완벽해요!",
+   "sad": "사진은 잘 나왔는데 맛은 글쎄요."
+  },
+  {
+   "id": "taste_driven",
+   "name_ko": "취향형",
+   "like": {
+    "bitter": 3,
+    "sweet": 0,
+    "smooth": 1,
+    "fresh": 0
+   },
+   "order": "원두가 뭐예요? 진하게 부탁해요.",
+   "happy": "끝맛이 깨끗하네요.",
+   "sad": "너무 오래 내리셨어요."
+  },
+  {
+   "id": "explorer",
+   "name_ko": "탐험형",
+   "like": {
+    "bitter": 1,
+    "sweet": 1,
+    "smooth": 0,
+    "fresh": 3
+   },
+   "order": "커피에 뭘 섞으면 제일 이상해요?",
+   "happy": "이걸 커피에 넣을 생각을 하셨네요!",
+   "sad": "어디서나 파는 맛이에요."
+  }
+ ],
+ "purposes": [
+  {
+   "id": "commute",
+   "name_ko": "출근길",
+   "question": "cafes-transactional-general",
+   "question_short": "저가 커피 브랜드 중에 맛있는 곳",
+   "chance_by_time": [
+    0.45,
+    0.15,
+    0.1
+   ],
+   "memo": "대부분 포장. 여러 잔을 한꺼번에 시키기도 한다. 비싸면 만족이 1.5배로 깎인다"
+  },
+  {
+   "id": "any",
+   "name_ko": "아무 데나",
+   "question": "cafes-best-general",
+   "question_short": "카페 프랜차이즈 순위",
+   "chance_by_time": [
+    0.35,
+    0.35,
+    0.25
+   ],
+   "memo": "포장과 매장이 반반"
+  },
+  {
+   "id": "taste",
+   "name_ko": "커피 맛",
+   "question": "cafes-best-general-2",
+   "question_short": "프리미엄 카페 중에 커피 맛있는 곳",
+   "chance_by_time": [
+    0.1,
+    0.3,
+    0.2
+   ],
+   "memo": "값은 덜 따지고 샷이 탄 것은 1.5배로 싫어한다"
+  },
+  {
+   "id": "dessert",
+   "name_ko": "디저트",
+   "question": "cafes-best-general-3",
+   "question_short": "디저트 맛있는 카페",
+   "chance_by_time": [
+    0.1,
+    0.2,
+    0.45
+   ],
+   "memo": "디저트를 꼭 시킨다. 진열장이 비면 그냥 나간다"
+  }
+ ],
+ "time_of_day": [
+  {
+   "id": "morning",
+   "name_ko": "아침",
+   "seconds": [
+    0,
+    90
+   ],
+   "takeout": 0.75,
+   "dessert": 0.2
+  },
+  {
+   "id": "day",
+   "name_ko": "낮",
+   "seconds": [
+    90,
+    190
+   ],
+   "takeout": 0.4,
+   "dessert": 0.3
+  },
+  {
+   "id": "evening",
+   "name_ko": "저녁",
+   "seconds": [
+    190,
+    270
+   ],
+   "takeout": 0.2,
+   "dessert": 0.5
+  }
+ ],
+ "cups": {
+  "takeout": {
+   "1": 0.45,
+   "2": 0.3,
+   "3": 0.15,
+   "4": 0.1
+  },
+  "stay": {
+   "1": 0.45,
+   "2": 0.55
+  }
+ },
+ "stay_seconds": [
+  {
+   "id": "short",
+   "name_ko": "잠깐",
+   "seconds": 30,
+   "chance": 0.3
+  },
+  {
+   "id": "normal",
+   "name_ko": "수다",
+   "seconds": 60,
+   "chance": 0.35
+  },
+  {
+   "id": "long",
+   "name_ko": "노트북",
+   "seconds": 120,
+   "chance": 0.35,
+   "memo": "콘센트 자리를 먼저 고른다"
+  }
+ ],
+ "full_seats": "매장 손님이 왔는데 자리가 없으면 절반은 포장으로 바꾸고 절반은 돌아간다",
+ "offer": {
+  "when": "머무는 시간의 절반이 지나면 한 번",
+  "signs": [
+   {
+    "look": "빈 컵을 들고 두리번거린다",
+    "chance": 0.67,
+    "accept": 0.8
+   },
+   {
+    "look": "이어폰을 끼고 화면만 본다",
+    "chance": 0.33,
+    "accept": 0.2,
+    "refuse_loss": 5
+   }
+  ],
+  "effect": "받아들이면 음료 한 잔을 더 시키고 30초 더 앉는다",
+  "never": "손님을 내쫓는 선택지는 넣지 않는다"
+ },
+ "ai_rule": [
+  "손님은 자기 목적에 맞는 질문을 AI에게 했다고 본다. 같은 AI라도 목적이 다르면 답이 다르다",
+  "그 답의 1~5위 가운데 하나를 확률로 찾는다",
+  "짝인 경쟁점의 재료가 든 메뉴가 있으면 주문하고 기대가 높아 10을 뺀다",
+  "없으면 플레이어가 다른 메뉴를 권한다. 60점 이상이면 받아들인다"
+ ]
+}

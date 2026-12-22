@@ -148,6 +148,11 @@ ICONS = {
 
 EMOTES = {  # drawn inside a speech bubble
     'ready': ['...##...', '..#yy#..', '..#yy#..', '..#yy#..', '..#yy#..', '...##...', '..#yy#..', '...##...'],
+    'cup': ['..........', '#######...', '#wwwww###.', '#wwwww#.#.', '#wllww#.#.', '#wwwww###.', '.#wwl#....', '..###.....'],
+    'ear': ['...####...', '..#....#..', '.#......#.', '.#......#.', '##......##', '#v#....#v#', '#v#....#v#', '##......##'],
+    'watch': ['..####..', '.#wwww#.', '#ww#www#', '#ww#www#', '#ww###w#', '#wwwwww#', '.#wwww#.', '..####..'],
+    'bean': ['...####..', '.##ttD##.', '.#ttDtT#.', '#ttDttT#.', '#tDttTT#.', '#tDtTT#..', '.#TTT##..', '..###....'],
+    'cake': ['....rr....', '....##....', '..##cc##..', '##cccccc##', '#wwwwwwww#', '#pppppppp#', '#cccccccc#', '##########'],
     'raise': ['...##.....', '..#kk#....', '..#kk#....', '..#kk###..', '.##kkkkk#.', '#k#kkkkk#.', '#kkkkkkk#.', '.#kkkkk#..', '..#####...'],
     'heart': ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
     'dots': ['.......', '.......', '#.#.#..', '#.#.#..', '.......', '.......'],
@@ -168,6 +173,27 @@ INGREDIENTS = {
     'cola': ['...###....', '...#r#....', '...#D#....', '..#DDT#...', '..#rrr#...', '..#wrw#...', '..#rrr#...', '..#DDT#...', '..####....', '..........'],
     'sikhye': ['..........', '..#####...', '.#lllll#..', '.#aaaan#..', '.#awaan#..', '.#aaawn#..', '.#awaan#..', '.#aaann#..', '..#####...', '..........'],
 }
+# What the café works with. Cups are coloured by what is in them, see PixelArt.get_cup_texture
+INGREDIENTS.update({
+    'beans': ['..........', '..######..', '.#tttttT#.', '.#tnnnnT#.', '.#tnDDnT#.', '.#tnDDnT#.', '.#tnnnnT#.', '.#tttttT#.', '.########.', '..........'],
+    'beans_dark': ['..........', '..######..', '.#dddddN#.', '.#dwwwwN#.', '.#dwDDwN#.', '.#dwDDwN#.', '.#dwwwwN#.', '.#dddddN#.', '.########.', '..........'],
+    'beans_cold': ['...####...', '...#mm#...', '..######..', '..#TDDD#..', '..#TDDD#..', '..#sssb#..', '..#sssb#..', '..#TDDD#..', '..#DDDD#..', '..######..'],
+    'tea_black': ['..........', '..######..', '.#rrrrrR#.', '.#######..', '.#aaaaan#.', '.#aggaan#.', '.#aagGan#.', '.#aaaaan#.', '.########.', '..........'],
+    'milk': ['...####...', '..#wwll#..', '.#wwwlll#.', '.#bbbbBB#.', '.#wwwwll#.', '.#wbbwll#.', '.#wbbwll#.', '.#wwwwll#.', '.########.', '..........'],
+    'oat': ['...####...', '..#aann#..', '.#aaannn#.', '.#yyyyYY#.', '.#aaaann#.', '.#aeeann#.', '.#aeeann#.', '.#aaaann#.', '.########.', '..........'],
+    'syrup_vanilla': ['....##....', '....#w##..', '...####...', '..#ccyy#..', '..#cwwy#..', '..#cwwy#..', '..#ccyy#..', '..#ccyy#..', '..######..', '..........'],
+    'syrup_caramel': ['....##....', '....#w##..', '...####...', '..#YYTT#..', '..#YwwT#..', '..#YwwT#..', '..#YYTT#..', '..#YYTT#..', '..######..', '..........'],
+    'regular_secret': ['....##....', '....#w##..', '...####...', '..#vvVV#..', '..#vppV#..', '..#vppV#..', '..#vvVV#..', '..#vvVV#..', '..######..', '..........'],
+    'citrus': ['..........', '..######..', '..#gggG#..', '.########.', '.#yyyyYY#.', '.#ycyyyY#.', '.#yyycyY#.', '.#yyyyYY#.', '..######..', '..........'],
+    'berry': ['..........', '..######..', '..#wwwl#..', '.########.', '.#rrrrRR#.', '.#rprrrR#.', '.#rrrprR#.', '.#rrrrRR#.', '..######..', '..........'],
+    'cup': ['..........', '.########.', '.#wwwwwl#.', '..#wwwl#..', '..#rrrR#..', '..#rrrR#..', '..#wwwl#..', '..#wwwl#..', '..######..', '..........'],
+    'croissant': ['..........', '..........', '...####...', '.##nYnY##.', '#nYnYnYnT#', '#YnYTTYnT#', '#YT####TT#', '.##....##.', '..........', '..........'],
+    'cheesecake': ['..........', '......###.', '....##cc#.', '..##cccc#.', '##cccccy#.', '#########.', '#cccccyy#.', '#YYYYYYT#.', '#########.', '..........'],
+    'cookie': ['..........', '...####...', '..#nnnn#..', '.#nDnntD#.', '.#nnnDnt#.', '.#nDnnnt#.', '.#nnnDtt#.', '..#tttt#..', '...####...', '..........'],
+    'scone': ['..........', '....##....', '...#aa#...', '..#annn#..', '.#annYnn#.', '.#nYnnnY#.', '#nnnnYnnt#', '#tttttttt#', '.########.', '..........'],
+})
+CUP = ['.....##...', '.....#r...', '.########.', '.#wwwwwl#.', '.#111111#.', '.#1w1111#.', '.#222222#.', '.#2w2222#.', '..#2222#..', '..#3333#..', '..#3333#..', '..######..']
+EMPTY = ['..............', '.......####...', '.####.#llll#..', '#llll##wTTw##.', '#wTTw##wwww#w#', '#wwww#.#ww###.', '.####...##....']
 FOOD = ['....####......', '..##1112####..', '.#1112#112233#', '.#1122#122233#', '#1#12##12233##', '#ww#########w#', '#wwwwwwwwwwwl#', '.#lllllllllm#.', '..##########..']
 FOOD_LOOK = {  # light, middle, dark
     'thin_none': 'ayt', 'crispy_none': 'cyY', 'thin_spicy': 'orR', 'crispy_spicy': 'yrR', 'thin_soy_garlic': 'ntT', 'crispy_soy_garlic': 'ytT',
@@ -182,6 +208,11 @@ def dishes():
     for art, looks, name in ((FOOD, FOOD_LOOK, 'food'), (BIRD, BIRD_LOOK, 'bird')):
         for k, (a, b, c) in looks.items():
             grid([r.replace('1', a).replace('2', b).replace('3', c) for r in art]).save(os.path.join(OUT, '%s_%s.png' % (name, k)))
+    for n, c in (('1', 'r'), ('2', 'g'), ('3', 'b')): # the three layers, tinted in the game
+        grid([''.join('w' if x == n else '.' for x in r) for r in CUP]).save(os.path.join(OUT, 'cup_layer%s.png' % n))
+    grid([r.replace('1', '.').replace('2', '.').replace('3', '.') for r in CUP]).save(os.path.join(OUT, 'cup_glass.png'))
+    grid(EMPTY).save(os.path.join(OUT, 'cups_empty.png'))
+    grid(['..##########..', '..#NbbbbbbN#..', '..#NbsbbbbN#..', '..#NbbsbbbN#..', '..#NNNNNNNN#..', '.############.', '#llllllllllmm#', '.############.']).save(os.path.join(OUT, 'laptop.png'))
     grid(['......####....', '.##..#ww#w##..', '#wD##wDDw#ww#.', '#wwDwwwDwwwl#.', '.#lllllllll#..', '..#########...']).save(os.path.join(OUT, 'food_bones.png'))
 
 
@@ -367,6 +398,7 @@ LOOKS = {
     'cit-33': dict(hair='violet', style='bun', top='grey', skirt=True, pants=('g0', 'g1')),
     'staff-cashier': dict(hair='brown', style='tail', top='blue', apron=True),
     'staff-cook': dict(hair='black', style='cap', cap='white', top='white', apron=True, pants=('ink', 's0')),
+    'staff-barista': dict(hair='chest', style='bun', top='green', apron=True, pants=('w0', 'w1')),
     'staff-stocker': dict(hair='black', style='cap', cap='yellow', top='grey', apron=True),
 }
 
@@ -507,6 +539,24 @@ PROPS = {
     'kit_pass': ((34, 30), [
         rect('w2', 1, 14, 32, 14, g='front', tone=0), rect('w4', 1, 7, 32, 9, g='top', tone=0),
         px(4, 19, ['rr..rr..rr..rr..rr..rr..rr', 'rr..rr..rr..rr..rr..rr..rr', '..rr..rr..rr..rr..rr..rr..', '..rr..rr..rr..rr..rr..rr..'])]),
+    # the café
+    'kit_machine': ((18, 38), [
+        rect('s1', 1, 20, 16, 16, g='foot', tone=0), rect('r2', 1, 4, 16, 14, g='body', tone=0), rect('r3', 1, 4, 16, 3, g='top', tone=0), rect('s3', 2, 1, 14, 4, g='cups', tone=0),
+        rect('s0', 3, 15, 12, 4, g='head', tone=0), rect('s0', 2, 19, 14, 9, g='bay', tone=-1), rect('s3', 1, 27, 16, 3, g='tray', tone=0),
+        px(4, 9, ['yy.w.ww']), px(5, 18, ['ll..ll']), px(4, 32, ['dddddddddd'])]),
+    'kit_make': ((34, 32), [
+        rect('w2', 1, 16, 32, 14, g='front', tone=0), rect('w4', 1, 9, 32, 9, g='top', tone=0),
+        px(3, 2, ['.##..##..##.', '.##..##..##.', '#cc##pp##TT#', '#cy##pP##TD#', '#cy##pP##TD#', '#cy##pP##TD#', '#cy##pP##TD#', '############']),
+        ell('s2', 25, 10, 5, 4, g='jug'), px(22, 8, ['wwwwww', 'wwwwww']), px(4, 21, ['DDDDDDDDDD..DDDDDDDDDD', '......................', '......................', 'DDDDDDDDDD..DDDDDDDDDD'])]),
+    'kit_pickup': ((34, 30), [
+        rect('g1', 1, 14, 32, 14, g='front', tone=0), rect('w4', 1, 7, 32, 9, g='top', tone=0),
+        px(11, 18, ['.wwwwwwww...', '.wwwwwwwwww.', '..wwwwww..w.', '..wwwwwwww..', '...wwww.....'])]),
+    'kit_case': ((34, 34), [
+        rect('w1', 1, 22, 32, 11, g='base', tone=0), rect('s3', 1, 1, 32, 22, g='frame', tone=0), rect('b3', 3, 3, 28, 18, g='glass', tone=0), rect('s4', 3, 12, 28, 1, g='shelf', tone=0, line=False),
+        px(6, 26, ['yyyyyyyyyyyyyyyyyyyyyy'])]),
+    'seat_outlet': ((34, 24), [
+        rect('w1', 3, 8, 4, 15, g='l1', tone=-1), rect('w1', 27, 8, 4, 15, g='l2', tone=-1), rect('w2', 1, 6, 32, 5, g='edge', tone=0), rect('w4', 1, 1, 32, 7, g='top', tone=0),
+        rect('s3', 13, 12, 8, 8, g='plug', tone=0), px(15, 15, ['d..d', 'd..d'])]),
     # fixed scenery
     'fridge': ((26, 50), [
         rect('s3', 1, 1, 24, 48, g='f', tone=0), rect('b2', 4, 9, 18, 34, g='glass', tone=0), rect('r2', 3, 3, 20, 4, g='sign', tone=0),

@@ -1,0 +1,125 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "facilities": [
+  {
+   "id": "coffee_machine",
+   "name_ko": "커피 머신",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 2,
+   "cost": 450000,
+   "start_count": 1,
+   "memo": "한 번에 두 잔"
+  },
+  {
+   "id": "make_table",
+   "name_ko": "제조대",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 1,
+   "cost": 120000,
+   "start_count": 1,
+   "memo": "우유와 시럽을 넣는다"
+  },
+  {
+   "id": "fridge",
+   "name_ko": "냉장고",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 40,
+   "cost": 300000,
+   "start_count": 1,
+   "memo": "치킨집 냉장고를 그대로 쓴다"
+  },
+  {
+   "id": "dessert_case",
+   "name_ko": "디저트 진열장",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 18,
+   "cost": 250000,
+   "start_count": 1,
+   "memo": "유리장. 디저트를 고르는 손님이 먼저 들여다본다"
+  },
+  {
+   "id": "pickup_counter",
+   "name_ko": "픽업대",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 4,
+   "cost": 100000,
+   "start_count": 1,
+   "memo": "포장 음료 네 팀 분"
+  },
+  {
+   "id": "table_set",
+   "name_ko": "식탁과 의자",
+   "size": [
+    2,
+    2
+   ],
+   "capacity": 1,
+   "cost": 120000,
+   "start_count": 3,
+   "memo": "치킨집과 같은 가구"
+  },
+  {
+   "id": "outlet_seat",
+   "name_ko": "콘센트 자리",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 1,
+   "cost": 160000,
+   "start_count": 1,
+   "memo": "오래 앉는 손님이 먼저 고른다"
+  },
+  {
+   "id": "checkout",
+   "name_ko": "계산대",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 1,
+   "cost": 0,
+   "start_count": 1,
+   "memo": "기존 계산대"
+  }
+ ],
+ "start_value": 1740000,
+ "start": {
+  "cash": 1000000,
+  "rent": 90000,
+  "care": 20000,
+  "memo": "치킨집처럼 시작 시설은 주고 시작 현금은 따로 준다"
+ },
+ "staff": {
+  "barista": {
+   "name": "보리",
+   "fee": 100000,
+   "wage": 35000,
+   "does": [
+    "pull",
+    "finish"
+   ],
+   "memo": "플레이어는 주문, 나르기, 권하기, 치우기를 맡는다"
+  }
+ },
+ "good_order": [
+  "커피 머신 한 대 더(기다림이 절반)",
+  "손님이 하루 25팀을 넘기 시작하면 직원과 식탁을 함께"
+ ],
+ "simulated": "20팀쯤 찾아올 때 혼자+머신2 +15,000원, 직원+머신2+자리6 +4,000원. 30팀쯤일 때 +29,000원과 +47,000원. 만족에 따른 재방문은 계산에 없음"
+}

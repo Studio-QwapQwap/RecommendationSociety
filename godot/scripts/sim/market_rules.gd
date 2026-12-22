@@ -50,7 +50,7 @@ const CORNER := {"days": 2, "regulars": 2, "cost": 800000, "rent_more": 40000, "
 const BOX_SIZES := [[200000, 5], [500000, 2], [INF, 1]]
 
 ## Kinds of shop that need a kitchen first. They cannot be started, but older saves of them still open.
-const NOT_READY := ["coffee"]
+const NOT_READY := []
 
 ## The first week ends with a look back at how the shop was run. PROVISIONAL: every number here.
 ## The strongest of the three ways decides it; when none reaches 1, the shop was a bit of everything.
@@ -60,6 +60,7 @@ const WAYS := {
 	# expert: share of all sales that made somebody very happy with a thing this shop chose or cooked up itself.
 	"electronics": {"trend": 0.45, "trust": 0.45, "expert": 0.29},
 	"chicken": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
+	"coffee": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
@@ -105,6 +106,7 @@ const STAFF := {
 	"stocker": {"title": "진열 직원", "name": "준호", "fee": 60000, "wage": 12000},
 	"cashier": {"title": "계산 직원", "name": "서연", "fee": 80000, "wage": 10000},
 	"cook": {"title": "주방 직원", "name": "만수", "fee": 100000, "wage": 50000},
+	"barista": {"title": "바리스타", "name": "보리", "fee": 100000, "wage": 35000},
 }
 
 

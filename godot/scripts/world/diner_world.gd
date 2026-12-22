@@ -1,11 +1,14 @@
 extends ShopWorld
 class_name DinerWorld
 ## The restaurant floor: a kitchen, tables with guests on their chairs, and one shopkeeper (plus a cook) in between.
-## What can be done right now comes from Diner.tasks(); [E], a click on the furniture and the HUD buttons all use it.
+## What can be done right now comes from Diner.here.tasks(); [E], a click on the furniture and the HUD buttons all use it.
 
 const REACH := 22.0 # from the edge of a piece to the shopkeeper's feet
-const KITCHEN := Rect2(40, 168, 192, 176) # tiled part of the floor
 
+var kitchen := Rect2(40, 168, 192, 176) # tiled part of the floor
+var cook_home := Vector2(140, 262)
+var steps := STEPS
+var step_words := STEP_WORDS
 var rects := {} # furniture id -> floor rectangle ("counter" for the till)
 var stands := {} # furniture id -> where to stand for it
 var bodies := {} # furniture id -> node, for what lies on top of it
@@ -23,7 +26,7 @@ func _ready() -> void:
 	player.add_child(hand_sprite)
 	cook_npc = DinerCook.new()
 	cook_npc.world = self
-	cook_npc.home = Vector2(140, 262)
+	cook_npc.home = cook_home
 	cook_npc.position = cook_npc.home
 	cook_npc.set_meta("fixture", true)
 	ysort_layer.add_child(cook_npc)
@@ -31,7 +34,7 @@ func _ready() -> void:
 	gauges.z_index = 15
 	gauges.draw.connect(_draw_gauges)
 	fx_layer.add_child(gauges)
-	Diner.team_came.connect(_on_team_came)
+	Diner.here.team_came.connect(_on_team_came)
 
 
 func _build_title_preview_scene() -> void:
@@ -40,8 +43,8 @@ func _build_title_preview_scene() -> void:
 
 func _clear_floor(theme_id: String) -> void:
 	super(theme_id)
-	_tiled(rug_layer, PixelArt.get_floor_tile("terrazzo_cream" if theme_id != "terrazzo_cream" else "cyber_cyan"), KITCHEN)
-	_rect(rug_layer, Rect2(KITCHEN.end.x, KITCHEN.position.y, 2, KITCHEN.size.y), Color(0.23, 0.14, 0.19, 0.35))
+	_tiled(rug_layer, PixelArt.get_floor_tile("terrazzo_cream" if theme_id != "terrazzo_cream" else "cyber_cyan"), kitchen)
+	_rect(rug_layer, Rect2(kitchen.end.x, kitchen.position.y, 2, kitchen.size.y), Color(0.23, 0.14, 0.19, 0.35))
 
 
 func _rebuild_shop_floor() -> void:
@@ -75,22 +78,27 @@ func _rebuild_shop_floor() -> void:
 		stands[id] = _standing_spot(r)
 		bodies[id] = body
 		var high := 4.0 - texture.get_height()
-		match str(o["def_id"]):
-			"counter":
-				counter_world_pos = Vector2(r.get_center().x, r.position.y - 4.0)
-				stands[id] = Vector2(r.get_center().x - 14.0, r.end.y + 8.0)
-				if nav.is_point_solid(Vector2i((stands[id] / NAV_CELL).round())) or not nav.region.has_point(Vector2i((stands[id] / NAV_CELL).round())):
-					stands[id] = _standing_spot(r)
-			"kit_fryer":
-				for i in range(Diner.fryer_room()):
-					_top(body, Vector2(-3 + i * 6, high + 10 + i), func(): return _bird_texture(id, i), 0.75)
-			"kit_pass":
-				var first := bodies.keys().filter(func(k): return str(k).begins_with("pass") or _def(k) == "kit_pass").size() - 1
-				for i in range(3):
-					var n := first * 3 + i
-					_top(body, Vector2(-10 + i * 10, high + 11), func(): return PixelArt.tex(Diner.food_art(Diner.plates[n]["menu"])) if Diner.plates.size() > n else null)
-			"table_set":
-				_top(body, Vector2(0, high + 14), func(): return _table_texture(id))
+		if id == "counter":
+			counter_world_pos = Vector2(r.get_center().x, r.position.y - 4.0)
+			stands[id] = Vector2(r.get_center().x - 14.0, r.end.y + 8.0)
+			if nav.is_point_solid(Vector2i((stands[id] / NAV_CELL).round())) or not nav.region.has_point(Vector2i((stands[id] / NAV_CELL).round())):
+				stands[id] = _standing_spot(r)
+		_dress(body, id, str(o["def_id"]), high)
+
+
+## What stands or lies on a piece while the shop is open.
+func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
+	match def_id:
+		"kit_fryer":
+			for i in range(Diner.here.fryer_room()):
+				_top(body, Vector2(-3 + i * 6, high + 10 + i), func(): return _bird_texture(id, i), 0.75)
+		"kit_pass":
+			var first := bodies.keys().filter(func(k): return str(k).begins_with("pass") or _def(k) == "kit_pass").size() - 1
+			for i in range(3):
+				var n := first * 3 + i
+				_top(body, Vector2(-10 + i * 10, high + 11), func(): return Diner.here.food_art(Diner.here.plates[n]["menu"]) if Diner.here.plates.size() > n else null)
+		"table_set":
+			_top(body, Vector2(0, high + 14), func(): return _table_texture(id))
 
 
 func _def(id: String) -> String:
@@ -109,19 +117,19 @@ func _top(body: Node2D, at: Vector2, look: Callable, size: float = 1.0) -> void:
 
 
 func _bird_texture(fryer: String, i: int) -> Texture2D:
-	var birds: Array = Diner.fryers.get(fryer, [])
-	return PixelArt.tex("bird_" + Diner.cook_state(birds[i]["t"])) if GameState.is_open and birds.size() > i else null
+	var birds: Array = Diner.here.fryers.get(fryer, [])
+	return PixelArt.tex("bird_" + Diner.here.cook_state(birds[i]["t"])) if GameState.is_open and birds.size() > i else null
 
 
 func _table_texture(id: String) -> Texture2D:
-	var t: Dictionary = Diner.tables.get(id, {})
+	var t: Dictionary = Diner.here.tables.get(id, {})
 	if not GameState.is_open or t.is_empty():
 		return null
 	if t["dirty"]:
 		return PixelArt.tex("food_bones")
-	for team in Diner.teams:
+	for team in Diner.here.teams:
 		if team["id"] == t["team"] and team["phase"] == "eat":
-			return PixelArt.tex(Diner.food_art(team["menu"]))
+			return Diner.here.food_art(team["menu"])
 	return null
 
 
@@ -130,22 +138,26 @@ func hands_texture(hands: Dictionary) -> Texture2D:
 		"coated":
 			return PixelArt.tex("bird_raw")
 		"fried":
-			return PixelArt.tex("bird_" + Diner.cook_state(hands["cooked"]))
+			return PixelArt.tex("bird_" + Diner.here.cook_state(hands["cooked"]))
 		"plate":
-			return PixelArt.tex(Diner.food_art(hands["menu"]))
+			return Diner.here.food_art(hands["menu"])
 	return null
 
 
 ## Where a team stands to pay: in front of the till, the next ones behind.
 func pay_spot(team: Dictionary) -> Vector2:
-	var line := Diner.teams.filter(func(t): return t["phase"] == "pay")
+	var line := Diner.here.teams.filter(func(t): return t["phase"] == "pay")
 	return counter_world_pos + Vector2(-32.0 * maxi(0, line.find(team)), 0)
+
+
+func _new_guest() -> DinerGuest:
+	return DinerGuest.new()
 
 
 func _on_team_came(team: Dictionary) -> void:
 	var from_left := randi() % 2 == 0
 	for i in range(1 if str(team["friend"]) == "" else 2):
-		var npc := DinerGuest.new()
+		var npc := _new_guest()
 		npc.team = team
 		npc.world = self
 		npc.lead = i == 0
@@ -162,14 +174,19 @@ func gap(id: String, p: Vector2) -> float:
 	return p.distance_to(p.clamp(r.position, r.end))
 
 
+## Never offered by the buttons, only by a click on the very thing: taking a raw bird out of the oil.
+func _risky(t: Dictionary) -> bool:
+	return str(t["label"]).contains("덜 익었")
+
+
 ## The task the shopkeeper can start from here, the most pressing first.
 func _task_here() -> Dictionary:
-	var can := Diner.tasks(Diner.me)
+	var can := Diner.here.tasks(Diner.here.me)
 	var to_serve := can.any(func(t): return t["id"] == "serve")
 	for t in can:
 		if t["id"] == "shelve" and to_serve: # pressing [E] twice must not put the plate back; a click still does
 			continue
-		if str(t["label"]).contains("덜 익었"): # only a click on the fryer itself takes a raw bird out
+		if _risky(t):
 			continue
 		if rects.has(t["at"]) and gap(t["at"], player.position) < REACH:
 			return t
@@ -179,13 +196,13 @@ func _task_here() -> Dictionary:
 func do_task(t: Dictionary) -> void:
 	if player.input_blocked or t.is_empty() or not stands.has(t["at"]):
 		return
-	if not Diner.me["work"].is_empty():
+	if not Diner.here.me["work"].is_empty():
 		queued = func(): do_task(t)
 		return
 	looking = false
 	var act := func():
 		player.facing = "up" if rects[t["at"]].get_center().y < player.position.y - 4.0 else ("down" if rects[t["at"]].position.y > player.position.y else player.facing)
-		Diner.begin(Diner.me, t)
+		Diner.here.begin(Diner.here.me, t)
 	if gap(t["at"], player.position) < REACH:
 		player.stop()
 		act.call()
@@ -196,12 +213,12 @@ func do_task(t: Dictionary) -> void:
 ## HUD buttons: the most pressing thing for each kind of work.
 func actions() -> Array:
 	var out: Array = []
-	for t in Diner.tasks(Diner.me):
+	for t in Diner.here.tasks(Diner.here.me):
 		if t["id"] == "shelve" and not out.is_empty():
 			continue
-		if out.size() < 3 and t["id"] != "toss" and not out.any(func(o): return o["id"] == t["id"]) and not str(t["label"]).contains("덜 익었"):
+		if out.size() < 3 and t["id"] != "toss" and not out.any(func(o): return o["id"] == t["id"]) and not _risky(t):
 			out.append(t)
-	return out if not out.is_empty() else Diner.tasks(Diner.me).filter(func(t): return t["id"] == "toss")
+	return out if not out.is_empty() else Diner.here.tasks(Diner.here.me).filter(func(t): return t["id"] == "toss")
 
 
 const STEPS := [["order", "주문"], ["coat", "튀김옷"], ["fry", "튀기기"], ["lift", "건지기"], ["sauce", "담기"], ["serve", "서빙"], ["pay", "계산"], ["clear", "치우기"]]
@@ -222,20 +239,24 @@ const STEP_WORDS := {
 
 ## What somebody who has never cooked here should do next: {id, at, words}. {} once the first days are over.
 func guide_step() -> Dictionary:
-	if not Diner.on() or not GameState.is_open or not Diner.first_days():
+	if not Diner.on() or not GameState.is_open or not Diner.here.first_days():
 		return {}
-	var jobs := actions() if Diner.me["work"].is_empty() else [Diner.me["work"]]
+	var jobs := actions() if Diner.here.me["work"].is_empty() else [Diner.here.me["work"]]
 	if not jobs.is_empty():
 		var id := str(jobs[0]["id"])
-		return {"id": "serve" if id == "take" else id, "at": jobs[0]["at"], "words": STEP_WORDS.get(id, "")}
-	if Diner.fryers.values().any(func(f): return not f.is_empty()):
+		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
+	return idle_step()
+
+
+func idle_step() -> Dictionary:
+	if Diner.here.fryers.values().any(func(f): return not f.is_empty()):
 		return {"id": "lift", "words": "닭이 익는 중이에요. 막대가 초록색이 되면 건지세요."}
-	return {"id": "", "words": "손님이 먹는 중이에요. 다음 할 일이 곧 생겨요." if not Diner.teams.is_empty() else "문을 열었어요. 손님을 기다리세요."}
+	return {"id": "", "words": "손님이 먹는 중이에요. 다음 할 일이 곧 생겨요." if not Diner.here.teams.is_empty() else "문을 열었어요. 손님을 기다리세요."}
 
 
 func walk_and_do(spot: String) -> void:
 	if spot == "fridge" and not player.input_blocked:
-		var id: String = Diner.pieces("kit_fridge")[0]["id"]
+		var id: String = Diner.here.pieces("kit_fridge")[0]["id"]
 		player.follow_path(find_path(player.position, stands[id]), func(): request_open_office_pc.emit())
 		return
 	super(spot)
@@ -258,7 +279,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Tall pieces and the people on the chairs count as part of what was clicked
 				if not rects[id].grow_individual(2, 18, 2, 2).has_point(at):
 					continue
-				for t in Diner.tasks(Diner.me) if Diner.me["work"].is_empty() else Diner.tasks({"hands": _hands_after(), "work": {}}):
+				for t in Diner.here.tasks(Diner.here.me) if Diner.here.me["work"].is_empty() else Diner.here.tasks({"hands": _hands_after(), "work": {}}):
 					if t["at"] == id:
 						press_at = Vector2.INF
 						do_task(t)
@@ -272,10 +293,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## What the hands will hold once the current job is done (for clicks made ahead of time).
 func _hands_after() -> Dictionary:
-	var h: Dictionary = Diner.me["hands"]
-	match str(Diner.me["work"].get("id", "")):
+	var h: Dictionary = Diner.here.me["hands"]
+	match str(Diner.here.me["work"].get("id", "")):
 		"coat":
-			return {"kind": "coated", "menu": Diner.next_dish()}
+			return {"kind": "coated", "menu": Diner.here.next_dish()}
 		"sauce":
 			return {"kind": "plate", "menu": h["menu"], "cooked": h["cooked"], "t": 0.0}
 		"fry", "serve", "toss", "shelve":
@@ -289,7 +310,7 @@ func _update_proximity_prompt() -> void:
 	if player and not player.input_blocked and GameState.build_mode == "none" and Diner.on():
 		var pp := player.position
 		if GameState.is_open:
-			var t := _task_here() if Diner.me["work"].is_empty() else {}
+			var t := _task_here() if Diner.here.me["work"].is_empty() else {}
 			if not t.is_empty():
 				prompt = "[E] " + str(t["label"])
 				cb = func(): do_task(t)
@@ -300,9 +321,9 @@ func _update_proximity_prompt() -> void:
 			prompt = "[E] 가게 문 열고 영업 시작!"
 			cb = func(): GameState.open_business_day()
 		else:
-			for f in Diner.pieces("kit_fridge"):
+			for f in Diner.here.pieces("kit_fridge"):
 				if gap(f["id"], pp) < REACH:
-					prompt = "[E] 냉장고 보기 (닭 %d마리)" % Diner.left("chicken")
+					prompt = "[E] 냉장고 보기 (%s)" % Diner.here.in_fridge()
 					cb = func(): request_open_office_pc.emit()
 	active_interact_callable = cb
 	if prompt != last_prompt:
@@ -310,12 +331,20 @@ func _update_proximity_prompt() -> void:
 		nearby_prompt_changed.emit(prompt)
 
 
+func _shown_ranking() -> Array:
+	return Diner.here.ranking()
+
+
+func _pick_words() -> String:
+	return Diner.here.words["pick"]
+
+
 func _refresh_dynamic_signs() -> void:
 	if not Diner.on():
 		return
-	var top := Diner.ranking()
-	billboard_top_lbl.text = "AI가 추천한 치킨집  %s 주차%s" % [GameState.data["active_edition_week"], "" if GameState.data_label() == "실제 데이터" else "  (테스트 데이터)"]
-	billboard_main_lbl.text = "1위 %s" % Diner.rival(top[0]["entity_id"])["name_ko"] if not top.is_empty() else ""
+	var top := _shown_ranking()
+	billboard_top_lbl.text = "%s  %s 주차%s" % [_pick_words(), GameState.data["active_edition_week"], "" if GameState.data_label() == "실제 데이터" else "  (테스트 데이터)"]
+	billboard_main_lbl.text = "1위 %s" % Diner.here.rival(top[0]["entity_id"])["name_ko"] if not top.is_empty() else ""
 	rival_sign.visible = false
 	shop_sign_lbl.text = str(GameState.data["shop_name"])
 	door_plate.color = PixelArt.LEAF_MID if GameState.is_open else PixelArt.TERRA_MID
@@ -326,12 +355,12 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not Diner.on():
 		return
-	player.busy = GameState.is_open and not Diner.me["work"].is_empty()
+	player.busy = GameState.is_open and not Diner.here.me["work"].is_empty()
 	if not player.busy and queued.is_valid():
 		var next := queued
 		queued = Callable()
 		next.call()
-	hand_sprite.texture = hands_texture(Diner.me["hands"]) if GameState.is_open else null
+	hand_sprite.texture = hands_texture(Diner.here.me["hands"]) if GameState.is_open else null
 	for t in tops:
 		t[0].texture = t[1].call()
 	gauges.queue_redraw()
@@ -346,41 +375,57 @@ func _bar(at: Vector2, w: float, part: float, col: Color) -> void:
 func _draw_gauges() -> void:
 	if not GameState.is_open or not Diner.on():
 		return
-	var fry := Diner.fry_times()
-	for id in Diner.fryers:
+	_draw_kitchen()
+	_draw_work()
+	_draw_orders()
+
+
+func _draw_kitchen() -> void:
+	var fry := Diner.here.fry_times()
+	for id in Diner.here.fryers:
 		if not rects.has(id):
 			continue
-		var birds: Array = Diner.fryers[id]
+		var birds: Array = Diner.here.fryers[id]
 		var top := Vector2(rects[id].get_center().x, rects[id].end.y - 40.0)
 		for i in range(birds.size()):
 			var t := float(birds[i]["t"])
 			var at := top - Vector2(0, 7 * i)
 			var full := float(fry["burnt"])
-			var state := Diner.cook_state(t)
+			var state := Diner.here.cook_state(t)
 			_bar(at, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "brown": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
 			gauges.draw_rect(Rect2(at.x - 12 + 24 * float(fry["ready"]) / full, at.y - 1, 1, 5), Color.WHITE) # golden from here
-		if birds.any(func(b): return Diner.cook_state(b["t"]) in ["good", "brown"]):
+		if birds.any(func(b): return Diner.here.cook_state(b["t"]) in ["good", "brown"]):
 			var hop := 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else 0.0
 			gauges.draw_texture(PixelArt.get_bubble_texture("emote_ready"), top + Vector2(-9, -24 - 7 * (birds.size() - 1) - hop))
-	for pair in [[Diner.me, player.position], [Diner.cook, cook_npc.position]]:
+
+
+func _draw_work() -> void:
+	for pair in [[Diner.here.me, player.position], [Diner.here.cook, cook_npc.position]]:
 		var work: Dictionary = pair[0]["work"]
 		if not work.is_empty():
 			_bar(pair[1] + Vector2(0, -42), 22, 1.0 - float(work["left"]) / float(work["total"]), Color("#f7c53b"))
 	# The first days: an arrow over the place where the next step happens
 	var next := guide_step()
 	if next.has("at") and rects.has(next["at"]):
-		var c := Vector2(rects[next["at"]].get_center().x, rects[next["at"]].end.y - (54.0 if _def(next["at"]) == "table_set" else (80.0 if _def(next["at"]) == "kit_fryer" else 62.0))) # above the bubble of a fryer
+		var c := _arrow_spot(str(next["at"]))
 		c.y += 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.35 else 0.0
 		for pair in [[1.0, PixelArt.INK], [0.0, Color("#f7c53b")]]:
 			var g: float = pair[0]
 			gauges.draw_rect(Rect2(c + Vector2(-2 - g, -8 - g), Vector2(4 + g * 2, 6 + g)), pair[1])
 			gauges.draw_colored_polygon(PackedVector2Array([c + Vector2(-6 - g * 2, -2 - g), c + Vector2(6 + g * 2, -2 - g), c + Vector2(0, 5 + g * 2)]), pair[1])
-	# What each table is still waiting for
-	for team in Diner.teams:
+
+
+func _arrow_spot(id: String) -> Vector2:
+	return Vector2(rects[id].get_center().x, rects[id].end.y - (54.0 if _def(id) == "table_set" else (80.0 if _def(id) == "kit_fryer" else 62.0))) # above the bubble of a fryer
+
+
+## What each table is still waiting for
+func _draw_orders() -> void:
+	for team in Diner.here.teams:
 		if team["phase"] == "food" and rects.has(team["table"]):
 			var c: Vector2 = Vector2(rects[team["table"]].get_center().x, rects[team["table"]].end.y - 40.0)
 			gauges.draw_rect(Rect2(c + Vector2(-10, -3), Vector2(20, 14)), PixelArt.INK)
 			gauges.draw_rect(Rect2(c + Vector2(-9, -2), Vector2(18, 12)), Color("#fffdf0"))
-			gauges.draw_texture(PixelArt.tex(Diner.food_art(team["menu"])), c + Vector2(-7, -1))
-			var left := 1.0 - float(team["wait"]) / Diner.patience("leave")
+			gauges.draw_texture(Diner.here.food_art(team["menu"]), c + Vector2(-7, -1))
+			var left := 1.0 - float(team["wait"]) / Diner.here.patience("leave")
 			gauges.draw_rect(Rect2(c + Vector2(-9, 9), Vector2(roundf(18 * left), 2)), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))

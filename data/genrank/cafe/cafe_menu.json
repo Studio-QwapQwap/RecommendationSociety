@@ -1,0 +1,110 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "menu": [
+  {
+   "id": "americano",
+   "name_ko": "아메리카노",
+   "base": "espresso",
+   "milk": "none",
+   "flavor": "none",
+   "price": 4500,
+   "food_cost": 950,
+   "taste": {
+    "bitter": 2,
+    "sweet": 0,
+    "smooth": 0,
+    "fresh": 0
+   },
+   "scores": {
+    "regular": 80,
+    "rational": 80,
+    "ai_devotee": 50,
+    "trend_chaser": 20,
+    "taste_driven": 80,
+    "explorer": 50
+   }
+  },
+  {
+   "id": "latte",
+   "name_ko": "카페라떼",
+   "base": "espresso",
+   "milk": "milk",
+   "flavor": "none",
+   "price": 5000,
+   "food_cost": 1450,
+   "taste": {
+    "bitter": 1,
+    "sweet": 0,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "scores": {
+    "regular": 90,
+    "rational": 50,
+    "ai_devotee": 80,
+    "trend_chaser": 30,
+    "taste_driven": 70,
+    "explorer": 40
+   }
+  },
+  {
+   "id": "vanilla_latte",
+   "name_ko": "바닐라라떼",
+   "base": "espresso",
+   "milk": "milk",
+   "flavor": "vanilla",
+   "price": 5500,
+   "food_cost": 1750,
+   "taste": {
+    "bitter": 1,
+    "sweet": 2,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "scores": {
+    "regular": 70,
+    "rational": 30,
+    "ai_devotee": 100,
+    "trend_chaser": 50,
+    "taste_driven": 50,
+    "explorer": 40
+   }
+  }
+ ],
+ "desserts": [
+  {
+   "id": "croissant",
+   "name_ko": "크루아상",
+   "price": 4200,
+   "cost": 1800,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cheesecake",
+   "name_ko": "치즈케이크",
+   "price": 5800,
+   "cost": 2300,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cookie",
+   "name_ko": "초코쿠키",
+   "price": 3500,
+   "cost": 1400,
+   "unlock_stage": 2
+  },
+  {
+   "id": "scone",
+   "name_ko": "스콘",
+   "price": 4300,
+   "cost": 1700,
+   "unlock_stage": 3
+  }
+ ],
+ "first_development_hint": {
+  "base": "espresso",
+  "milk": "none",
+  "flavor": "citrus",
+  "why": "처음 재료만으로 만들 수 있고 탐험형 손님이 가장 좋아한다"
+ }
+}

@@ -1,0 +1,180 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "axes": {
+  "bitter": "쌉쌀함",
+  "sweet": "단맛",
+  "smooth": "부드러움",
+  "fresh": "상큼함"
+ },
+ "axis_range": [
+  0,
+  3
+ ],
+ "bases": [
+  {
+   "id": "espresso",
+   "name_ko": "에스프레소",
+   "uses": "beans",
+   "cost": 700,
+   "taste": {
+    "bitter": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "cold_brew",
+   "name_ko": "콜드브루",
+   "uses": "beans_cold",
+   "cost": 900,
+   "taste": {
+    "bitter": 1,
+    "smooth": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "black_tea",
+   "name_ko": "홍차",
+   "uses": "tea_black",
+   "cost": 500,
+   "taste": {
+    "bitter": 1,
+    "fresh": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "dark_roast",
+   "name_ko": "진한 원두",
+   "uses": "beans_dark",
+   "cost": 900,
+   "taste": {
+    "bitter": 3
+   },
+   "unlock_stage": 3
+  }
+ ],
+ "milks": [
+  {
+   "id": "none",
+   "name_ko": "물",
+   "uses": "",
+   "cost": 0,
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "milk",
+   "name_ko": "우유",
+   "uses": "milk",
+   "cost": 500,
+   "taste": {
+    "smooth": 2,
+    "bitter": -1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "oat",
+   "name_ko": "귀리 우유",
+   "uses": "oat",
+   "cost": 800,
+   "taste": {
+    "smooth": 2,
+    "sweet": 1,
+    "bitter": -1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "foam",
+   "name_ko": "우유 거품 듬뿍",
+   "uses": "milk",
+   "cost": 650,
+   "taste": {
+    "smooth": 3,
+    "bitter": -1
+   },
+   "unlock_stage": 2
+  }
+ ],
+ "flavors": [
+  {
+   "id": "none",
+   "name_ko": "넣지 않음",
+   "uses": "",
+   "cost": 0,
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "vanilla",
+   "name_ko": "바닐라 시럽",
+   "uses": "syrup_vanilla",
+   "cost": 300,
+   "taste": {
+    "sweet": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "citrus",
+   "name_ko": "유자청",
+   "uses": "citrus",
+   "cost": 700,
+   "taste": {
+    "sweet": 1,
+    "fresh": 3
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "caramel",
+   "name_ko": "캐러멜",
+   "uses": "syrup_caramel",
+   "cost": 400,
+   "taste": {
+    "sweet": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "berry",
+   "name_ko": "딸기청",
+   "uses": "berry",
+   "cost": 900,
+   "taste": {
+    "sweet": 2,
+    "fresh": 2
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "단골의 비법 시럽",
+   "uses": "regular_secret",
+   "cost": 600,
+   "taste": {
+    "sweet": 1,
+    "smooth": 1,
+    "fresh": 1
+   },
+   "unlock_stage": 4
+  }
+ ],
+ "taste_rule": "세 가지의 taste를 더하고 축마다 0~3으로 자른다",
+ "score_rule": "100 - 10 x (손님이 좋아하는 맛과 축마다 차이의 합). 치킨집과 같은 식",
+ "needs_machine": {
+  "espresso": true,
+  "dark_roast": true,
+  "cold_brew": false,
+  "black_tea": false
+ },
+ "menu_slots_by_stage": {
+  "1": 4,
+  "2": 5,
+  "3": 6,
+  "4": 7
+ },
+ "develop_rule": "치킨집의 메뉴 개발 화면을 그대로 쓴다. 음료 한 잔 분량의 재료를 쓴다"
+}

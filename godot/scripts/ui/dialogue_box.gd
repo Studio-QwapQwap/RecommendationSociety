@@ -164,31 +164,30 @@ func show_suggest(team: Dictionary) -> void:
 	visible = true
 	GameState.modal_paused = true
 	UiStyle.set_picture(portrait_rect, PixelArt.get_character_frames(str(team["citizen_id"])).get_frame_texture("idle_down", 0), 2 if UiStyle.compact else 4)
-	var want := Diner.rival(team["ask"]["rival"])
 	speaker_lbl.text = "%s  ·  %s 이용" % [team["citizen_name"], team["ask"]["ai_name"]]
-	speech_lbl.text = "\"%s에서 %s의 %s 맛을 추천하던데, 여기도 비슷한 거 있어요?\"" % [team["ask"]["ai_name"], want["name_ko"], want["flavor"]]
+	speech_lbl.text = "\"%s\"" % Diner.here.asks_for(team)
 	if int(team["refused"]) > 0:
 		speech_lbl.text = "\"음, 그건 제 취향이 아닌 것 같아요. 다른 건 없어요?\""
 	hint_box.visible = true
-	hint_lbl.text = "손님 취향: \"%s\"" % Diner.likes(team["archetype"])
+	hint_lbl.text = "손님 취향: \"%s\"" % Diner.here.likes(team["archetype"])
 	for ch in choices_box.get_children():
 		ch.queue_free()
 	var n := 0
-	for d in Diner.on_offer():
+	for d in Diner.here.on_offer():
 		if team.get("offered", []).has(d["id"]):
 			continue
 		n += 1
 		var id: String = d["id"]
 		var act := func():
 			team.get_or_add("offered", []).append(id)
-			if not Diner.suggest(team, id) and team["phase"] == "choose":
+			if not Diner.here.suggest(team, id) and team["phase"] == "choose":
 				show_suggest(team)
 			else:
 				_hide()
 		suggest_keys[KEY_0 + n] = act
 		_add_choice("[%d] 「%s」 권하기  (₩%s)" % [n, d["name_ko"], GameState.format_won(int(d["price"]))], Color("#dcfce7"), Color("#14532d"), act)
 	var no := func():
-		Diner.suggest(team, "")
+		Diner.here.suggest(team, "")
 		_hide()
 	suggest_keys[KEY_0 + n + 1] = no
 	_add_choice("[%d] 그 맛은 없다고 솔직하게 말한다" % (n + 1), Color("#f6f1e7"), Color("#1c1917"), no)

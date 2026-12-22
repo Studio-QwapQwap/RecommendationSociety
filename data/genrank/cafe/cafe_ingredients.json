@@ -1,0 +1,168 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "ingredients": [
+  {
+   "id": "beans",
+   "name_ko": "원두",
+   "cost": 700,
+   "pack": 20,
+   "room": 1,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "beans_cold",
+   "name_ko": "콜드브루 원액",
+   "cost": 900,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 5,
+   "unlock_stage": 2
+  },
+  {
+   "id": "tea_black",
+   "name_ko": "홍차 잎",
+   "cost": 500,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "beans_dark",
+   "name_ko": "진한 원두",
+   "cost": 900,
+   "pack": 20,
+   "room": 1,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "milk",
+   "name_ko": "우유",
+   "cost": 500,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 4,
+   "unlock_stage": 1
+  },
+  {
+   "id": "oat",
+   "name_ko": "귀리 우유",
+   "cost": 800,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 3
+  },
+  {
+   "id": "syrup_vanilla",
+   "name_ko": "바닐라 시럽",
+   "cost": 300,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 1
+  },
+  {
+   "id": "citrus",
+   "name_ko": "유자청",
+   "cost": 700,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "syrup_caramel",
+   "name_ko": "캐러멜 시럽",
+   "cost": 400,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "berry",
+   "name_ko": "딸기청",
+   "cost": 900,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "비법 시럽 재료",
+   "cost": 600,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 4
+  },
+  {
+   "id": "cup",
+   "name_ko": "컵과 얼음",
+   "cost": 250,
+   "pack": 50,
+   "room": 0,
+   "store": "none",
+   "keep": 60,
+   "unlock_stage": 1
+  },
+  {
+   "id": "croissant",
+   "name_ko": "크루아상",
+   "cost": 1800,
+   "pack": 6,
+   "room": 0,
+   "store": "case",
+   "keep": 1,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cheesecake",
+   "name_ko": "치즈케이크",
+   "cost": 2300,
+   "pack": 6,
+   "room": 0,
+   "store": "case",
+   "keep": 2,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cookie",
+   "name_ko": "초코쿠키",
+   "cost": 1400,
+   "pack": 10,
+   "room": 0,
+   "store": "case",
+   "keep": 5,
+   "unlock_stage": 2
+  },
+  {
+   "id": "scone",
+   "name_ko": "스콘",
+   "cost": 1700,
+   "pack": 6,
+   "room": 0,
+   "store": "case",
+   "keep": 2,
+   "unlock_stage": 3
+  }
+ ],
+ "rule": "cost는 한 잔 또는 한 개 분량, pack은 한 묶음의 수, room은 한 묶음이 차지하는 냉장고 칸. 디저트는 아침에 완제품으로 받아 진열장에 넣는다. 직접 굽는 것은 베이커리의 재미로 남긴다",
+ "fridge_room": 40,
+ "case_room": 18
+}

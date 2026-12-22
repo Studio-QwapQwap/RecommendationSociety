@@ -1,0 +1,746 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것이고, 경쟁점의 맛은 실제 브랜드의 맛이 아니다. 원안: data/genrank/cafe/",
+ "start": {
+  "cash": 1000000,
+  "rent": 80000,
+  "care": 20000,
+  "pantry": {
+   "beans": 40,
+   "milk": 20,
+   "syrup_vanilla": 20,
+   "citrus": 10,
+   "cup": 50,
+   "croissant": 4,
+   "cheesecake": 4
+  }
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 손님이 적고, 샷이 천천히 타고, 손님이 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_teams": 4,
+  "bitter": 15,
+  "burnt": 25,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "day": {
+  "open_seconds": 270,
+  "last_call": 235,
+  "open_hour": 8.0,
+  "close_hour": 20.0,
+  "teams": 17,
+  "fridge_room": 40,
+  "case_room": 18,
+  "morning_price": 1.3
+ },
+ "seconds": {
+  "order": 1.5,
+  "pull": 0.8,
+  "lift": 0.4,
+  "finish": 0.7,
+  "serve": 0.8,
+  "offer": 1.0,
+  "clear": 1.5,
+  "toss": 0.4
+ },
+ "shot": {
+  "ready": 6,
+  "bitter": 11,
+  "burnt": 16,
+  "bitter_loss": 15,
+  "burnt_loss": 40
+ },
+ "cold": {
+  "after": 30,
+  "loss": 15
+ },
+ "line": {
+  "room": 4,
+  "patience": 25
+ },
+ "wait": {
+  "long": 45,
+  "long_loss": 10,
+  "very_long": 90,
+  "very_long_loss": 25,
+  "leave": 130
+ },
+ "closing_seconds": 20,
+ "offer": {
+  "stays_on": 30,
+  "refuse_loss": 5
+ },
+ "growth": [
+  {
+   "stage": 2,
+   "day": 2,
+   "regulars": 3
+  },
+  {
+   "stage": 3,
+   "day": 4,
+   "regulars": 6
+  },
+  {
+   "stage": 4,
+   "day": 6,
+   "regulars": 9
+  }
+ ],
+ "menu_slots": [
+  4,
+  5,
+  6,
+  7
+ ],
+ "axes": {
+  "bitter": "쌉쌀함",
+  "sweet": "단맛",
+  "smooth": "부드러움",
+  "fresh": "상큼함"
+ },
+ "ingredients": [
+  {
+   "id": "beans",
+   "name_ko": "원두",
+   "cost": 700,
+   "pack": 20,
+   "room": 1,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "beans_cold",
+   "name_ko": "콜드브루 원액",
+   "cost": 900,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 5,
+   "unlock_stage": 2
+  },
+  {
+   "id": "tea_black",
+   "name_ko": "홍차 잎",
+   "cost": 500,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "beans_dark",
+   "name_ko": "진한 원두",
+   "cost": 900,
+   "pack": 20,
+   "room": 1,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "milk",
+   "name_ko": "우유",
+   "cost": 500,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 4,
+   "unlock_stage": 1
+  },
+  {
+   "id": "oat",
+   "name_ko": "귀리 우유",
+   "cost": 800,
+   "pack": 10,
+   "room": 2,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 3
+  },
+  {
+   "id": "syrup_vanilla",
+   "name_ko": "바닐라 시럽",
+   "cost": 300,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 1
+  },
+  {
+   "id": "citrus",
+   "name_ko": "유자청",
+   "cost": 700,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "syrup_caramel",
+   "name_ko": "캐러멜 시럽",
+   "cost": 400,
+   "pack": 20,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "berry",
+   "name_ko": "딸기청",
+   "cost": 900,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "비법 시럽 재료",
+   "cost": 600,
+   "pack": 10,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 4
+  },
+  {
+   "id": "cup",
+   "name_ko": "컵과 얼음",
+   "cost": 250,
+   "pack": 50,
+   "room": 0,
+   "store": "none",
+   "keep": 60,
+   "unlock_stage": 1
+  },
+  {
+   "id": "croissant",
+   "name_ko": "크루아상",
+   "cost": 1800,
+   "pack": 4,
+   "room": 0,
+   "store": "case",
+   "keep": 1,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cheesecake",
+   "name_ko": "치즈케이크",
+   "cost": 2300,
+   "pack": 4,
+   "room": 0,
+   "store": "case",
+   "keep": 3,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cookie",
+   "name_ko": "초코쿠키",
+   "cost": 1400,
+   "pack": 10,
+   "room": 0,
+   "store": "case",
+   "keep": 5,
+   "unlock_stage": 2
+  },
+  {
+   "id": "scone",
+   "name_ko": "스콘",
+   "cost": 1700,
+   "pack": 4,
+   "room": 0,
+   "store": "case",
+   "keep": 2,
+   "unlock_stage": 3
+  }
+ ],
+ "bases": [
+  {
+   "id": "espresso",
+   "name_ko": "에스프레소",
+   "uses": "beans",
+   "taste": {
+    "bitter": 2
+   },
+   "unlock_stage": 1,
+   "machine": true
+  },
+  {
+   "id": "cold_brew",
+   "name_ko": "콜드브루",
+   "uses": "beans_cold",
+   "taste": {
+    "bitter": 1,
+    "smooth": 1
+   },
+   "unlock_stage": 2,
+   "machine": false
+  },
+  {
+   "id": "black_tea",
+   "name_ko": "홍차",
+   "uses": "tea_black",
+   "taste": {
+    "bitter": 1,
+    "fresh": 1
+   },
+   "unlock_stage": 2,
+   "machine": false
+  },
+  {
+   "id": "dark_roast",
+   "name_ko": "진한 원두",
+   "uses": "beans_dark",
+   "taste": {
+    "bitter": 3
+   },
+   "unlock_stage": 3,
+   "machine": true
+  }
+ ],
+ "milks": [
+  {
+   "id": "none",
+   "name_ko": "물",
+   "uses": "",
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "milk",
+   "name_ko": "우유",
+   "uses": "milk",
+   "taste": {
+    "smooth": 2,
+    "bitter": -1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "oat",
+   "name_ko": "귀리 우유",
+   "uses": "oat",
+   "taste": {
+    "smooth": 2,
+    "sweet": 1,
+    "bitter": -1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "foam",
+   "name_ko": "우유 거품 듬뿍",
+   "uses": "milk",
+   "taste": {
+    "smooth": 3,
+    "bitter": -1
+   },
+   "unlock_stage": 2
+  }
+ ],
+ "flavors": [
+  {
+   "id": "none",
+   "name_ko": "넣지 않음",
+   "uses": "",
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "vanilla",
+   "name_ko": "바닐라 시럽",
+   "uses": "syrup_vanilla",
+   "taste": {
+    "sweet": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "citrus",
+   "name_ko": "유자청",
+   "uses": "citrus",
+   "taste": {
+    "sweet": 1,
+    "fresh": 3
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "caramel",
+   "name_ko": "캐러멜",
+   "uses": "syrup_caramel",
+   "taste": {
+    "sweet": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "berry",
+   "name_ko": "딸기청",
+   "uses": "berry",
+   "taste": {
+    "sweet": 2,
+    "fresh": 2
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "단골의 비법 시럽",
+   "uses": "regular_secret",
+   "taste": {
+    "sweet": 1,
+    "smooth": 1,
+    "fresh": 1
+   },
+   "unlock_stage": 4
+  }
+ ],
+ "menu": [
+  {
+   "id": "americano",
+   "name_ko": "아메리카노",
+   "base": "espresso",
+   "milk": "none",
+   "flavor": "none",
+   "price": 4500
+  },
+  {
+   "id": "latte",
+   "name_ko": "카페라떼",
+   "base": "espresso",
+   "milk": "milk",
+   "flavor": "none",
+   "price": 5000
+  },
+  {
+   "id": "vanilla_latte",
+   "name_ko": "바닐라라떼",
+   "base": "espresso",
+   "milk": "milk",
+   "flavor": "vanilla",
+   "price": 5500
+  }
+ ],
+ "desserts": [
+  {
+   "id": "croissant",
+   "name_ko": "크루아상",
+   "price": 4200,
+   "cost": 1800,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cheesecake",
+   "name_ko": "치즈케이크",
+   "price": 5800,
+   "cost": 2300,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cookie",
+   "name_ko": "초코쿠키",
+   "price": 3500,
+   "cost": 1400,
+   "unlock_stage": 2
+  },
+  {
+   "id": "scone",
+   "name_ko": "스콘",
+   "price": 4300,
+   "cost": 1700,
+   "unlock_stage": 3
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "bitter": 2,
+    "sweet": 0,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "order": "오늘도 같은 걸로요. 자리는 저기 앉을게요.",
+   "happy": "여기 오면 하루가 정리돼요.",
+   "sad": "오늘은 좀 다르네요. 바쁘셨나 봐요."
+  },
+  "rational": {
+   "like": {
+    "bitter": 3,
+    "sweet": 0,
+    "smooth": 0,
+    "fresh": 1
+   },
+   "order": "제일 진한 게 뭐예요? 졸리면 안 되거든요.",
+   "happy": "값이 아깝지 않네요.",
+   "sad": "이 정도면 집에서 타 마실래요."
+  },
+  "ai_devotee": {
+   "like": {
+    "bitter": 1,
+    "sweet": 2,
+    "smooth": 2,
+    "fresh": 0
+   },
+   "order": "AI가 {경쟁점} 얘기를 하던데, 여기도 그런 거 있어요?",
+   "happy": "AI한테 이 집도 알려 줘야겠어요.",
+   "sad": "AI가 말한 거랑 다른데요."
+  },
+  "trend_chaser": {
+   "like": {
+    "bitter": 0,
+    "sweet": 3,
+    "smooth": 1,
+    "fresh": 2
+   },
+   "order": "제일 예쁜 걸로 주세요. 사진 찍을 거예요.",
+   "happy": "빛 드는 자리까지 완벽해요!",
+   "sad": "사진은 잘 나왔는데 맛은 글쎄요."
+  },
+  "taste_driven": {
+   "like": {
+    "bitter": 3,
+    "sweet": 0,
+    "smooth": 1,
+    "fresh": 0
+   },
+   "order": "원두가 뭐예요? 진하게 부탁해요.",
+   "happy": "끝맛이 깨끗하네요.",
+   "sad": "너무 오래 내리셨어요."
+  },
+  "explorer": {
+   "like": {
+    "bitter": 1,
+    "sweet": 1,
+    "smooth": 0,
+    "fresh": 3
+   },
+   "order": "커피에 뭘 섞으면 제일 이상해요?",
+   "happy": "이걸 커피에 넣을 생각을 하셨네요!",
+   "sad": "어디서나 파는 맛이에요."
+  }
+ },
+ "purposes": [
+  {
+   "id": "commute",
+   "name_ko": "출근길",
+   "question": "cafes-transactional-general",
+   "short": "저가 커피 브랜드 중에 맛있는 곳",
+   "chance_by_time": [
+    0.45,
+    0.15,
+    0.1
+   ],
+   "price": 1.5,
+   "shot": 1.0
+  },
+  {
+   "id": "any",
+   "name_ko": "아무 데나",
+   "question": "cafes-best-general",
+   "short": "카페 프랜차이즈 순위",
+   "chance_by_time": [
+    0.35,
+    0.35,
+    0.25
+   ],
+   "price": 1.0,
+   "shot": 1.0
+  },
+  {
+   "id": "taste",
+   "name_ko": "커피 맛",
+   "question": "cafes-best-general-2",
+   "short": "프리미엄 카페 중에 커피 맛있는 곳",
+   "chance_by_time": [
+    0.1,
+    0.3,
+    0.2
+   ],
+   "price": 0.5,
+   "shot": 1.5
+  },
+  {
+   "id": "dessert",
+   "name_ko": "디저트",
+   "question": "cafes-best-general-3",
+   "short": "디저트 맛있는 카페",
+   "chance_by_time": [
+    0.1,
+    0.2,
+    0.45
+   ],
+   "price": 1.0,
+   "shot": 1.0
+  }
+ ],
+ "time_of_day": [
+  {
+   "id": "morning",
+   "takeout": 0.75,
+   "dessert": 0.2
+  },
+  {
+   "id": "day",
+   "takeout": 0.4,
+   "dessert": 0.3
+  },
+  {
+   "id": "evening",
+   "takeout": 0.2,
+   "dessert": 0.5
+  }
+ ],
+ "cups": {
+  "takeout": [
+   0.45,
+   0.3,
+   0.15,
+   0.1
+  ],
+  "stay": [
+   0.45,
+   0.55
+  ]
+ },
+ "stay_seconds": [
+  {
+   "id": "short",
+   "name_ko": "잠깐",
+   "seconds": 30,
+   "chance": 0.3
+  },
+  {
+   "id": "normal",
+   "name_ko": "수다",
+   "seconds": 60,
+   "chance": 0.35
+  },
+  {
+   "id": "long",
+   "name_ko": "노트북",
+   "seconds": 90,
+   "chance": 0.35,
+   "memo": "콘센트 자리를 먼저 고른다"
+  }
+ ],
+ "rivals": [
+  {
+   "id": "cv-1",
+   "name_ko": "두레박커피",
+   "flavor": "사발만 한 잔의 아메리카노",
+   "match": {
+    "base": "espresso",
+    "milk": "none",
+    "flavor": "none"
+   },
+   "look": "우물 모양 간판 아래로 컵이 끝없이 올라오는 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "cv-2",
+   "name_ko": "바닐골목",
+   "flavor": "바닐라 향 음료",
+   "match": {
+    "flavor": "vanilla"
+   },
+   "look": "골목 끝부터 단내가 나는 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "cv-3",
+   "name_ko": "노란처마",
+   "flavor": "유자를 넣은 음료",
+   "match": {
+    "flavor": "citrus"
+   },
+   "look": "처마 밑에 유자 바구니를 걸어 둔 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "cv-4",
+   "name_ko": "밤샘우물",
+   "flavor": "밤새 내린 콜드브루",
+   "match": {
+    "base": "cold_brew"
+   },
+   "look": "새벽까지 불이 안 꺼지는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "cv-5",
+   "name_ko": "찻물든집",
+   "flavor": "홍차 음료",
+   "match": {
+    "base": "black_tea"
+   },
+   "look": "벽지까지 찻물 색으로 물든 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "cv-6",
+   "name_ko": "거품언덕",
+   "flavor": "거품이 컵 위로 솟은 라떼",
+   "match": {
+    "milk": "foam"
+   },
+   "look": "입가에 거품을 묻힌 손님이 나오는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "cv-7",
+   "name_ko": "조청다락",
+   "flavor": "캐러멜 음료",
+   "match": {
+    "flavor": "caramel"
+   },
+   "look": "다락방에서 시럽을 졸이는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "cv-8",
+   "name_ko": "숯골로스터스",
+   "flavor": "아주 진한 커피",
+   "match": {
+    "base": "dark_roast"
+   },
+   "look": "커피 볶는 연기로 비 오는 날을 맞히는 집",
+   "unlock_stage": 3
+  },
+  {
+   "id": "cv-9",
+   "name_ko": "귀리밭한잔",
+   "flavor": "귀리 우유 음료",
+   "match": {
+    "milk": "oat"
+   },
+   "look": "가게 앞 화분이 전부 귀리인 집",
+   "unlock_stage": 3
+  },
+  {
+   "id": "cv-10",
+   "name_ko": "딸기비탈",
+   "flavor": "딸기청 음료",
+   "match": {
+    "flavor": "berry"
+   },
+   "look": "비탈길이라 줄이 저절로 내려가는 집",
+   "unlock_stage": 3
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "always_picks": true
+}

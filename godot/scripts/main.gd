@@ -52,6 +52,7 @@ var receipt_next_btn: Button
 var guide_panel: PanelContainer # the kitchen steps, in the first days of a restaurant
 var guide_lbl: Label
 var guide_steps := {}
+var guide_row: HBoxContainer
 var ending_screen: EndingScreen
 
 
@@ -83,7 +84,8 @@ func _ready() -> void:
 	GameState.checkout_queue_changed.connect(_refresh_hud)
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
-	Diner.must_choose.connect(func(team): dialogue_box.show_suggest(team))
+	for place in [Diner, Cafe]:
+		place.must_choose.connect(func(team): dialogue_box.show_suggest(team))
 
 	# Check for automated live GUI capture flags
 	for arg in OS.get_cmdline_user_args():
@@ -105,14 +107,16 @@ func _listen_to_world() -> void:
 
 
 ## A restaurant has another floor and another office than a shop. Call before starting or loading one.
-func _use_world(diner: bool) -> void:
-	if diner == (world is DinerWorld):
+func _use_world(sector: String) -> void:
+	var diner := sector in [Diner.SECTOR, Cafe.sector]
+	var kind: Script = (CafeWorld if sector == Cafe.sector else DinerWorld) if diner else ShopWorld
+	if world.get_script() == kind:
 		return
 	GameState.data = {}
 	var old := world
 	remove_child(old)
 	old.free() # at once: it must not hear about the new shop
-	world = DinerWorld.new() if diner else ShopWorld.new()
+	world = kind.new()
 	add_child(world)
 	move_child(world, 0)
 	world.camera.make_current()
@@ -125,7 +129,7 @@ func _use_world(diner: bool) -> void:
 	ui_root.move_child(office_pc, at)
 	office_pc.closed.connect(func():
 		if Diner.on() and not GameState.is_open:
-			Diner.morning()
+			Diner.here.morning()
 	)
 	quick_actions_key = ""
 
@@ -152,6 +156,16 @@ func _show_guide() -> void:
 	if step.is_empty() or guide_lbl.text == words:
 		return
 	guide_lbl.text = words
+	if guide_steps.keys() != world.steps.map(func(s): return s[0]): # another kind of kitchen
+		for l in guide_steps.values():
+			l.free()
+		guide_steps = {}
+		for s in world.steps:
+			var l := Label.new()
+			l.text = s[1]
+			UiStyle.set_font(l, 12)
+			guide_row.add_child(l)
+			guide_steps[s[0]] = l
 	for id in guide_steps:
 		var now: bool = id == step["id"]
 		var box := UiStyle.make_panel(Color("#d96b43") if now else Color("#f3dfb4"), Color("#3a2430") if now else Color("#d9b981"), 3, 1, 3)
@@ -431,12 +445,7 @@ func _build_hud() -> void:
 	gh.alignment = BoxContainer.ALIGNMENT_CENTER
 	gh.add_theme_constant_override("separation", 2)
 	gv.add_child(gh)
-	for step in DinerWorld.STEPS:
-		var l := Label.new()
-		l.text = step[1]
-		UiStyle.set_font(l, 12)
-		gh.add_child(l)
-		guide_steps[step[0]] = l
+	guide_row = gh
 	guide_lbl = Label.new()
 	guide_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	guide_lbl.add_theme_color_override("font_color", Color("#3a2430"))
@@ -617,7 +626,7 @@ func _build_modals() -> void:
 
 func _to_the_morning() -> void:
 	if Diner.on():
-		if Diner.kept()["evening"]:
+		if Diner.here.kept()["evening"]:
 			office_pc.open_modal("food")
 	elif GameState.data.get("just_grown", false):
 		GameState.data.erase("just_grown")
@@ -628,13 +637,13 @@ func _to_the_morning() -> void:
 func _build_title_overlay() -> void:
 	title_screen = TitleScreen.new()
 	title_screen.start_new_shop_requested.connect(func(sid: String, sname: String, stype: String, use_t: bool):
-		_use_world(sid == Diner.SECTOR)
+		_use_world(sid)
 		GameState.start_new_shop(sid, sname, stype, use_t)
 		title_screen.visible = false
 		hud_container.visible = true
 	)
 	title_screen.continue_shop_requested.connect(func():
-		_use_world(GameState.saved_diner())
+		_use_world(GameState.saved_sector())
 		if GameState.load_game():
 			title_screen.visible = false
 			hud_container.visible = true
@@ -679,8 +688,8 @@ func _refresh_hud() -> void:
 	if GameState.is_open and not GameState.live_logs.is_empty():
 		feed_lbl.text = "%s | 판매 %d건 (+₩%s)\n%s" % [
 			clock_str,
-			int(Diner.tally["sold"]) if Diner.on() else GameState.day_sold_count,
-			GameState.format_won(int(Diner.tally["revenue"]) if Diner.on() else GameState.day_revenue),
+			int(Diner.here.tally["sold"]) if Diner.on() else GameState.day_sold_count,
+			GameState.format_won(int(Diner.here.tally["revenue"]) if Diner.on() else GameState.day_revenue),
 			"\n".join(GameState.live_logs.slice(0, 2)),
 		]
 	else:
@@ -752,14 +761,14 @@ func _diner_actions() -> void:
 	var jobs: Array = []
 	if GameState.build_mode == "none" and GameState.is_open:
 		jobs = world.actions()
-	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.left("chicken")])
+	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.here.runs_short()])
 	if key == quick_actions_key:
 		return
 	quick_actions_key = key
 	for ch in quick_actions_v.get_children():
 		ch.queue_free()
-	if not GameState.is_open and GameState.build_mode == "none" and Diner.left("chicken") < Diner.teams_today():
-		jobs = [{"id": "fridge", "label": "닭이 모자라요 (%d마리). 재료 사러 가기" % Diner.left("chicken")}]
+	if not GameState.is_open and GameState.build_mode == "none" and Diner.here.runs_short() != "":
+		jobs = [{"id": "fridge", "label": Diner.here.runs_short()}]
 	for t in jobs:
 		var b := Button.new()
 		b.text = t["label"]
@@ -798,7 +807,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 	GameState.modal_paused = true
 	if Diner.on():
 		var out := ["%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]], "-".repeat(30 if UiStyle.portrait else 40)]
-		out.append_array(Diner.receipt_lines(receipt))
+		out.append_array(Diner.here.receipt_lines(receipt))
 		if not receipt["news"].is_empty():
 			out.append("-".repeat(30 if UiStyle.portrait else 40))
 			out.append_array(receipt["news"])

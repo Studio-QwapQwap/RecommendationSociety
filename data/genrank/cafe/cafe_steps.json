@@ -1,0 +1,91 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것. 시간은 1배속 초",
+ "day": {
+  "open_seconds": 270,
+  "last_order": 235,
+  "open_hour": 8.0,
+  "close_hour": 20.0
+ },
+ "walk_seconds": 1.5,
+ "steps": [
+  {
+   "id": "order",
+   "name_ko": "주문받고 계산",
+   "at": "계산대",
+   "seconds": 2,
+   "memo": "치킨집과 달리 먼저 계산한다"
+  },
+  {
+   "id": "pull",
+   "name_ko": "샷 내리기 시작",
+   "at": "커피 머신",
+   "seconds": 2,
+   "memo": "한 번에 두 잔까지. 다른 팀의 잔도 같이 내릴 수 있다"
+  },
+  {
+   "id": "shot",
+   "name_ko": "추출",
+   "at": "커피 머신",
+   "seconds": 8,
+   "memo": "자리를 비워도 된다"
+  },
+  {
+   "id": "finish",
+   "name_ko": "우유와 시럽 넣기",
+   "at": "제조대",
+   "seconds": 2,
+   "memo": "한 잔마다"
+  },
+  {
+   "id": "pickup",
+   "name_ko": "포장 손님에게 내주기",
+   "at": "픽업대",
+   "seconds": 0,
+   "memo": "올려 두면 손님이 가져간다"
+  },
+  {
+   "id": "serve",
+   "name_ko": "자리로 나르기",
+   "at": "식탁",
+   "seconds": 1.5,
+   "memo": "쟁반 하나에 한 팀의 잔을 모두 올린다"
+  },
+  {
+   "id": "offer",
+   "name_ko": "한 잔 더 권하기",
+   "at": "식탁",
+   "seconds": 1.5
+  },
+  {
+   "id": "clear",
+   "name_ko": "자리 치우기",
+   "at": "식탁",
+   "seconds": 2
+  }
+ ],
+ "shot_window": {
+  "ready": 8,
+  "bitter": 12,
+  "burnt": 18,
+  "bitter_loss": 15,
+  "burnt_loss": 40,
+  "cue": "줄기 색이 진갈색, 황금색, 옅은 노랑으로 바뀐다"
+ },
+ "pickup_cold": {
+  "after": 30,
+  "loss": 15
+ },
+ "line": {
+  "room": 4,
+  "patience": 25
+ },
+ "wait": {
+  "long": 40,
+  "long_loss": 10,
+  "very_long": 80,
+  "very_long_loss": 25
+ },
+ "closing": {
+  "rule": "영업이 끝나면 앉아 있던 손님은 20초 안에 일어난다"
+ }
+}

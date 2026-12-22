@@ -18,13 +18,19 @@ func _ready() -> void:
 	if team["phase"] in ["come", "leave"]:
 		if not lead:
 			position.x += -15.0 if position.x < 0.0 else 15.0
-	elif team["phase"] == "line":
+	else:
+		_come_back()
+	was = str(team["phase"])
+
+
+## Where they were when the game was left in the middle of the day.
+func _come_back() -> void:
+	if team["phase"] == "line":
 		position = _line_spot()
 	elif team["phase"] == "pay":
 		position = world.pay_spot(team) + Vector2(0 if lead else -15, 0)
 	else:
 		_sit()
-	was = str(team["phase"])
 
 
 func _side() -> float:
@@ -42,11 +48,11 @@ func _sit() -> void:
 	facing = "right" if lead else "left"
 	sprite.play("idle_" + facing)
 	if lead:
-		Diner.sat_down(team)
+		Diner.here.sat_down(team)
 
 
 func _line_spot() -> Vector2:
-	var line := Diner.teams.filter(func(t): return t["phase"] == "line")
+	var line := Diner.here.teams.filter(func(t): return t["phase"] == "line")
 	return Vector2(352 + maxi(0, line.find(team)) * 34 + (0 if lead else 14), 172)
 
 
@@ -64,6 +70,10 @@ func _process(delta: float) -> void:
 	if phase_now != was:
 		_changed(phase_now)
 		was = phase_now
+	_act(phase_now, delta, step, speed_up)
+
+
+func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void:
 	match phase_now:
 		"come":
 			if phase == Phase.ENTERING and _move_toward(Vector2(door_pos.x + (0.0 if lead else 14.0), door_pos.y + 14.0), step):
@@ -71,7 +81,7 @@ func _process(delta: float) -> void:
 				sprite.play("idle_down")
 				if lead:
 					speak(str(team["hello"]))
-					Diner.at_door(team)
+					Diner.here.at_door(team)
 		"line":
 			if _walk_to(_line_spot(), step):
 				sprite.play("idle_down")
@@ -92,7 +102,7 @@ func _process(delta: float) -> void:
 			if _walk_to(spot, step):
 				sprite.play("idle_down")
 				if lead:
-					Diner.reached_counter(team)
+					Diner.here.reached_counter(team)
 					_say("icon_coin")
 		"leave":
 			timer -= delta
@@ -103,7 +113,7 @@ func _process(delta: float) -> void:
 				if _walk_to(Vector2(door_pos.x + (0.0 if lead else 10.0), door_pos.y + 14.0), step):
 					phase = Phase.LEAVING
 					if lead:
-						Diner.gone(team)
+						Diner.here.gone(team)
 			elif absf(position.y - sidewalk_y) > 1.0:
 				_move_toward(Vector2(position.x, sidewalk_y), step)
 			elif _move_toward(Vector2(exit_x, sidewalk_y), step):
@@ -120,7 +130,7 @@ func _changed(to: String) -> void:
 				speak(str(team["words"]), 2.4)
 				bubble.visible = false
 		"eat":
-			var mood := Diner.verdict(team)
+			var mood := Diner.here.verdict(team)
 			_say({"happy": "emote_heart", "okay": "emote_note", "meh": "emote_dots", "sad": "emote_sad"}[mood])
 			timer = 2.2
 			if mood == "happy":
@@ -138,7 +148,7 @@ func _changed(to: String) -> void:
 				timer = 0.5 if not stands else 0.0
 				return
 			if team.get("paid", false):
-				var mood := Diner.verdict(team)
+				var mood := Diner.here.verdict(team)
 				_say({"happy": "emote_heart", "okay": "emote_note", "meh": "emote_dots", "sad": "emote_sad"}[mood])
 				timer = 1.0
 				if team.get("became_regular", false):
@@ -146,7 +156,7 @@ func _changed(to: String) -> void:
 					speak("여기, 앞으로 자주 올게요!", 2.6)
 					regular_moment.emit()
 				else:
-					speak(Diner.review(team), 3.2)
+					speak(Diner.here.review(team), 3.2)
 			else:
 				_say("emote_sad")
 				timer = 0.8
@@ -160,9 +170,9 @@ func _at_table(phase_now: String, d: float) -> void:
 			if lead:
 				_say("emote_raise" if float(team["wait"]) < 45.0 else "emote_sad")
 		"food":
-			var long: bool = float(team["wait"]) > float(Diner.book["wait"]["long"])
+			var long: bool = float(team["wait"]) > float(Diner.here.book["wait"]["long"])
 			if lead and long:
-				_say("emote_sad" if float(team["wait"]) > float(Diner.book["wait"]["very_long"]) else "emote_dots")
+				_say("emote_sad" if float(team["wait"]) > float(Diner.here.book["wait"]["very_long"]) else "emote_dots")
 		"eat":
 			timer -= d
 			if timer <= 0.0:

@@ -1,6 +1,6 @@
 extends Node
-## Plays the chicken shop for real: walks to every job on screen, day after day, saves and reopens halfway.
-## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook] [--new] [--seed=5]
+## Plays the chicken shop (or with --cafe the café) for real: walks to every job on screen, day after day, saves and reopens halfway.
+## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook] [--new] [--seed=5] [--cafe] [--stop=order]
 ## --new: somebody who has never played: slow, and takes any of the jobs on offer, not the most pressing one
 ## (use a separate APPDATA: it overwrites the save)
 
@@ -9,6 +9,8 @@ var out := ""
 var days := 3
 var react := 0.4 # seconds a person needs to see the next job and press it
 var with_cook := false
+var cafe := false
+var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
 var start_seed := 5
 var failures := 0
@@ -27,6 +29,10 @@ func _ready() -> void:
 			beginner = true
 		elif a.begins_with("--seed="):
 			start_seed = int(a.trim_prefix("--seed="))
+		elif a == "--grow":
+			grow = true
+		elif a == "--cafe":
+			cafe = true
 		elif a == "--cook":
 			with_cook = true
 	main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
@@ -34,9 +40,9 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("chicken", "쾁쾁 치킨", "independent", false)
+	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent", false)
 	await _wait(0.3)
-	_check(main.world is DinerWorld, "the restaurant has its own floor")
+	_check(main.world is CafeWorld if cafe else main.world is DinerWorld, "the restaurant has its own floor")
 	await _shot("00_morning")
 	for tab in ["food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
@@ -46,22 +52,29 @@ func _ready() -> void:
 	main.office_pc.close_modal()
 	await _wait(0.2)
 	if with_cook:
-		gs.hire_staff("cook")
+		gs.hire_staff(Diner.here.role)
 	for day in range(1, days + 1):
 		await _day(day)
-	_check(gs.data["cash"] > 1000000, "the shop makes money")
+	_check(gs.data["cash"] > (300000 if grow else 1000000), "the shop makes money")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
 
 
 func _new_dish() -> void:
 	main.office_pc.open_modal("lab")
-	Diner.kept()["pantry"]["coat_crispy"] = [[1, 10]]
-	main.office_pc.tasters = Diner.try_out("crispy", "none")
+	if cafe:
+		main.office_pc.tasters = Cafe.try_out({"base": "espresso", "milk": "none", "flavor": "citrus"})
+		main.office_pc.refresh()
+		_check(main.office_pc.tasters.size() == 3, "three people taste the new drink")
+		await _shot("0_lab2")
+		_check(Cafe.put_on_menu({"base": "espresso", "milk": "none", "flavor": "citrus"}, "유자 커피", ""), "a new drink takes the empty line")
+		return
+	Diner.here.kept()["pantry"]["coat_crispy"] = [[1, 10]]
+	main.office_pc.tasters = Diner.here.try_out({"coat": "crispy", "sauce": "none"})
 	main.office_pc.refresh()
 	_check(main.office_pc.tasters.size() == 3, "three people taste the new dish")
 	await _shot("0_lab2")
-	_check(Diner.put_on_menu("crispy", "none", "바삭 후라이드", "fried"), "a new dish goes on the menu")
+	_check(Diner.here.put_on_menu({"coat": "crispy", "sauce": "none"}, "바삭 후라이드", "fried"), "a new dish goes on the menu")
 
 
 func _day(day: int) -> void:
@@ -84,36 +97,44 @@ func _day(day: int) -> void:
 			var keys: Array = main.dialogue_box.suggest_keys.keys()
 			main.dialogue_box.suggest_keys[keys[0] if not beginner else keys.pick_random()].call()
 			continue
-		for t in Diner.teams:
+		for t in Diner.here.teams:
 			await _once("5_" + str(t["phase"]))
-		if Diner.fryers.values().any(func(f): return f.any(func(b): return Diner.cook_state(b["t"]) == "good")):
+			if cafe and str(t["sign"]) != "":
+				await _once("5_sign_" + str(t["sign"]))
+		if cafe and Cafe.machines.values().any(func(m): return not m["cups"].is_empty() and Cafe.shot_state(m["t"]) == "good"):
+			await _once("6_shot")
+		if cafe and Cafe.plates.size() > 1:
+			await _once("7_pickup")
+		if Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
 			await _once("6_golden")
-		if str(Diner.me["hands"].get("kind", "")) == "plate":
+		if str(Diner.here.me["hands"].get("kind", "")) == "plate":
 			await _once("7_plate")
-		if Diner.teams.size() >= 4:
+		if Diner.here.teams.size() >= 4:
 			await _once("8_busy")
 		if world.camera.zoom.x > 2.95:
 			await _once("9_regular")
-		if day == 2 and not reopened and Diner.seconds > 120.0 and Diner.me["work"].is_empty():
+		if day == 2 and not reopened and Diner.here.seconds > 120.0 and Diner.here.me["work"].is_empty():
 			reopened = true
 			await _reopen()
 			world = main.world
-		if Diner.me["work"].is_empty() and not world.player.has_move_target:
+		if Diner.here.me["work"].is_empty() and not world.player.has_move_target:
 			idle += 0.1
 			var jobs: Array = world.actions()
 			if with_cook:
-				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift"])
+				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "pull", "brew"])
 			if idle >= react and not jobs.is_empty():
 				idle = 0.0
 				world.do_task(jobs.pick_random() if beginner else jobs[0])
 	_check(not gs.is_open, "day %d comes to an end" % day)
 	if gs.is_open:
-		print("STUCK ", Diner.teams, Diner.tables, Diner.me, Diner.tasks(Diner.me), " paused ", gs.modal_paused, " npcs ", world.ysort_layer.get_children().filter(func(n): return n is DinerGuest).map(func(n): return [n.team["id"], n.lead, n.position, n.phase, n.sitting, n.path_goal]))
+		print("STUCK ", Diner.here.teams, Diner.here.tables, Diner.here.me, Diner.here.tasks(Diner.here.me), " paused ", gs.modal_paused, " npcs ", world.ysort_layer.get_children().filter(func(n): return n is DinerGuest).map(func(n): return [n.team["id"], n.lead, n.position, n.phase, n.sitting, n.path_goal]))
 		await _shot("99_stuck")
 		get_tree().quit(1)
 		return
 	var r: Dictionary = gs.data["receipts"][-1]
-	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.seconds, r["news"]])
+	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.here.seconds, r["news"]])
+	if cafe:
+		print("     cups %d extra %d takeout %d desserts %d case/seat %d ai %d revenue %d goods %d" % [r["cups"], r["extra"], r["takeout"], r["desserts"], r["lost_to_case"] + r["lost_to_seat"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	await _wait(0.5)
 	await _once("91_receipt")
 	main.receipt_next_btn.pressed.emit()
@@ -126,20 +147,53 @@ func _day(day: int) -> void:
 		await _once("94_ending")
 		main.ending_screen.main_btn.pressed.emit()
 		await _wait(0.3)
-	_check(main.office_pc.visible and Diner.kept()["evening"], "the order for tomorrow comes after the receipt")
+	_check(main.office_pc.visible and Diner.here.kept()["evening"], "the order for tomorrow comes after the receipt")
 	await _once("92_order")
 	var basket: Dictionary = main.office_pc.basket
-	if Diner.basket_cost(basket) > 0:
-		_check(Diner.buy(basket), "the advised order fits the purse and the fridge")
+	if Diner.here.basket_cost(basket) > 0:
+		_check(Diner.here.buy(basket), "the advised order fits the purse and the fridge")
+	if grow:
+		_grow()
 	main.office_pc.close_modal()
 	await _wait(0.2)
-	_check(not Diner.kept()["evening"], "it is morning again")
+	_check(not Diner.here.kept()["evening"], "it is morning again")
+
+
+func _grow() -> void:
+	var data := GameState.data
+	for want in [["kit_machine", 7, 3], ["table_set", 6, 7], ["seat_outlet", 26, 3]]:
+		var cost := int(FurnitureCatalog.find(want[0])["cost"])
+		if int(data["cash"]) > cost + 350000 and not data["layout"]["objects"].any(func(o): return o["tx"] == want[1] and o["ty"] == want[2]):
+			data["cash"] = int(data["cash"]) - cost
+			data["layout"]["objects"].append(Diner.here._piece("more-%d" % want[1], want[0], want[1], want[2]))
+			GameState.layout_changed.emit()
+			print("BOUGHT ", want[0])
+			break
+	# The drink the least pleased kind of guest would like best
+	while Cafe.kept()["menu"].size() < Cafe.menu_room():
+		var best := {}
+		var gain := 0.0
+		for b in Cafe.on_sale("bases"):
+			for m in Cafe.on_sale("milks"):
+				for f in Cafe.on_sale("flavors"):
+					var d := {"base": b["id"], "milk": m["id"], "flavor": f["id"]}
+					var more := 0.0
+					for a in GameState.ARCHETYPES:
+						more += maxf(0.0, Cafe.suits(a, d) - Cafe.kept()["menu"].reduce(func(top, x): return maxf(top, Cafe.suits(a, x)), 0.0))
+					if more > gain:
+						gain = more
+						best = d
+		if best.is_empty():
+			break
+		Cafe.put_on_menu(best, Cafe.dish_name_idea(best), "")
+		print("NEW ", Cafe.dish_name_idea(best))
+		Cafe.buy(Cafe.advised())
 
 
 ## Leaves in the middle of the day and comes back: the same guests, orders and birds.
 func _reopen() -> void:
 	var gs := GameState
-	var now := func(): return str([Diner.teams.filter(func(t): return t["phase"] != "leave").map(func(t): return [t["id"], t["table"], t["menu"]]), Diner.coming.size(), int(Diner.seconds), int(gs.data["cash"])])
+	var now := func(): return str([Diner.here.teams.filter(func(t): return t["phase"] != "leave").map(func(t): return [t["id"], t["table"], t["menu"]]), Diner.here.coming.size(), int(Diner.here.seconds), int(gs.data["cash"])])
 	var before: String = now.call()
 	gs.save_game()
 	main.title_screen.show_title()

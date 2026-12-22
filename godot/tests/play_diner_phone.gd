@@ -1,7 +1,10 @@
 extends "res://tests/play_phone.gd"
-## Plays the first two days of a chicken shop on a phone-sized screen with finger taps only.
+## Plays the first two days of a chicken shop (or with --cafe a café) on a phone-sized screen with finger taps only.
 ## Run: godot --path . --fixed-fps 60 --resolution 390x844 res://tests/play_diner_phone.tscn -- --out=<dir>
 ## (use a separate APPDATA: it overwrites the save)
+
+
+var cafe := "--cafe" in OS.get_cmdline_user_args()
 
 
 func _init() -> void:
@@ -12,11 +15,11 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["chicken"]["name_ko"])
+	await _press(gs.SECTORS["coffee" if cafe else "chicken"]["name_ko"])
 	await _shot("01_deed")
 	await _press("계약 날인")
 	await _wait(0.4)
-	_check(Diner.on(), "a chicken shop opened")
+	_check(Diner.on() and Diner.here == (Cafe if cafe else Diner), "the shop opened")
 	await _shot("02_shop")
 	for day in [1, 2]:
 		await _day(day)
@@ -32,7 +35,8 @@ func _day(day: int) -> void:
 		await _wait(0.1)
 		if main.dialogue_box.visible:
 			await _once("08_suggest")
-			await _press("권하기" if _find("권하기") != null else "솔직하게")
+			await _wait(0.2) # the choices change size after a refusal
+			await _press("」 권하기" if _find("」 권하기") != null else "솔직하게")
 			continue
 		if main.guide_panel.visible:
 			var step: Dictionary = main.world.guide_step()
@@ -40,7 +44,7 @@ func _day(day: int) -> void:
 				await _once("1_%s" % step["id"])
 			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(main.guide_panel.get_global_rect()):
 				_check(false, "the kitchen steps fit on the screen: %s" % main.guide_panel.get_global_rect())
-		if not Diner.me["work"].is_empty() or main.world.player.has_move_target:
+		if not Diner.here.me["work"].is_empty() or main.world.player.has_move_target:
 			continue
 		for b in main.quick_actions_v.get_children():
 			if b is Button and not b.is_queued_for_deletion() and b.is_visible_in_tree():

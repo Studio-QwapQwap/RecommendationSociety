@@ -1,6 +1,6 @@
 extends Node
 ## Works a whole first week, sees the night it ends on, goes on with the same shop, then runs out of money and tries again.
-## Run: godot --path . --fixed-fps 60 res://tests/play_ending.tscn -- --out=<dir> [--sector=chicken]  (use a separate APPDATA: it overwrites the save)
+## Run: godot --path . --fixed-fps 60 res://tests/play_ending.tscn -- --out=<dir> [--sector=chicken|coffee]  (use a separate APPDATA: it overwrites the save)
 
 var main: Node
 var out := ""
@@ -59,7 +59,7 @@ func _ready() -> void:
 	await _press("이 가게 계속하기")
 	await _wait(0.4)
 	_check(not gs.ending_waits() and int(gs.data["cash"]) == cash and int(gs.data["day"]) == 8, "the same shop goes on")
-	_check(main.office_pc.visible == (sector == "chicken"), "back to the usual evening")
+	_check(main.office_pc.visible == (sector != "electronics"), "back to the usual evening")
 	main.office_pc.close_modal()
 	await _wait(0.6)
 	await _shot("4_day8")
@@ -112,11 +112,18 @@ func _day() -> void:
 	var gs := GameState
 	gs.open_business_day()
 	_check(gs.is_open, "day %d opens" % int(gs.data["day"]))
+	if sector == "coffee":
+		var people: Array = gs.data["citizens"]
+		for i in range(6):
+			var team := {"citizen_id": people[i]["id"], "citizen_name": people[i]["name"], "archetype": people[i]["archetype"], "ask": {"rival": "cv-1"} if i % 3 == 0 else {}, "hoped": i % 3 == 0, "menu": Cafe.kept()["menu"][i % 3]["id"], "dessert": "", "paid_sum": 0, "scores": [[85.0, 45.0, 90.0][i % 3]], "phase": "eat", "table": "", "id": "x%d" % i}
+			Cafe._earn(team, 9000)
+			Cafe._leave_happy(team)
+		gs.close_business_day()
 	if sector == "chicken": # the kitchen itself is played in play_diner
 		var people: Array = gs.data["citizens"]
 		for i in range(6):
-			var team := {"citizen_id": people[i]["id"], "citizen_name": people[i]["name"], "archetype": people[i]["archetype"], "ask": {"rival": "rv-1"} if i % 3 == 0 else {}, "hoped": i % 3 == 0, "menu": Diner.kept()["menu"][i % 3]["id"], "drink": "", "score": [85, 45, 90][i % 3], "cooked": 12.0, "cold": false, "wait": 10.0, "phase": "pay", "t": 0.0, "table": "", "id": "x%d" % i}
-			Diner._pay(team)
+			var team := {"citizen_id": people[i]["id"], "citizen_name": people[i]["name"], "archetype": people[i]["archetype"], "ask": {"rival": "rv-1"} if i % 3 == 0 else {}, "hoped": i % 3 == 0, "menu": Diner.here.kept()["menu"][i % 3]["id"], "drink": "", "score": [85, 45, 90][i % 3], "cooked": 12.0, "cold": false, "wait": 10.0, "phase": "pay", "t": 0.0, "table": "", "id": "x%d" % i}
+			Diner.here._pay(team)
 		gs.close_business_day()
 	var guard := 0
 	while gs.is_open and guard < 4000:

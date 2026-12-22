@@ -96,3 +96,37 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_chicken.json'), JSON.stringify(out) + '\n');
   console.log(`chicken: ${out.weeks.length} weeks, ${out.groups.length} brands`);
 }
+
+// The café: four questions, one per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
+{
+  const weekly = read('data/genrank/cafe/cafe_weekly.json');
+  const rivals = read('data/genrank/cafe/cafe_rivals.json');
+  const answers = {};
+  let unranked = 0;
+  for (const a of weekly.answers) {
+    if (!AIS[a.ai]) continue;
+    const picks = (a.picks ?? []).filter((p) => p.rank > 0 && !/스터디\s*카페|study\s*cafe/i.test(weekly.entities[p.entity]?.name ?? ''));
+    if (!picks.length) {
+      unranked += 1;
+      continue;
+    }
+    ((answers[a.question] ??= {})[a.week] ??= {})[AIS[a.ai]] = picks
+      .map((p) => [p.entity, 1 + picks.filter((q) => q.rank < p.rank).length])
+      .filter((p) => p[1] <= SCAN)
+      .sort((x, y) => x[1] - y[1]);
+  }
+  const out = {
+    source: weekly.source,
+    retrieved: weekly.retrieved,
+    questions: weekly.questions.map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page })),
+    weeks: weekly.weeks.map((w) => ({
+      week_start: w.week_start,
+      methodology_version: w.methodology_version,
+      weights: Object.fromEntries(Object.entries(AIS).map(([src, id]) => [id, w.weights[src]])),
+    })),
+    groups: rivals.real_groups.map((g) => g.entities.map((e) => e.entity)),
+    answers,
+  };
+  fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_cafe.json'), JSON.stringify(out) + '\n');
+  console.log(`cafe: ${out.weeks.length} weeks, ${out.groups.length} brands, ${unranked} answers without a ranking`);
+}

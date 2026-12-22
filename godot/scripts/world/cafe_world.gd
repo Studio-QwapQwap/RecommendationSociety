@@ -1,0 +1,188 @@
+extends DinerWorld
+class_name CafeWorld
+## The café floor: a bar in the middle with the shopkeeper behind it, the queue on the door side, seats at the back.
+
+const CAFE_STEPS := [["order", "주문"], ["pull", "내리기"], ["lift", "꺼내기"], ["finish", "완성"], ["serve", "내기"], ["offer", "권하기"], ["clear", "치우기"]]
+const CAFE_WORDS := {
+	"order": "손님이 계산대에 왔어요. 주문을 받고 바로 계산하세요.",
+	"pull": "커피 머신에서 샷을 내리세요. 한 번에 두 잔까지 돼요.",
+	"lift": "줄기가 황금색이에요! 막대가 초록색일 때 꺼내세요.",
+	"finish": "제조대에서 우유와 시럽을 넣어 완성하세요.",
+	"brew": "제조대에서 바로 만드는 음료예요.",
+	"take": "다 된 음료를 들고 나가세요.",
+	"serve": "앉아서 기다리는 손님의 자리로 가져다주세요.",
+	"pickup": "포장 음료는 픽업대에 올려 두면 손님이 가져가요.",
+	"offer": "빈 컵을 들고 두리번거려요. 한 잔 더 권해 보세요.",
+	"clear": "빈 컵을 치워야 다음 손님이 앉아요.",
+	"toss": "샷이 탔어요. 버리고 다시 내리세요.",
+	"shelve": "음료를 픽업대에 잠깐 내려놓으세요.",
+}
+
+
+func _ready() -> void:
+	kitchen = Rect2(104, 248, 288, 44)
+	cook_home = Vector2(232, 268)
+	steps = CAFE_STEPS
+	step_words = CAFE_WORDS
+	super()
+	Cafe.team_came.connect(_on_team_came)
+
+
+## Whoever wears earphones is only asked when the player really means it.
+func _risky(t: Dictionary) -> bool:
+	return t["id"] == "offer" and Cafe._team(t["team"]).get("sign", "") == "ear"
+
+
+func _new_guest() -> DinerGuest:
+	return CafeGuest.new()
+
+
+func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
+	match def_id:
+		"kit_machine":
+			for i in range(2):
+				_top(body, Vector2(-3 + i * 7, high + 23), func(): return _cup_in(Cafe.machines.get(id, {"cups": []})["cups"], i), 0.7)
+		"kit_pickup":
+			var first := bodies.keys().filter(func(k): return _def(k) == "kit_pickup").size() - 1
+			for i in range(8):
+				var n := first * 8 + i
+				_top(body, Vector2(-11 + i % 4 * 7, high + 5 + i / 4 * 5), func(): return _cup_in(Cafe.plates, n), 0.8)
+		"kit_case":
+			for i in range(6):
+				_top(body, Vector2(-9 + i % 3 * 9, high + 8 + i / 3 * 9), func(): return _sweet(i), 0.8)
+		"table_set", "seat_outlet":
+			var y := high + (13 if def_id == "table_set" else 2)
+			var gap := 8.0 if def_id == "table_set" else 11.0
+			_top(body, Vector2(-gap, y - 1), func(): return _on_table(id, "cup0"), 0.8)
+			_top(body, Vector2(gap, y - 1), func(): return _on_table(id, "cup1"), 0.8)
+			_top(body, Vector2(0, y + 1), func(): return _on_table(id, "middle"), 0.9)
+
+
+func _cup_in(cups: Array, i: int) -> Texture2D:
+	return Cafe.food_art(cups[i]["menu"]) if GameState.is_open and cups.size() > i else null
+
+
+## The case shows what is left, kinds taking turns.
+func _sweet(i: int) -> Texture2D:
+	if not Diner.on():
+		return null
+	var kinds := Cafe.on_sale("desserts").filter(func(x): return Cafe.left(x["id"]) > 0)
+	return PixelArt.tex("ing_" + str(kinds[i % kinds.size()]["id"])) if not kinds.is_empty() and Cafe.left(kinds[i % kinds.size()]["id"]) > i / kinds.size() else null
+
+
+func _on_table(id: String, what: String) -> Texture2D:
+	var t: Dictionary = Cafe.tables.get(id, {})
+	if not GameState.is_open or t.is_empty():
+		return null
+	if t["dirty"]:
+		return PixelArt.tex("cups_empty") if what == "middle" else null
+	var team := Cafe._team(t["team"])
+	if team.is_empty() or team["phase"] not in ["food", "eat"]:
+		return null
+	if what == "middle":
+		return PixelArt.tex("ing_" + str(team["dessert"])) if team["dessert"] != "" else (PixelArt.tex("laptop") if team["long"] and team["friend"] == "" else null)
+	var i := 0 if what == "cup0" else 1
+	return Cafe.food_art(team["cups"][i]["menu"]) if int(team.get("got", 0)) > i and not (i == 0 and team["sign"] == "cup" and int(team["got"]) == int(team["want"])) else null
+
+
+func hands_texture(hands: Dictionary) -> Texture2D:
+	return _cup_in(hands.get("cups", []), 0)
+
+
+## Guests queue on the door side of the counter, along the dessert case.
+func line_spot(team: Dictionary) -> Vector2:
+	return counter_world_pos + Vector2(-16.0 + 30.0 * maxi(0, Cafe.line().find(team)), -10.0)
+
+
+func pickup_spot(team: Dictionary) -> Vector2:
+	var waiting := Cafe.teams.filter(func(t): return t["phase"] == "pick")
+	var r: Rect2 = rects[Cafe.pieces("kit_pickup")[0]["id"]]
+	var i := maxi(0, waiting.find(team))
+	return Vector2(r.get_center().x + 2.0 - 28.0 * (i % 3) + 12.0 * (i / 3), r.position.y - 14.0 - 14.0 * (i / 3))
+
+
+## Guests stand behind the bar, so there the arrow stays low and beside them.
+func _arrow_spot(id: String) -> Vector2:
+	if id == "counter":
+		return Vector2(rects[id].get_center().x + 22.0, rects[id].end.y - 44.0)
+	if _def(id) == "seat_outlet":
+		return Vector2(rects[id].get_center().x, rects[id].end.y - 70.0)
+	return super(id) + Vector2(0, {"kit_machine": -14.0, "kit_make": 22.0, "kit_pickup": 36.0}.get(_def(id), 0.0))
+
+
+func idle_step() -> Dictionary:
+	if Cafe.machines.values().any(func(m): return not m["cups"].is_empty()):
+		return {"id": "lift", "words": "샷이 내려오는 중이에요. 막대가 초록색이 되면 꺼내세요."}
+	if Cafe.teams.any(func(t): return t["sign"] == "ear" and t["phase"] == "eat"):
+		return {"id": "", "words": "이어폰을 낀 손님은 쉬고 싶어 해요. 가만히 두세요."}
+	return {"id": "", "words": "손님이 쉬는 중이에요. 다음 할 일이 곧 생겨요." if not Cafe.teams.is_empty() else "문을 열었어요. 손님을 기다리세요."}
+
+
+func _hands_after() -> Dictionary:
+	var h: Dictionary = Cafe.me["hands"]
+	match str(Cafe.me["work"].get("id", "")):
+		"lift":
+			return {"kind": "shots", "cups": Cafe.machines[Cafe.me["work"]["at"]]["cups"].map(func(c): return c.merged({"shot": 9.0}, true))}
+		"finish":
+			return {"kind": "drinks", "cups": h.get("cups", [])}
+		"serve", "toss", "shelve", "pickup":
+			return {}
+	return h
+
+
+## The sign on the wall takes turns: one question after the other.
+func _question() -> String:
+	var all: Array = Cafe.book["purposes"]
+	return all[int(Time.get_ticks_msec() / 7000.0) % all.size()]["question"]
+
+
+func _shown_ranking() -> Array:
+	return Cafe.ranking_for(_question())
+
+
+func _pick_words() -> String:
+	return "AI에게 물은 " + {"commute": "저가 커피 맛집", "any": "카페 순위", "taste": "프리미엄 커피 맛집", "dessert": "디저트 카페"}[Cafe.book["purposes"].filter(func(p): return p["question"] == _question())[0]["id"]]
+
+
+func _draw_kitchen() -> void:
+	var shot := Cafe.shot_times()
+	for id in Cafe.machines:
+		var m: Dictionary = Cafe.machines[id]
+		if not rects.has(id) or m["cups"].is_empty():
+			continue
+		var t := float(m["t"])
+		var state := Cafe.shot_state(t)
+		var top := Vector2(rects[id].get_center().x, rects[id].end.y - 45.0)
+		# The stream tells it too: dark, then golden, then pale
+		for i in range(m["cups"].size()):
+			gauges.draw_rect(Rect2(top.x - 4 + i * 7, rects[id].end.y - 19.0, 1, 4), {"raw": Color("#5c3226"), "good": Color("#f7c53b"), "bitter": Color("#fff0a0"), "burnt": Color("#fffdf0")}[state])
+		var full := float(shot["burnt"])
+		_bar(top, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "bitter": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
+		gauges.draw_rect(Rect2(top.x - 12 + 24 * float(shot["ready"]) / full, top.y - 1, 1, 5), Color.WHITE)
+		if state in ["good", "bitter"]:
+			var hop := 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else 0.0
+			gauges.draw_texture(PixelArt.get_bubble_texture("emote_ready"), top + Vector2(-9, -22 - hop))
+
+
+## The cups each guest has paid for; the pale ones are still to come.
+func _draw_orders() -> void:
+	for team in Cafe.teams:
+		var again: bool = team.get("again", false)
+		if not (team["phase"] in ["food", "pick"] or again):
+			continue
+		var c: Vector2
+		if team["phase"] == "pick":
+			c = pickup_spot(team) + Vector2(0, -48)
+		elif rects.has(team["table"]):
+			c = Vector2(rects[team["table"]].get_center().x, rects[team["table"]].end.y - (42.0 if _def(team["table"]) == "table_set" else 62.0))
+		else:
+			continue
+		var cups: Array = team["cups"].slice(-1) if again else team["cups"]
+		var here := 0 if again else (Cafe._ready_cups(team).size() if team["phase"] == "pick" else int(team.get("got", 0)))
+		var w := 8.0 * cups.size() + 4.0
+		gauges.draw_rect(Rect2(c + Vector2(-w * 0.5 - 1, -4), Vector2(w + 2, 18)), PixelArt.INK)
+		gauges.draw_rect(Rect2(c + Vector2(-w * 0.5, -3), Vector2(w, 16)), Color("#fffdf0"))
+		for i in range(cups.size()):
+			gauges.draw_texture(Cafe.food_art(cups[i]["menu"]), c + Vector2(-w * 0.5 + 1 + 8 * i, -3), Color.WHITE if i < here else Color(1, 1, 1, 0.45))
+		var left := 1.0 - float(team["wait"]) / Cafe.patience("very_long" if again else "leave")
+		gauges.draw_rect(Rect2(c + Vector2(-w * 0.5, 11), Vector2(roundf(w * clampf(left, 0.0, 1.0)), 2)), Color("#5cae4b") if left > 0.6 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))
