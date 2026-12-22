@@ -906,6 +906,7 @@ func _process(delta: float) -> void:
 		canvas_mod.color = Color("#ffe8cc")
 	elif last_night != null:
 		canvas_mod.color = canvas_mod.color.lerp(NightGuest.NIGHT, 1.0 - exp(-2.5 * delta))
+		door_status_lbl.text = "영업 종료" # the sign turns with the billboard, back to the usual words
 	elif GameState.is_open and GameState.clock_hour >= 17.0:
 		var t := clampf((GameState.clock_hour - 17.0) / 4.0, 0.0, 1.0)
 		canvas_mod.color = Color.WHITE.lerp(Color("#ffd1a4") if GameState.clock_hour < 19.5 else Color("#aebcd6"), t * 0.45)
