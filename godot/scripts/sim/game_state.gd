@@ -31,7 +31,7 @@ const SECTORS := {
 		"starting_capital": 3800000,
 		"daily_rent": 140000,
 		"daily_staff": 25000,
-		"brands": [], # names, stories and numbers: data/audio_products.json
+		"brands": [], # names, stories and numbers: data/corners.json
 	},
 	"chicken": {
 		"id": "chicken",
@@ -326,9 +326,8 @@ func _apply_historical_week(cursor: int) -> void:
 
 ## The week's #1 gets dearer to buy, and the neighbour starts selling it below the usual price.
 func _apply_market_prices() -> void:
-	var top := get_top_trend_item()
 	for item in data["items"]:
-		var is_top: bool = item == top and is_measured(item)
+		var is_top := is_top(item)
 		var base: int = int(item["wholesale_base"])
 		item["wholesale_cost"] = roundi(base * (1.0 + MarketRules.TOP_WHOLESALE_RISE) / 100.0) * 100 if is_top else base
 		item["rival_price"] = roundi(int(item["recommended_price"]) * (1.0 - MarketRules.RIVAL_CUT) / 500.0) * 500 if is_top else 0
@@ -349,7 +348,7 @@ func get_brand(item: Dictionary) -> Dictionary:
 
 ## Every product a kind of shop can sell, in all stages.
 static func brands_of(sector_id: String) -> Array:
-	return (load("res://data/audio_products.json") as JSON).data["products"] if sector_id == "electronics" else SECTORS[sector_id]["brands"]
+	return Catalog.products() if sector_id == "electronics" else SECTORS[sector_id]["brands"]
 
 
 ## Full name on the shelf: company, model and kind of product.
@@ -362,32 +361,92 @@ func shop_stage() -> int:
 	return int(data.get("stage", 1))
 
 
-## The rules of the bigger shop for this kind of shop ({} when it cannot grow).
+## Everything about the shop at a stage ({} when there is no such stage). Stage 2 is the bigger first corner,
+## every later stage opens another corner; rent_more and staff_more are totals on top of the first shop.
+func stage_rules(stage: int) -> Dictionary:
+	if stage == 1:
+		return {"rows": FLOOR_ROWS, "shoppers": MarketRules.DAILY_SHOPPERS, "boxes": 6, "kinds": MarketRules.KINDS_WANTED, "rent_more": 0, "staff_more": 0}
+	var bigger: Dictionary = MarketRules.GROWTH.get(str(data.get("sector_id", "")), {})
+	if stage == 2 or bigger.is_empty():
+		return bigger if stage == 2 else {}
+	var corner := Catalog.opened_by(stage)
+	if corner.is_empty():
+		return {}
+	var add: Dictionary = MarketRules.CORNER.merged(corner, true)
+	var rules := stage_rules(stage - 1).duplicate()
+	for k in ["rows", "shoppers", "boxes", "kinds", "rent_more", "staff_more", "regulars"]:
+		rules[k] = int(rules[k]) + int(add[k])
+	rules["day"] = int(data.get("grown_day", 0)) + int(add["days"])
+	rules["first_stock"] = int(add["first_stock"])
+	rules["cost"] = int(add["cost"])
+	for b in new_goods(stage):
+		rules["cost"] += int(b["wholesale"]) * int(add["first_stock"])
+	return rules
+
+
+## What the next contract brings ({} when the shop cannot grow any further).
 func growth() -> Dictionary:
-	return MarketRules.GROWTH.get(str(data.get("sector_id", "")), {})
+	return stage_rules(shop_stage() + 1)
+
+
+## Products that come with a stage.
+func new_goods(stage: int) -> Array:
+	return brands_of(str(data["sector_id"])).filter(func(b): return int(b.get("stage", 1)) == stage)
 
 
 func floor_rows() -> int:
-	return growth()["rows"] if shop_stage() >= 2 else FLOOR_ROWS
+	return stage_rules(shop_stage())["rows"]
 
 
 ## How many kinds of goods people expect to choose from.
 func kinds_wanted() -> int:
-	return growth()["kinds"] if shop_stage() >= 2 else mini(MarketRules.KINDS_WANTED, data["items"].size() - 1)
+	return mini(stage_rules(shop_stage())["kinds"], data["items"].size() - 1)
 
 
 func box_limit() -> int:
-	return growth()["boxes"] if shop_stage() >= 2 else 6
+	return stage_rules(shop_stage())["boxes"]
+
+
+## Pieces in one delivery box of a product.
+func box_size(item: Dictionary) -> int:
+	for s in MarketRules.BOX_SIZES:
+		if float(item["wholesale_base"]) <= s[0]:
+			return s[1]
+	return 1
+
+
+# === CORNERS: each has its own customers, ranking and prices ===
+func corner_of(item: Dictionary) -> String:
+	return Catalog.corner_of(str(item.get("brand_id", "")))
+
+
+## Corners that are open now, in order: [{id, name_ko, ...}]. Shops without corners have none.
+func open_corners() -> Array:
+	return Catalog.corners().filter(func(c): return data["items"].any(func(it): return corner_of(it) == c["id"]))
+
+
+func items_in(corner: String) -> Array:
+	return data["items"].filter(func(it): return corner_of(it) == corner)
+
+
+## What this customer comes in for today, whatever is on the shelves.
+func wanted_corner(cit: Dictionary) -> String:
+	var open := open_corners()
+	return "" if open.is_empty() else str(open[int(_daily_roll("corner", str(cit["id"])) * open.size())]["id"])
+
+
+func is_top(item: Dictionary) -> bool:
+	return is_measured(item) and item == get_top_trend_item(corner_of(item))
 
 
 func fixed_costs(stage: int) -> Dictionary:
 	var sec: Dictionary = SECTORS[data["sector_id"]]
-	var s2 := growth()
-	return {"rent": int(sec["daily_rent"]) + (int(s2["rent_more"]) if stage >= 2 else 0), "staff": int(sec["daily_staff"]) + (int(s2["staff_more"]) if stage >= 2 else 0)}
+	var rules := stage_rules(stage)
+	return {"rent": int(sec["daily_rent"]) + int(rules["rent_more"]), "staff": int(sec["daily_staff"]) + int(rules["staff_more"])}
 
 
 func can_grow() -> bool:
-	return not growth().is_empty() and shop_stage() == 1
+	return not growth().is_empty()
 
 
 ## What is still missing before the bigger shop can be signed for: [[text, done], ...].
@@ -414,28 +473,36 @@ func sign_growth() -> bool:
 
 ## Runs between two days, so the ranking of the day that was signed on never changes.
 func _grow_shop() -> void:
+	var rules := growth()
+	var stage := shop_stage() + 1
+	var old_rows := floor_rows()
 	data.erase("growth_signed")
-	data["stage"] = 2
+	data.erase("growth_offered")
+	data["stage"] = stage
+	data["grown_day"] = int(data["day"])
 	data["just_grown"] = true
 	data["layout"]["rows"] = floor_rows()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([int(data["seed"]), "stage2"])
+	rng.seed = hash([int(data["seed"]), "stage%d" % stage])
 	var mapping := {}
 	if is_measured_shop():
 		for it in data["items"]:
 			if is_measured(it):
 				mapping[it["brand_id"]] = {"entities": it["real_entities"], "questions": it["real_questions"]}
-		mapping.merge(GenRankData.draw_mapping(rng, 2, mapping))
-		data["snapshot"] = GenRankData.build_measured_snapshot(mapping, 2)
-	for b in brands_of(str(data["sector_id"])):
-		if int(b["stage"]) == 2:
-			var it := _new_item(str(data["sector_id"]), b, mapping, data["snapshot"])
-			it["stock"] = 0
-			data["items"].append(it)
-			data["delivery_boxes"].append({
-				"id": "box-new-%s" % b["id"], "item_id": it["id"], "item_name": it["name_ko"],
-				"quantity": int(growth()["first_stock"]), "unit_cost": it["wholesale_cost"], "arrived_day": int(data["day"]),
-			})
+		mapping.merge(GenRankData.draw_mapping(rng, stage, mapping))
+		data["snapshot"] = GenRankData.build_measured_snapshot(mapping, stage)
+	for b in new_goods(stage):
+		var it := _new_item(str(data["sector_id"]), b, mapping, data["snapshot"])
+		it["stock"] = 0
+		data["items"].append(it)
+		data["delivery_boxes"].append({
+			"id": "box-new-%s" % b["id"], "item_id": it["id"], "item_name": it["name_ko"],
+			"quantity": int(rules["first_stock"]), "unit_cost": it["wholesale_cost"], "arrived_day": int(data["day"]),
+		})
+	if stage > 2: # a new corner comes with its own shelves, on the new part of the floor
+		for i in range(2):
+			data["layout"]["objects"].append({"id": "sh-c%d-%d" % [stage, i], "def_id": "shelf_unit", "kind": "shelf", "tx": (4 if stage % 2 == 1 else 18) + i * 6, "ty": old_rows, "rot": 0, "items": [], "corner": Catalog.opened_by(stage)["id"]})
+		return
 	var ais: Array = GenRankData.share_out_ais(NEW_CITIZENS.size(), rng) if is_measured_shop() else GenRankData.AI_SURFACES
 	for i in range(NEW_CITIZENS.size()):
 		data["citizens"].append(_new_citizen(CITIZEN_NAMES.size() + i, NEW_CITIZENS[i][0], ais[i], int(data["items"][0]["recommended_price"]), NEW_CITIZENS[i][1]))
@@ -465,12 +532,15 @@ func get_ai_ask(cit: Dictionary, for_sale_only: bool = true) -> Dictionary:
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(data["seed"]), int(data["day"]), str(cit["id"])])
-	var questions: Array = GenRankData.questions_for(shop_stage())
+	var corner := wanted_corner(cit)
+	var questions: Array = GenRankData.questions_for(shop_stage(), corner)
+	if questions.is_empty(): # GenRank does not measure this corner: nobody's AI has an answer
+		return {"question": "", "ai_name": cit["preferred_ai_name"], "item_id": "", "place": 0}
 	var q: Dictionary = questions[rng.randi() % questions.size()]
 	var ask := {"question": q["text"], "ai_name": cit["preferred_ai_name"], "item_id": "", "place": 0}
-	var ids := GenRankData.answer(str(data["active_edition_week"]), q["slug"], str(cit["preferred_ai"]))
+	var ids := GenRankData.answer(str(data["active_edition_week"]), q["slug"], str(cit["preferred_ai"]), corner)
 	for i in range(ids.size()):
-		for item in data["items"]:
+		for item in items_in(corner):
 			var asked_here: bool = item["real_questions"].is_empty() or item["real_questions"].has(q["slug"])
 			if asked_here and item["real_entities"].has(ids[i]) and (not for_sale_only or is_for_sale(item)):
 				ask["item_id"] = item["id"]
@@ -504,11 +574,15 @@ func _recompute_meters() -> void:
 	data["beloved_meter"] = clampi(int(round(avg_trust * 90.0 + reg_count * 5.0)), 5, 100)
 
 
-func get_top_trend_item() -> Dictionary:
+## This week's #1 of a corner; without one, of the first corner that is open.
+func get_top_trend_item(corner: String = "") -> Dictionary:
 	if data.is_empty() or data["items"].is_empty():
 		return {}
-	var best: Dictionary = data["items"][0]
-	for it in data["items"]:
+	var pool := items_in(corner if corner != "" else corner_of(data["items"][0]))
+	if pool.is_empty():
+		return {}
+	var best: Dictionary = pool[0]
+	for it in pool:
 		if float(it["ai_visibility"]) > float(best["ai_visibility"]):
 			best = it
 	return best
@@ -1236,13 +1310,9 @@ func _generate_day_timeline() -> Array:
 	if stocked_items.is_empty():
 		return events
 
-	# Sort a preference copy by ai_visibility descending
-	var by_ai: Array = stocked_items.duplicate()
-	by_ai.sort_custom(func(a, b): return float(a["item"]["ai_visibility"]) > float(b["item"]["ai_visibility"]))
-
 	var day_num: int = int(data["day"])
 	var citizens: Array = data["citizens"]
-	var total_shoppers := mini(growth()["shoppers"] if shop_stage() >= 2 else MarketRules.DAILY_SHOPPERS, citizens.size() - 1)
+	var total_shoppers := mini(stage_rules(shop_stage())["shoppers"], citizens.size() - 1)
 	var consult_id := str(get_consult_citizen()["id"])
 	var visitors: Array = []
 	for c in citizens: # the consulting customer and whoever comes for a promise are not also ordinary shoppers
@@ -1260,17 +1330,24 @@ func _generate_day_timeline() -> Array:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([int(data.get("seed", 0)), day_num, k])
 		var follows_ai: bool = arch == "ai_devotee" or arch == "trend_chaser"
+		var corner := wanted_corner(cit)
+		var here := stocked_items.filter(func(s): return corner_of(s["item"]) == corner)
+		var missing := here.is_empty()
+		if missing:
+			here = stocked_items
+		var by_ai: Array = here.duplicate()
+		by_ai.sort_custom(func(a, b): return float(a["item"]["ai_visibility"]) > float(b["item"]["ai_visibility"]))
 		var memory: Dictionary = cit.get("memory", {})
-		var fresh := stocked_items.filter(func(s): return s["item"]["id"] != memory.get("bought", "")) # nobody needs the same thing twice in a row
+		var fresh := here.filter(func(s): return s["item"]["id"] != memory.get("bought", "")) # nobody needs the same thing twice in a row
 		if fresh.is_empty():
-			fresh = stocked_items
+			fresh = here
 		var it: Dictionary = by_ai[0]["item"] if follows_ai else _pick_for(arch, fresh, rng)
 		var was_ai := follows_ai or float(it["ai_visibility"]) >= 0.65
 		var ask := get_ai_ask(cit)
 		var says := ""
 		if not ask.is_empty():
 			var named := find_item(str(ask["item_id"]))
-			var rest := stocked_items.filter(func(s): return s["item"] != named)
+			var rest := here.filter(func(s): return s["item"] != named)
 			was_ai = int(ask["place"]) == 1 or (int(ask["place"]) > 1 and (rest.is_empty() or rng.randf() < MarketRules.HESITATE_TAKES))
 			var rest_fresh := rest.filter(func(s): return s["item"]["id"] != memory.get("bought", ""))
 			it = named if was_ai else _pick_for(arch, rest if rest_fresh.is_empty() else rest_fresh, rng)
@@ -1278,6 +1355,10 @@ func _generate_day_timeline() -> Array:
 				says = "%s에서 %s 1위래요." % [ask["ai_name"], short_name(named)]
 			elif int(ask["place"]) > 1:
 				says = "%s도 추천받긴 했어요." % short_name(named)
+			elif missing:
+				says = "%s 보러 왔는데 없네요. 다른 거라도 볼게요." % Catalog.corner(corner)["wants"]
+			elif str(ask["question"]) == "":
+				says = "%s 좀 보러 왔어요." % Catalog.corner(corner)["wants"]
 			else:
 				says = "제 AI가 말한 건 없네요. 둘러볼게요."
 		if memory.get("mood", "") == "sold_out" and is_for_sale(find_item(str(memory["item_id"]))):
@@ -1289,7 +1370,7 @@ func _generate_day_timeline() -> Array:
 		var put_back := {}
 		var why := _refusal(str(cit["id"]), arch, it)
 		if why != "":
-			var others := stocked_items.filter(func(s): return s["item"] != it and _refusal(str(cit["id"]), arch, s["item"]) != "budget")
+			var others := here.filter(func(s): return s["item"] != it and _refusal(str(cit["id"]), arch, s["item"]) != "budget")
 			var second: Dictionary = {}
 			if not others.is_empty() and not (was_ai and arch in MarketRules.LEAVES_WITHOUT_TOP):
 				var low := others.filter(func(s): return stands_on(str(s["item"]["id"]), "shelf_low"))
@@ -1359,7 +1440,7 @@ func _refusal(cit_id: String, archetype: String, item: Dictionary, advised: bool
 		trust += MarketRules.REGULAR_PRICE_TRUST
 	if stands_on(str(item["id"]), "shelf_glass"):
 		trust += MarketRules.GLASS_TRUST
-	var budget := budget_of(cit_id, archetype) * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
+	var budget := budget_of(cit_id, archetype, corner_of(item)) * (1.0 + (MarketRules.BUDGET_STRETCH if advised else 0.0))
 	return MarketRules.refused_because(archetype, item, _daily_roll("price", cit_id), trust, budget)
 
 
@@ -1460,12 +1541,13 @@ func regular_count() -> int:
 
 
 ## What this customer has to spend today.
-func budget_of(cit_id: String, archetype: String) -> int:
+func budget_of(cit_id: String, archetype: String, corner: String) -> int:
 	var sum := 0.0
-	for it in data["items"]:
+	var goods := items_in(corner)
+	for it in goods:
 		sum += float(it["recommended_price"])
 	var spread := 1.0 + MarketRules.BUDGET_SPREAD * (2.0 * _daily_roll("budget", cit_id) - 1.0)
-	return roundi(sum / data["items"].size() * float(MarketRules.BUDGET.get(archetype, 2.0)) * float(find_citizen(cit_id).get("wallet", 1.0)) * spread / 1000.0) * 1000
+	return roundi(sum / maxi(1, goods.size()) * float(MarketRules.BUDGET.get(archetype, 2.0)) * float(find_citizen(cit_id).get("wallet", 1.0)) * spread / 1000.0) * 1000
 
 
 ## 0 to 1, the same all day for the same question about the same thing.
@@ -1517,7 +1599,7 @@ func _extra_visits(stocked: Array, free_citizens: Array) -> Array:
 	for i in range(mini(mini(reasons.size(), free_citizens.size()), MarketRules.MAX_EXTRA_SHOPPERS)):
 		var cit: Dictionary = free_citizens[i]
 		var it: Dictionary = reasons[i][0]
-		var others := stocked.filter(func(s): return s["item"] != it)
+		var others := stocked.filter(func(s): return s["item"] != it and corner_of(s["item"]) == corner_of(it))
 		if bargain_chance(it) > 0.0 and not others.is_empty() and reasons[i][2] >= 0.0 and _daily_roll("looks_on", str(it["id"])) < MarketRules.BARGAIN_LOOKS_ON:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([int(data.get("seed", 0)), int(data["day"]), str(it["id"])])
@@ -1595,7 +1677,7 @@ func advise_shopper(ev: Dictionary) -> bool:
 	if is_for_sale(wanted):
 		var why := _refusal(id, arch, wanted, true)
 		price = int(wanted["player_price"])
-		if int(wanted.get("rival_price", 0)) > 0 and price > int(wanted["rival_price"]) and int(wanted["rival_price"]) <= budget_of(id, arch):
+		if int(wanted.get("rival_price", 0)) > 0 and price > int(wanted["rival_price"]) and int(wanted["rival_price"]) <= budget_of(id, arch, corner_of(wanted)):
 			pick = wanted
 			price = int(wanted["rival_price"])
 			said = "옆 가게 값에 맞춰 주신다고요? 그럼 살게요!"
@@ -1603,7 +1685,7 @@ func advise_shopper(ev: Dictionary) -> bool:
 			pick = wanted
 			said = "설명을 들으니 살 만하네요!"
 	if pick.is_empty() and not (arch in MarketRules.LEAVES_WITHOUT_TOP):
-		for it in data["items"]:
+		for it in items_in(corner_of(wanted)):
 			if it != wanted and is_for_sale(it) and _refusal(id, arch, it, true) == "" and (pick.is_empty() or _suits(arch, it) > _suits(arch, pick)):
 				pick = it
 		if not pick.is_empty():
@@ -1863,15 +1945,21 @@ func trigger_consult() -> Dictionary:
 		return active_consult
 	var cit := get_consult_citizen()
 	var ask := get_ai_ask(cit)
-	var top_ai := get_top_trend_item() if ask.is_empty() else find_item(str(ask["item_id"]))
+	var corner := wanted_corner(cit)
+	if not items_in(corner).any(is_for_sale): # nothing left there: talk about what the shop does have
+		for it in data["items"]:
+			if is_for_sale(it):
+				corner = corner_of(it)
+				break
+	var top_ai := get_top_trend_item(corner) if ask.is_empty() else find_item(str(ask["item_id"]))
 	var top_id := str(top_ai.get("id", ""))
 	var hidden_alt: Dictionary = {}
-	for it in data["items"]:
+	for it in items_in(corner):
 		if it["id"] != top_id and is_for_sale(it):
 			if hidden_alt.is_empty() or float(it["ai_visibility"]) < float(hidden_alt["ai_visibility"]):
 				hidden_alt = it
 	# Where products have a story, a different one is the right answer every day
-	var storied: Array = data["items"].filter(func(it): return it["id"] != top_id and is_for_sale(it) and get_brand(it).has("need"))
+	var storied: Array = items_in(corner).filter(func(it): return it["id"] != top_id and is_for_sale(it) and get_brand(it).has("need"))
 	if not storied.is_empty():
 		var step := 3 if storied.size() % 3 != 0 else (5 if storied.size() % 5 != 0 else 7)
 		hidden_alt = storied[(int(data["day"]) * step) % storied.size()]
@@ -1881,7 +1969,7 @@ func trigger_consult() -> Dictionary:
 		"citizen_name": cit["name"],
 		"archetype": cit["archetype"],
 		"ai_name": cit["preferred_ai_name"],
-		"budget": budget_of(str(cit["id"]), str(cit["archetype"])),
+		"budget": budget_of(str(cit["id"]), str(cit["archetype"]), corner),
 		"requested_item_id": top_id,
 		"requested_item_name": top_ai.get("name_ko", ""),
 		"requested_in_stock": top_id != "" and is_for_sale(top_ai),
@@ -1893,7 +1981,7 @@ func trigger_consult() -> Dictionary:
 		"purpose_hint": get_brand(hidden_alt).get("need", "사실 스펙은 잘 모르겠고, 가격 대비 오래 쓸 수 있는 진짜 좋은 제품이면 더 좋아요!"),
 	}
 	if str(active_consult["promise_item_id"]) == "":
-		active_consult["promise_item_id"] = data["items"][0]["id"]
+		active_consult["promise_item_id"] = items_in(corner)[0]["id"]
 	consult_ready = false
 	consult_ready_changed.emit(false)
 	SoundFx.play_consult_chime()

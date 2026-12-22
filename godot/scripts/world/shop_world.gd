@@ -44,6 +44,8 @@ var rival_sign: Node2D
 var rival_lbl: Label
 var front_wall: CollisionShape2D
 var sign_stars: Array = []
+var sign_turn := 0 # whose #1 the billboard shows
+var sign_clock := 0.0
 var consult_pos := CONSULT_WISH
 var decor_spots: Array = [] # where a shopper stands to look at each decoration
 var nav := AStarGrid2D.new()
@@ -437,7 +439,6 @@ func _rebuild_shop_floor() -> void:
 	consult_pos = Vector2(_nearest_free_cell(CONSULT_WISH)) * NAV_CELL
 	consult_npc.position = consult_pos
 
-	var top_id := str(GameState.get_top_trend_item().get("id", ""))
 	var carried := GameState.get_carried_item()
 	for shelf in GameState.get_shelves():
 		var r := tile_rect(GameState.object_footprint(shelf))
@@ -449,7 +450,7 @@ func _rebuild_shop_floor() -> void:
 			var item := GameState.find_item(str(item_id))
 			goods.append([item["brand_id"], int(item["stock"])])
 			sold_out = sold_out or int(item["stock"]) <= 0
-			has_top = has_top or str(item_id) == top_id
+			has_top = has_top or GameState.is_top(item)
 		var target := not carried.is_empty() and GameState.shelf_accepts(shelf, str(carried["id"]))
 		var texture := PixelArt.get_shelf_texture(str(shelf["def_id"]), int(shelf["rot"]), goods, target)
 		var body := _place(texture, r)
@@ -463,10 +464,15 @@ func _rebuild_shop_floor() -> void:
 		elif goods.size() > 1:
 			txt = "%d종" % goods.size()
 		_plate(body, Rect2(-8, -4, 16, 8) if narrow else Rect2(half - 21, -4, 20, 8), Color("#b8373f") if sold_out else PixelArt.INK, txt, 6, Color("#fff0a0"))
+		if shelf.has("corner"):
+			var corner_name := str(Catalog.corner(shelf["corner"]).get("name_ko", ""))
+			var wide := 10.0 + 7.0 * corner_name.length()
+			_rect(body, Rect2(-wide * 0.5 - 1, -13 - texture.get_height(), wide + 2, 12), PixelArt.INK)
+			_plate(body, Rect2(-wide * 0.5, -12 - texture.get_height(), wide, 10), PixelArt.LEAF_MID, corner_name, 7, Color.WHITE)
 		if has_top:
 			var tag := _new_sprite("icon_antenna")
 			tag.texture = PixelArt.get_bubble_texture("icon_antenna")
-			tag.position = Vector2(0 if half < 20 else 12 - half, -3 - texture.get_height())
+			tag.position = Vector2(0 if half < 20 else 12 - half, -3 - texture.get_height() - (14 if shelf.has("corner") else 0))
 			body.add_child(tag)
 
 	decor_spots.clear()
@@ -584,6 +590,8 @@ func _carried_shelf() -> Dictionary:
 func shelf_for(item: Dictionary, from: Vector2) -> Dictionary:
 	var id := str(item.get("id", ""))
 	var home := _nearest_shelf(from, func(o): return o["items"].has(id))
+	if home.is_empty(): # a corner's own shelves come before the others
+		home = _nearest_shelf(from, func(o): return o.get("corner", "") == GameState.corner_of(item) and GameState.shelf_accepts(o, id))
 	return home if not home.is_empty() else _nearest_shelf(from, func(o): return GameState.shelf_accepts(o, id))
 
 
@@ -639,11 +647,16 @@ func walk_and_do(spot: String) -> void:
 func _refresh_dynamic_signs() -> void:
 	if GameState.data.is_empty():
 		return
-	var top := GameState.get_top_trend_item()
+	var open := GameState.open_corners()
+	var turn: Dictionary = open[sign_turn % open.size()] if not open.is_empty() else {}
+	var top := GameState.get_top_trend_item(str(turn.get("id", "")))
+	if not GameState.is_measured(top) and open.size() > 1: # no ranking there: the next corner with one
+		top = GameState.get_top_trend_item()
+		turn = open[0]
 	var week := str(GameState.data["active_edition_week"])
 	billboard_top_lbl.text = "AI 답으로 본 우리 가게 순위  %s 주차" % week if GameState.is_measured_shop() else "GenRank 추천 순위  %s 주차%s" % [week, "" if GameState.data_label() == "실제 데이터" else "  (테스트 데이터)"]
 	if not top.is_empty():
-		billboard_main_lbl.text = "1위 %s" % top["name_ko"]
+		billboard_main_lbl.text = ("" if open.size() < 2 else "%s " % turn["name_ko"]) + "1위 %s" % (top["name_ko"] if open.size() < 2 else GameState.short_name(top))
 	var rival := int(top.get("rival_price", 0))
 	rival_sign.visible = rival > 0
 	rival_lbl.text = "%s %s원" % [GameState.short_name(top), GameState.format_won(rival)]
@@ -716,7 +729,7 @@ func celebrate_growth() -> void:
 	var half := UiStyle.screen() / camera.zoom * 0.5
 	var home := camera.position
 	var at := Vector2(_within(320.0, half.x, WORLD_W, 0, 0), _within(world_h(), half.y, world_h(), 0, 0))
-	var badge := _make_world_label("가게가 넓어졌어요!", at + Vector2(-110, 26), 14, Color("#fff0a0"), Vector2(220, 20))
+	var badge := _make_world_label("가게가 넓어졌어요!" if Catalog.opened_by(GameState.shop_stage()).is_empty() else "%s 코너가 열렸어요!" % Catalog.opened_by(GameState.shop_stage())["name_ko"], at + Vector2(-110, 26), 14, Color("#fff0a0"), Vector2(220, 20))
 	badge.add_theme_color_override("font_outline_color", PixelArt.INK)
 	badge.add_theme_constant_override("outline_size", 12)
 	badge.modulate.a = 0.0
@@ -811,6 +824,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	aim_camera(minf(delta, 0.1))
+	sign_clock += delta
+	if sign_clock > 6.0:
+		sign_clock = 0.0
+		sign_turn += 1
+		if not GameState.data.is_empty() and GameState.open_corners().size() > 1:
+			_refresh_dynamic_signs()
 	consult_bubble.position.y = -38.0 + (2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4 else 0.0)
 	# Ambient street walkers
 	for p in ambient_peds:

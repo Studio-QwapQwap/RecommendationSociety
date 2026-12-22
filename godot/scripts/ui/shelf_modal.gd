@@ -66,6 +66,13 @@ func fit() -> void:
 	scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 
 
+## The corner a shelf belongs to: the one it came with, else that of the goods on it.
+func shelf_corner() -> String:
+	if shelf.has("corner"):
+		return shelf["corner"]
+	return GameState.corner_of(GameState.find_item(str(shelf["items"][0]))) if not shelf["items"].is_empty() else ""
+
+
 func refresh() -> void:
 	var def := FurnitureCatalog.find(str(shelf["def_id"]))
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -79,7 +86,10 @@ func refresh() -> void:
 	for ch in rows.get_children():
 		rows.remove_child(ch)
 		ch.queue_free()
-	for it in GameState.data["items"]:
+	var mine := shelf_corner()
+	var list: Array = GameState.data["items"].filter(func(it): return shelf["items"].has(it["id"]) or GameState.corner_of(it) == mine)
+	list.append_array(GameState.data["items"].filter(func(it): return not list.has(it)))
+	for it in list:
 		var id := str(it["id"])
 		var on: bool = shelf["items"].has(id)
 		var h := HBoxContainer.new()

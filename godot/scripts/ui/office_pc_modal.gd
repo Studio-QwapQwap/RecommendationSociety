@@ -5,6 +5,7 @@ class_name OfficePcModal
 
 signal closed
 
+var corner := "" # whose products the lists show
 var active_tab: String = "order"
 var title_lbl: Label
 var monitor: PanelContainer
@@ -169,6 +170,8 @@ func refresh() -> void:
 			UiStyle.style_button(b, Color("#fff3d6"), Color("#6b4a3f"), Color("#a86f45"), 12)
 
 	tab_buttons["grow"].visible = GameState.can_grow()
+	if active_tab == "grow" and not GameState.can_grow():
+		active_tab = "order"
 	for ch in content_box.get_children():
 		ch.queue_free()
 
@@ -190,6 +193,32 @@ func refresh() -> void:
 	UiStyle.pass_drags(content_box)
 
 
+## With several corners the lists show one at a time.
+func _corner_items() -> Array:
+	var open := GameState.open_corners()
+	if open.size() < 2:
+		return GameState.data["items"]
+	if not open.any(func(c): return c["id"] == corner):
+		corner = open[0]["id"]
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 6)
+	bar.add_theme_constant_override("v_separation", 6)
+	for c in open:
+		var id: String = c["id"]
+		var b := Button.new()
+		b.text = c["name_ko"]
+		var on := id == corner
+		UiStyle.style_button(b, Color("#5cae4b") if on else Color("#fffaf0"), Color.WHITE if on else Color("#6b4a3f"), Color("#2f7a45") if on else Color("#c99a66"), 12)
+		b.pressed.connect(func():
+			corner = id
+			SoundFx.play_click()
+			refresh()
+		)
+		bar.add_child(b)
+	content_box.add_child(bar)
+	return GameState.items_in(corner)
+
+
 func _build_order_tab() -> void:
 	var info := PanelContainer.new()
 	info.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#ffe3a8"), Color("#a86f45"), 10, 1, 10))
@@ -204,7 +233,7 @@ func _build_order_tab() -> void:
 	info.add_child(il)
 	content_box.add_child(info)
 
-	for item in GameState.data["items"]:
+	for item in _corner_items():
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffaf0"), Color("#c99a66"), 10, 1, 10))
 		var h := _row(10)
@@ -241,10 +270,11 @@ func _build_order_tab() -> void:
 
 		var iid: String = str(item["id"])
 		var b5 := Button.new()
-		b5.text = "5개 발주 (-₩%s)" % GameState.format_won(int(item["wholesale_cost"]) * 5)
+		var pieces := GameState.box_size(item)
+		b5.text = "%d개 발주 (-₩%s)" % [pieces, GameState.format_won(int(item["wholesale_cost"]) * pieces)]
 		b5.disabled = GameState.is_open and not GameState.has_staff("stocker")
 		UiStyle.style_button(b5, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 12)
-		b5.pressed.connect(func(): GameState.order_delivery_box(iid, 5))
+		b5.pressed.connect(func(): GameState.order_delivery_box(iid, pieces))
 		h.add_child(b5)
 
 		content_box.add_child(card)
@@ -257,7 +287,7 @@ func _build_price_tab() -> void:
 	UiStyle.set_font(tip, 12)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content_box.add_child(tip)
-	for item in GameState.data["items"]:
+	for item in _corner_items():
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffaf0"), Color("#c99a66"), 10, 1, 10))
 		var h := _row(10)
@@ -283,14 +313,15 @@ func _build_price_tab() -> void:
 
 		var iid: String = str(item["id"])
 		var cur_p: int = int(item["player_price"])
+		var step := 1000 if int(item["recommended_price"]) < 250000 else (5000 if int(item["recommended_price"]) < 700000 else 10000)
 		var stepper := HBoxContainer.new()
 		stepper.add_theme_constant_override("separation", 6)
 		h.add_child(stepper)
 		var bm := Button.new()
-		bm.text = "-1,000"
+		bm.text = "-" + GameState.format_won(step)
 		bm.disabled = GameState.is_open
 		UiStyle.style_button(bm, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
-		bm.pressed.connect(func(): GameState.set_item_price(iid, cur_p - 1000))
+		bm.pressed.connect(func(): GameState.set_item_price(iid, cur_p - step))
 		stepper.add_child(bm)
 
 		var pl := Label.new()
@@ -306,10 +337,10 @@ func _build_price_tab() -> void:
 		stepper.add_child(pl)
 
 		var bp := Button.new()
-		bp.text = "+1,000"
+		bp.text = "+" + GameState.format_won(step)
 		bp.disabled = GameState.is_open
 		UiStyle.style_button(bp, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
-		bp.pressed.connect(func(): GameState.set_item_price(iid, cur_p + 1000))
+		bp.pressed.connect(func(): GameState.set_item_price(iid, cur_p + step))
 		stepper.add_child(bp)
 
 		content_box.add_child(card)
@@ -341,7 +372,8 @@ func _build_market_tab() -> void:
 	box.add_child(bl)
 	content_box.add_child(box)
 
-	var sorted: Array = GameState.data["items"].filter(func(it): return GameState.is_measured(it))
+	var goods := _corner_items()
+	var sorted: Array = goods.filter(func(it): return GameState.is_measured(it))
 	sorted.sort_custom(func(a, b): return float(a["ai_visibility"]) > float(b["ai_visibility"]))
 	for i in range(sorted.size()):
 		var it: Dictionary = sorted[i]
@@ -363,7 +395,7 @@ func _build_market_tab() -> void:
 		rh.add_child(rl)
 		row.add_child(rh)
 		content_box.add_child(row)
-	var unmeasured: Array = GameState.data["items"].filter(func(it): return not GameState.is_measured(it))
+	var unmeasured: Array = goods.filter(func(it): return not GameState.is_measured(it))
 	if not unmeasured.is_empty():
 		var ul := Label.new()
 		ul.text = "AI 추천을 집계하지 않는 상품: " + ", ".join(unmeasured.map(func(it): return it["name_ko"]))
@@ -472,11 +504,15 @@ func _build_grow_tab() -> void:
 	v.add_theme_constant_override("separation", 10)
 	paper.add_child(v)
 	_text(v, "네오거리 상가 임대 사무소", 11, "#9e6f41")
-	_text(v, "가게 확장 계약서", 20, "#1c1917")
-	_text(v, "안쪽 창고가 비었습니다. 벽을 터서 가게를 넓혀 드립니다. 작은 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다.", 12, "#57534e")
+	var stage := GameState.shop_stage()
+	var opens := Catalog.opened_by(stage + 1)
+	var here := GameState.stage_rules(stage)
+	var fresh := GameState.new_goods(stage + 1)
+	_text(v, "가게 확장 계약서" if opens.is_empty() else "%s 코너 계약서" % opens["name_ko"], 20, "#1c1917")
+	_text(v, "안쪽 창고가 비었습니다. 벽을 터서 가게를 넓혀 드립니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." if opens.is_empty() else "가게를 더 넓히고 %s 코너를 새로 엽니다. 매대 2개가 함께 옵니다. 지금 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다." % opens["name_ko"], 12, "#57534e")
 
-	var now := GameState.fixed_costs(1)
-	var then := GameState.fixed_costs(2)
+	var now := GameState.fixed_costs(stage)
+	var then := GameState.fixed_costs(stage + 1)
 	var table := GridContainer.new()
 	table.columns = 3
 	table.add_theme_constant_override("h_separation", 10)
@@ -484,9 +520,9 @@ func _build_grow_tab() -> void:
 	v.add_child(table)
 	for row in [
 		["", "지금 가게", "넓힌 가게"],
-		["파는 상품", "%d종" % GameState.data["items"].size(), "%d종" % GameState.brands_of(str(GameState.data["sector_id"])).size()],
-		["바닥", "%d×%d칸" % [GameState.FLOOR_COLS, GameState.FLOOR_ROWS], "%d×%d칸" % [GameState.FLOOR_COLS, s2["rows"]]],
-		["하루 손님", "%d명쯤" % (MarketRules.DAILY_SHOPPERS + 1), "%d명쯤" % (int(s2["shoppers"]) + 1)],
+		["파는 상품", "%d종" % GameState.data["items"].size(), "%d종" % (GameState.data["items"].size() + fresh.size())],
+		["바닥", "%d×%d칸" % [GameState.FLOOR_COLS, here["rows"]], "%d×%d칸" % [GameState.FLOOR_COLS, s2["rows"]]],
+		["하루 손님", "%d명쯤" % (int(here["shoppers"]) + 1), "%d명쯤" % (int(s2["shoppers"]) + 1)],
 		["하루 임대료", "₩" + GameState.format_won(now["rent"]), "₩" + GameState.format_won(then["rent"])],
 		["하루 관리비", "₩" + GameState.format_won(now["staff"]), "₩" + GameState.format_won(then["staff"])],
 	]:
@@ -499,15 +535,14 @@ func _build_grow_tab() -> void:
 	goods.add_theme_constant_override("h_separation", 8)
 	goods.add_theme_constant_override("v_separation", 8)
 	v.add_child(goods)
-	for b in GameState.brands_of(str(GameState.data["sector_id"])):
-		if int(b["stage"]) == 2:
-			var cell := VBoxContainer.new()
-			cell.custom_minimum_size.x = 84
-			var tray := UiStyle.make_tray(PixelArt.get_item_texture(str(b["id"])), 3)
-			tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			cell.add_child(tray)
-			_text(cell, b["short"], 12, "#1c1917").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			goods.add_child(cell)
+	for b in fresh:
+		var cell := VBoxContainer.new()
+		cell.custom_minimum_size.x = 84
+		var tray := UiStyle.make_tray(PixelArt.get_item_texture(str(b["id"])), 3)
+		tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(tray)
+		_text(cell, b["short"], 12, "#1c1917").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		goods.add_child(cell)
 
 	var foot := _row(12)
 	v.add_child(foot)

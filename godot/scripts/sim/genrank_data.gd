@@ -31,14 +31,9 @@ const AI_SURFACES := [
 ]
 
 
-var _measured: Dictionary = {}
-
-
-## Real weekly answers. Only audio has them so far.
-func measured() -> Dictionary:
-	if _measured.is_empty():
-		_measured = (load("res://data/genrank_audio.json") as JSON).data
-	return _measured
+## Real weekly answers of one corner.
+func measured(corner: String = "audio") -> Dictionary:
+	return Catalog.answers(corner)
 
 
 func has_measured(sector_id: String) -> bool:
@@ -54,7 +49,9 @@ func draw_mapping(rng: RandomNumberGenerator, stage: int = 1, taken: Dictionary 
 		for e in taken[b]["entities"]:
 			used[e] = true
 	var out := {}
-	for p in measured()["products"].filter(func(x): return int(x["stage"]) == stage):
+	var opens := Catalog.opened_by(stage)
+	var products: Array = measured()["products"].filter(func(x): return int(x["stage"]) == stage) if opens.is_empty() else opens["answers"].get("products", [])
+	for p in products:
 		var pool: Array = []
 		for group in p["candidates"]:
 			var free: Array = group.filter(func(e): return not used.has(e))
@@ -68,18 +65,21 @@ func draw_mapping(rng: RandomNumberGenerator, stage: int = 1, taken: Dictionary 
 
 
 ## What customers ask about: a bigger shop also draws those who ask for sport and sound quality.
-func questions_for(stage: int) -> Array:
-	return measured()["questions"].filter(func(q): return int(q["stage"]) <= stage)
+func questions_for(stage: int, corner: String = "audio") -> Array:
+	return measured(corner).get("questions", []).filter(func(q): return corner != "audio" or int(q["stage"]) <= stage)
 
 
 ## The products one AI named that week, best first (at most five).
-func answer(week: String, question: String, ai: String) -> Array:
-	return measured()["answers"].get(week, {}).get(question, {}).get(ai, [])
+func answer(week: String, question: String, ai: String, corner: String = "audio") -> Array:
+	return measured(corner).get("answers", {}).get(week, {}).get(question, {}).get(ai, [])
 
 
 ## Weekly standing of the shop's products, worked out from the real answers: an answer counts by its AI's weight,
 ## divided by the place it gives the product. This is the game's own figure, not a GenRank score.
 func build_measured_snapshot(mapping: Dictionary, stage: int = 1) -> Dictionary:
+	var corner_of := {}
+	for b in Catalog.products():
+		corner_of[b["id"]] = b["corner"]
 	var history_weeks: Array = []
 	var prev_scores := {}
 	var prev_major := ""
@@ -92,14 +92,15 @@ func build_measured_snapshot(mapping: Dictionary, stage: int = 1) -> Dictionary:
 		var scores := {}
 		for brand_id in mapping:
 			var m: Dictionary = mapping[brand_id]
+			var corner := str(corner_of.get(brand_id, "audio"))
 			var score := 0.0
 			var firsts := 0
 			var named := 0
-			for q in questions_for(stage):
+			for q in questions_for(stage, corner):
 				if not m["questions"].is_empty() and not m["questions"].has(q["slug"]):
 					continue
 				for ai in w["weights"]:
-					var ids := answer(week, q["slug"], ai)
+					var ids := answer(week, q["slug"], ai, corner)
 					for i in range(ids.size()):
 						if m["entities"].has(ids[i]):
 							score += float(w["weights"][ai]) / float(i + 1)
@@ -108,13 +109,16 @@ func build_measured_snapshot(mapping: Dictionary, stage: int = 1) -> Dictionary:
 							break
 			scores[brand_id] = score
 			if named > 0:
-				entries.append({"entity_id": "real:" + str(brand_id), "score": score, "firsts": firsts, "named": named})
+				entries.append({"entity_id": "real:" + str(brand_id), "corner": corner, "score": score, "firsts": firsts, "named": named})
 		entries.sort_custom(func(a, b): return a["score"] > b["score"])
-		for i in range(entries.size()):
-			var e: Dictionary = entries[i]
+		var best := {} # every corner has its own ranking
+		var ranked := {}
+		for e in entries:
+			best.get_or_add(e["corner"], float(e["score"]))
+			ranked[e["corner"]] = int(ranked.get(e["corner"], 0)) + 1
 			var before := float(prev_scores.get(str(e["entity_id"]).trim_prefix("real:"), 0.0))
-			e["rank"] = i + 1
-			e["ai_visibility"] = clampf(pow(float(e["score"]) / float(entries[0]["score"]), 0.72), 0.1, 1.0)
+			e["rank"] = ranked[e["corner"]]
+			e["ai_visibility"] = clampf(pow(float(e["score"]) / float(best[e["corner"]]), 0.72), 0.1, 1.0)
 			# Scores from different methodologies are not compared
 			e["trend_momentum"] = 0.0 if prev_scores.is_empty() or is_break else clampf((float(e["score"]) - before) / maxf(before, 0.1), -1.0, 1.0)
 		prev_scores = scores

@@ -398,6 +398,9 @@ func _build_new_shop_deed_layer() -> void:
 	for sid in ["electronics", "chicken", "coffee", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
+		if sid in MarketRules.NOT_READY:
+			b.text += "\n준비 중"
+			b.disabled = true
 		b.custom_minimum_size = Vector2(0, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

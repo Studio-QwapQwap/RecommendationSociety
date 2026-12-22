@@ -44,6 +44,14 @@ const GROWTH := {
 	"electronics": {"day": 3, "regulars": 3, "cost": 1200000, "rent_more": 55000, "staff_more": 20000, "rows": 14, "shoppers": 11, "boxes": 10, "first_stock": 3, "kinds": 9},
 }
 
+## Every corner after the first, on top of the shop as it was. first_stock pieces of each product are part of the cost.
+const CORNER := {"days": 2, "regulars": 2, "cost": 800000, "rent_more": 40000, "staff_more": 10000, "rows": 3, "shoppers": 2, "boxes": 3, "first_stock": 1, "kinds": 4}
+## Pieces in one delivery box, by wholesale price: [up to this price, pieces].
+const BOX_SIZES := [[200000, 5], [500000, 2], [INF, 1]]
+
+## Kinds of shop that need a kitchen first. They cannot be started, but older saves of them still open.
+const NOT_READY := ["chicken", "coffee"]
+
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
 const BUDGET := {
 	"regular": 1.8,
