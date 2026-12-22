@@ -17,6 +17,7 @@ func _process(delta: float) -> void:
 	var view := world.get_viewport().get_canvas_transform()
 	position = view * ShopWorld.FLOOR_ORIGIN
 	scale = view.get_scale() * 0.5
+	size = Vector2(GameState.FLOOR_COLS, GameState.floor_rows()) * PX
 	# A piece carried to the edge of a small screen takes the view with it
 	if UiStyle.touch and not GameState.get_build_held().is_empty() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var at := get_viewport().get_mouse_position()
@@ -28,7 +29,6 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
-	size = Vector2(GameState.FLOOR_COLS, GameState.FLOOR_ROWS) * PX
 	visible = false
 	GameState.layout_changed.connect(queue_redraw)
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 func anchor() -> Vector2i:
 	var held := GameState.get_build_held()
 	var fp := GameState.footprint(str(held["def_id"]), 0, 0, _rot(held)).size
-	return (hover - (fp - Vector2i.ONE) / 2).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS, GameState.FLOOR_ROWS) - fp)
+	return (hover - (fp - Vector2i.ONE) / 2).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS, GameState.floor_rows()) - fp)
 
 
 func turn() -> void:
@@ -50,7 +50,7 @@ func _rot(held: Dictionary) -> int:
 
 
 func _aim(at: Vector2) -> void:
-	var t := Vector2i((at / PX).floor()).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS - 1, GameState.FLOOR_ROWS - 1))
+	var t := Vector2i((at / PX).floor()).clamp(Vector2i.ZERO, Vector2i(GameState.FLOOR_COLS - 1, GameState.floor_rows() - 1))
 	if t != hover:
 		hover = t
 		queue_redraw()
@@ -113,7 +113,7 @@ func _draw() -> void:
 		return
 	for x in range(GameState.FLOOR_COLS + 1):
 		draw_rect(Rect2(x * PX - 1, 0, 2, size.y), Color(1, 1, 1, 0.22))
-	for y in range(GameState.FLOOR_ROWS + 1):
+	for y in range(GameState.floor_rows() + 1):
 		draw_rect(Rect2(0, y * PX - 1, size.x, 2), Color(1, 1, 1, 0.22))
 
 	var held := GameState.get_build_held()

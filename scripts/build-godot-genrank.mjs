@@ -19,10 +19,11 @@ const mapping = read('data/genrank/audio/product_mapping_draft.json');
 const SCAN = 5;
 // Only the AIs measured in every week; Copilot and Google AI Mode stopped at the end of November.
 const AIS = { chatgpt: 'chatgpt', naver_briefing: 'naver_briefing', claude: 'claude', gemini: 'gemini', naver_ai_tab: 'naver_aitab', google_overview: 'google_aio' };
-const BRANDS = { cloudpod: 'rb-3', callbud: 'au-call', mute_zone: 'au-quiet', thrift_bean: 'au-bean' };
+const BRANDS = { cloudpod: 'rb-3', callbud: 'au-call', mute_zone: 'au-quiet', thrift_bean: 'au-bean', last_club: 'au-run', feather_hat: 'au-hat', bare_face: 'au-bare' };
 
-// Customers ask only the questions our products are paired with; the other two were not part of the mapping.
-const homes = new Set(mapping.products.map((p) => p.question_home));
+// Customers ask only the questions our products are paired with, from the shop stage that first sells such a product.
+const homes = new Map();
+for (const p of mapping.products) if (p.question_home) homes.set(p.question_home, Math.min(p.stage, homes.get(p.question_home) ?? p.stage));
 const answers = {};
 for (const a of weekly.answers) {
   if (!AIS[a.ai] || !homes.has(a.question)) continue;
@@ -40,6 +41,7 @@ const products = mapping.products
     if (!BRANDS[p.key]) throw new Error(`No game product for ${p.key}`);
     return {
       brand_id: BRANDS[p.key],
+      stage: p.stage,
       questions: p.questions === 'all' ? [] : p.questions,
       candidates: p.candidates.map((group) => group.map((e) => e.entity)),
     };
@@ -49,7 +51,7 @@ const out = {
   source: weekly.source,
   retrieved: weekly.retrieved,
   mapping_status: mapping.status,
-  questions: weekly.questions.filter((q) => homes.has(q.slug)).map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page })),
+  questions: weekly.questions.filter((q) => homes.has(q.slug)).map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page, stage: homes.get(q.slug) })),
   weeks: weekly.weeks.map((w) => ({
     week_start: w.week_start,
     methodology_version: w.methodology_version,

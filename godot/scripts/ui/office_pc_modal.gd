@@ -70,6 +70,7 @@ func _ready() -> void:
 		["people", "단골 수첩"],
 		["staff", "직원 채용"],
 		["decor", "인테리어"],
+		["grow", "가게 넓히기"],
 	]
 	for t in tabs:
 		var b := Button.new()
@@ -167,6 +168,7 @@ func refresh() -> void:
 		else:
 			UiStyle.style_button(b, Color("#fff3d6"), Color("#6b4a3f"), Color("#a86f45"), 12)
 
+	tab_buttons["grow"].visible = GameState.can_grow()
 	for ch in content_box.get_children():
 		ch.queue_free()
 
@@ -183,6 +185,8 @@ func refresh() -> void:
 			_build_staff_tab()
 		"decor":
 			_build_decor_tab()
+		"grow":
+			_build_grow_tab()
 	UiStyle.pass_drags(content_box)
 
 
@@ -190,9 +194,9 @@ func _build_order_tab() -> void:
 	var info := PanelContainer.new()
 	info.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#ffe3a8"), Color("#a86f45"), 10, 1, 10))
 	var il := Label.new()
-	il.text = "발주하면 가게 왼쪽 위에 배송 박스가 도착합니다. (대기 박스: %d/6)\n걸어가서 [E]로 들고, 매대 앞에서 [E]를 눌러 진열하세요." % GameState.data["delivery_boxes"].size()
+	il.text = "발주하면 가게 왼쪽 위에 배송 박스가 도착합니다. (대기 박스: %d/%d)\n걸어가서 [E]로 들고, 매대 앞에서 [E]를 눌러 진열하세요." % [GameState.data["delivery_boxes"].size(), GameState.box_limit()]
 	if GameState.has_staff("stocker"):
-		il.text = "발주하면 진열 직원 준호가 박스를 매대로 옮깁니다. (대기 박스: %d/6)\n영업 중에도 추가로 발주할 수 있습니다." % GameState.data["delivery_boxes"].size()
+		il.text = "발주하면 진열 직원 준호가 박스를 매대로 옮깁니다. (대기 박스: %d/%d)\n영업 중에도 추가로 발주할 수 있습니다." % [GameState.data["delivery_boxes"].size(), GameState.box_limit()]
 	il.text = UiStyle.keys(il.text)
 	il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	il.add_theme_color_override("font_color", Color("#5b3426"))
@@ -444,6 +448,84 @@ func _build_staff_tab() -> void:
 		b.pressed.connect(func(): GameState.hire_staff(rid))
 		h.add_child(b)
 		content_box.add_child(card)
+
+
+func _text(parent: Node, txt: String, size_px: int, col: String) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_color_override("font_color", Color(col))
+	UiStyle.set_font(l, size_px)
+	parent.add_child(l)
+	return l
+
+
+## The landlord's contract: what the bigger shop gives and what it costs, and a stamp to sign it with.
+func _build_grow_tab() -> void:
+	var s2 := GameState.growth()
+	var signed: bool = GameState.data.get("growth_signed", false)
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffef9"), Color("#7c5832"), 4, 2, 12 if UiStyle.compact else 20))
+	content_box.add_child(paper)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	paper.add_child(v)
+	_text(v, "네오거리 상가 임대 사무소", 11, "#9e6f41")
+	_text(v, "가게 확장 계약서", 20, "#1c1917")
+	_text(v, "안쪽 창고가 비었습니다. 벽을 터서 가게를 넓혀 드립니다. 작은 가게로 남아도 괜찮지만, 한번 넓히면 되돌릴 수 없습니다.", 12, "#57534e")
+
+	var now := GameState.fixed_costs(1)
+	var then := GameState.fixed_costs(2)
+	var table := GridContainer.new()
+	table.columns = 3
+	table.add_theme_constant_override("h_separation", 10)
+	table.add_theme_constant_override("v_separation", 6)
+	v.add_child(table)
+	for row in [
+		["", "지금 가게", "넓힌 가게"],
+		["파는 상품", "%d종" % GameState.data["items"].size(), "%d종" % GameState.brands_of(str(GameState.data["sector_id"])).size()],
+		["바닥", "%d×%d칸" % [GameState.FLOOR_COLS, GameState.FLOOR_ROWS], "%d×%d칸" % [GameState.FLOOR_COLS, s2["rows"]]],
+		["하루 손님", "%d명쯤" % (MarketRules.DAILY_SHOPPERS + 1), "%d명쯤" % (int(s2["shoppers"]) + 1)],
+		["하루 임대료", "₩" + GameState.format_won(now["rent"]), "₩" + GameState.format_won(then["rent"])],
+		["하루 관리비", "₩" + GameState.format_won(now["staff"]), "₩" + GameState.format_won(then["staff"])],
+	]:
+		for i in range(3):
+			var worse: bool = i == 2 and str(row[0]) in ["하루 임대료", "하루 관리비"]
+			_text(table, row[i], 13, "#9e6f41" if i == 0 or row[0] == "" else ("#b8373f" if worse else ("#2f7a45" if i == 2 else "#1c1917")))
+
+	_text(v, "새로 들어오는 상품 (%d개씩 공사비에 포함)" % s2["first_stock"], 12, "#9e6f41")
+	var goods := HFlowContainer.new()
+	goods.add_theme_constant_override("h_separation", 8)
+	goods.add_theme_constant_override("v_separation", 8)
+	v.add_child(goods)
+	for b in GameState.brands_of(str(GameState.data["sector_id"])):
+		if int(b["stage"]) == 2:
+			var cell := VBoxContainer.new()
+			cell.custom_minimum_size.x = 84
+			var tray := UiStyle.make_tray(PixelArt.get_item_texture(str(b["id"])), 3)
+			tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			cell.add_child(tray)
+			_text(cell, b["short"], 12, "#1c1917").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			goods.add_child(cell)
+
+	var foot := _row(12)
+	v.add_child(foot)
+	var terms := VBoxContainer.new()
+	terms.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(terms)
+	if signed:
+		_text(terms, "오늘 영업을 마치면 밤새 공사합니다. 내일 아침에 만나요!", 13, "#1c1917")
+	else:
+		for t in GameState.growth_terms():
+			_text(terms, "%s %s" % ["●" if t[1] else "○", t[0]], 13, "#2f7a45" if t[1] else "#b8373f")
+	var stamp := Button.new()
+	stamp.text = "계약 완료" if signed else "도장 찍기"
+	stamp.disabled = signed or GameState.is_open or not GameState.growth_terms().all(func(t): return t[1])
+	stamp.custom_minimum_size = Vector2(150, 52)
+	UiStyle.style_button(stamp, Color("#b8373f"), Color.WHITE, Color("#7a2438"), 16)
+	stamp.pressed.connect(func(): GameState.sign_growth())
+	foot.add_child(stamp)
 
 
 func _build_decor_tab() -> void:

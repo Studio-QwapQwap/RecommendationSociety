@@ -47,10 +47,14 @@ func has_measured(sector_id: String) -> bool:
 
 ## One real counterpart per product, drawn once per playthrough: {brand_id: {"entities": [...], "questions": [...]}}.
 ## A real product is never used twice; empty questions means every question.
-func draw_mapping(rng: RandomNumberGenerator) -> Dictionary:
+## stage: draws the products that stage adds; taken: the mapping drawn before.
+func draw_mapping(rng: RandomNumberGenerator, stage: int = 1, taken: Dictionary = {}) -> Dictionary:
 	var used := {}
+	for b in taken:
+		for e in taken[b]["entities"]:
+			used[e] = true
 	var out := {}
-	for p in measured()["products"]:
+	for p in measured()["products"].filter(func(x): return int(x["stage"]) == stage):
 		var pool: Array = []
 		for group in p["candidates"]:
 			var free: Array = group.filter(func(e): return not used.has(e))
@@ -63,6 +67,11 @@ func draw_mapping(rng: RandomNumberGenerator) -> Dictionary:
 	return out
 
 
+## What customers ask about: a bigger shop also draws those who ask for sport and sound quality.
+func questions_for(stage: int) -> Array:
+	return measured()["questions"].filter(func(q): return int(q["stage"]) <= stage)
+
+
 ## The products one AI named that week, best first (at most five).
 func answer(week: String, question: String, ai: String) -> Array:
 	return measured()["answers"].get(week, {}).get(question, {}).get(ai, [])
@@ -70,7 +79,7 @@ func answer(week: String, question: String, ai: String) -> Array:
 
 ## Weekly standing of the shop's products, worked out from the real answers: an answer counts by its AI's weight,
 ## divided by the place it gives the product. This is the game's own figure, not a GenRank score.
-func build_measured_snapshot(mapping: Dictionary) -> Dictionary:
+func build_measured_snapshot(mapping: Dictionary, stage: int = 1) -> Dictionary:
 	var history_weeks: Array = []
 	var prev_scores := {}
 	var prev_major := ""
@@ -86,7 +95,7 @@ func build_measured_snapshot(mapping: Dictionary) -> Dictionary:
 			var score := 0.0
 			var firsts := 0
 			var named := 0
-			for q in measured()["questions"]:
+			for q in questions_for(stage):
 				if not m["questions"].is_empty() and not m["questions"].has(q["slug"]):
 					continue
 				for ai in w["weights"]:

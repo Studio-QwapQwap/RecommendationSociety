@@ -6,7 +6,6 @@
  "products": [
   {
    "key": "cloudpod",
-   "name_ko": "클라우드팟 ANC 이어버드",
    "questions": "all",
    "question_home": "electronics-audio-best-general",
    "candidates": [
@@ -28,11 +27,11 @@
       "name": "Sony WF-1000XM6"
      }
     ]
-   ]
+   ],
+   "stage": 1
   },
   {
    "key": "callbud",
-   "name_ko": "또박또박 콜버드",
    "questions": "all",
    "question_home": "electronics-audio-best-general-3",
    "candidates": [
@@ -54,11 +53,11 @@
       "name": "Anker Soundcore Liberty 5"
      }
     ]
-   ]
+   ],
+   "stage": 1
   },
   {
    "key": "mute_zone",
-   "name_ko": "무음지대 헤드폰",
    "questions": "all",
    "question_home": "noise-cancelling-headphones-available-ko",
    "candidates": [
@@ -80,11 +79,11 @@
       "name": "AirPods Max 2"
      }
     ]
-   ]
+   ],
+   "stage": 1
   },
   {
    "key": "thrift_bean",
-   "name_ko": "알뜰콩 블루투스 이어폰",
    "questions": [
     "electronics-audio-best-general-2"
    ],
@@ -405,17 +404,112 @@
     "QCY",
     "필립스",
     "사운드코어"
-   ]
+   ],
+   "stage": 1
   },
   {
    "key": "hangadak",
-   "name_ko": "한가닥 유선 이어폰",
-   "untracked": true
+   "untracked": true,
+   "stage": 1
   },
   {
    "key": "gwidojang",
-   "name_ko": "귀도장 맞춤 이어팁",
-   "untracked": true
+   "untracked": true,
+   "stage": 1
+  },
+  {
+   "key": "last_club",
+   "questions": "all",
+   "question_home": "electronics-audio-best-general-4",
+   "candidates": [
+    [
+     {
+      "entity": "7ab4a3f3-bfc8-4dd5-9cfc-a694e519b582",
+      "name": "샥즈 오픈런 프로 2"
+     }
+    ],
+    [
+     {
+      "entity": "06c4b1df-9109-42d5-8a16-99c69416b50c",
+      "name": "볼티움 아쿠아본X (VTU-X900)"
+     }
+    ],
+    [
+     {
+      "entity": "1d4e2cf6-1c83-4c6a-9186-b301c4d50203",
+      "name": "Beats Powerbeats Pro 2"
+     }
+    ]
+   ],
+   "stage": 2
+  },
+  {
+   "key": "feather_hat",
+   "questions": "all",
+   "question_home": "noise-cancelling-headphones-available-ko",
+   "candidates": [
+    [
+     {
+      "entity": "c4d6153e-3c18-45d9-bb06-247db201a47b",
+      "name": "앤커 사운드코어 Space Q45"
+     }
+    ],
+    [
+     {
+      "entity": "a55c9c6a-ecda-4fea-91a2-a89a05a261aa",
+      "name": "Sony WH-CH730N"
+     }
+    ],
+    [
+     {
+      "entity": "5128e343-bcdc-4caa-bda7-50d3db3830fe",
+      "name": "Bowers & Wilkins Px7 S3"
+     }
+    ]
+   ],
+   "stage": 2
+  },
+  {
+   "key": "bare_face",
+   "questions": "all",
+   "question_home": "headphones-sound-quality-ko",
+   "candidates": [
+    [
+     {
+      "entity": "8db602c4-3623-4612-9e2e-839f616291bd",
+      "name": "Sennheiser HD 800 S"
+     }
+    ],
+    [
+     {
+      "entity": "96722ced-3f1f-49ad-a538-e52a7626492a",
+      "name": "Sennheiser HDB 630"
+     }
+    ],
+    [
+     {
+      "entity": "b844201a-27b4-4333-bbec-4a870a913256",
+      "name": "포칼 베띠스"
+     }
+    ]
+   ],
+   "stage": 2
+  },
+  {
+   "key": "whisper_kids",
+   "untracked": true,
+   "stage": 2
+  },
+  {
+   "key": "stone_case",
+   "untracked": true,
+   "stage": 2
+  },
+  {
+   "key": "again_kit",
+   "untracked": true,
+   "stage": 2
   }
- ]
+ ],
+ "names": "godot/data/audio_products.json"
 }

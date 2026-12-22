@@ -35,6 +35,14 @@ const FAN_SHARE := 0.6
 const HESITATE_TAKES := 0.5
 ## Regular shoppers a day, besides the one who asks for advice.
 const DAILY_SHOPPERS := 7
+## With fewer kinds than this for sale, proportionally fewer people bother to come in.
+const KINDS_WANTED := 5 # only where the shop sells that many; the bigger shop has its own number
+
+## The bigger shop, per kind of shop; kinds without an entry cannot grow yet.
+## *_more is added to the daily costs; first_stock pieces of every new product come with it.
+const GROWTH := {
+	"electronics": {"day": 3, "regulars": 3, "cost": 1200000, "rent_more": 55000, "staff_more": 20000, "rows": 14, "shoppers": 11, "boxes": 10, "first_stock": 3, "kinds": 9},
+}
 
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
 const BUDGET := {

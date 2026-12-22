@@ -9,7 +9,7 @@ signal request_open_shelf(shelf: Dictionary)
 signal nearby_prompt_changed(prompt: String)
 
 const WORLD_W := 640
-const WORLD_H := 360
+const WORLD_H := 360 # of the first shop; a bigger one adds rows at the front, see world_h()
 const TILE := 16.0
 const FLOOR_ORIGIN := Vector2(40.0, 184.0)
 
@@ -42,6 +42,8 @@ var active_interact_callable: Callable = Callable()
 var last_prompt: String = ""
 var rival_sign: Node2D
 var rival_lbl: Label
+var front_wall: CollisionShape2D
+var sign_stars: Array = []
 var consult_pos := CONSULT_WISH
 var decor_spots: Array = [] # where a shopper stands to look at each decoration
 var nav := AStarGrid2D.new()
@@ -124,10 +126,14 @@ func _build_title_preview_scene() -> void:
 	player.facing = "down"
 	billboard_top_lbl.text = "AI 답으로 본 우리 가게 순위"
 	rival_sign.visible = false
-	billboard_main_lbl.text = "1위 클라우드팟 ANC 이어버드"
+	billboard_main_lbl.text = "1위 %s" % GameState.product_name(GameState.brands_of("electronics")[0])
 	shop_sign_lbl.text = "네오거리 작은 상점"
 	door_plate.color = PixelArt.LEAF_MID
 	door_status_lbl.text = "영업 중"
+
+
+func world_h() -> float:
+	return WORLD_H + (GameState.floor_rows() - GameState.FLOOR_ROWS) * TILE
 
 
 ## Shows the whole shop when it fits. A smaller screen follows the shopkeeper and leaves room for the HUD.
@@ -137,7 +143,7 @@ func aim_camera(delta: float = 1.0) -> void:
 	var half := UiStyle.screen() / camera.zoom * 0.5
 	var goal := camera.position if looking else player.position + Vector2(0, -14)
 	goal.x = _within(goal.x, half.x, WORLD_W, 0.0, 0.0)
-	goal.y = _within(goal.y, half.y, WORLD_H, 26.0 if UiStyle.compact else 0.0, 24.0 if UiStyle.compact else 0.0)
+	goal.y = _within(goal.y, half.y, world_h(), 26.0 if UiStyle.compact else 0.0, 24.0 if UiStyle.compact else 0.0)
 	var at := camera.position.lerp(goal, 1.0 - exp(-7.0 * delta)) if delta < 1.0 else goal
 	camera.position = goal if at.distance_to(goal) < 0.5 else at
 
@@ -165,8 +171,8 @@ func _build_boundary_walls() -> void:
 	var rects := [
 		[Vector2(320, 145), Vector2(600, 14)], # top wall
 		[Vector2(320, 348), Vector2(600, 16)], # bottom wall
-		[Vector2(32, 246), Vector2(16, 210)],  # left wall
-		[Vector2(608, 246), Vector2(16, 210)], # right wall
+		[Vector2(32, 300), Vector2(16, 320)],  # left wall
+		[Vector2(608, 300), Vector2(16, 320)], # right wall
 	]
 	for r in rects:
 		var cs := CollisionShape2D.new()
@@ -175,6 +181,8 @@ func _build_boundary_walls() -> void:
 		cs.shape = sh
 		cs.position = r[0]
 		walls.add_child(cs)
+		if r[0].y > 340:
+			front_wall = cs
 
 
 func _new_sprite(sprite_name: String) -> Sprite2D:
@@ -327,6 +335,8 @@ func _build_static_backdrop() -> void:
 	_rect(front, Rect2(0, 109, WORLD_W, 1), PixelArt.INK)
 	shop_sign_lbl = _plate(front, Rect2(236, 106, 168, 15), PixelArt.WOOD_DEEP, "", 9, Color("#fff0a0"))
 	_rect(front, Rect2(236, 106, 168, 1), PixelArt.WOOD_MID)
+	for x in [227, 413]: # the bigger shop's sign
+		sign_stars.append(_sprite(front, "icon_star", Vector2(x, 113)))
 
 	# Fixtures along the side walls, outside the area where furniture is placed
 	for f in [["prop_fridge", 22, 206], ["prop_monstera_plant", 22, 244], ["prop_crates", 23, 292], ["prop_monstera_plant", 616, 206],
@@ -338,7 +348,7 @@ func _build_static_backdrop() -> void:
 
 
 func _build_ambient_lights() -> void:
-	for pos in [Vector2(170, 210), Vector2(320, 190), Vector2(480, 250)]:
+	for pos in [Vector2(170, 210), Vector2(320, 190), Vector2(480, 250), Vector2(300, 370)]:
 		var pl := PointLight2D.new()
 		pl.texture = PixelArt.get_soft_light_texture()
 		pl.texture_scale = 2.6
@@ -378,7 +388,7 @@ func _spawn_ambient_pedestrians() -> void:
 func _clear_floor(theme_id: String) -> void:
 	for ch in rug_layer.get_children():
 		ch.queue_free()
-	_tiled(rug_layer, PixelArt.get_floor_tile(theme_id), Rect2(0, 152, WORLD_W, WORLD_H - 152))
+	_tiled(rug_layer, PixelArt.get_floor_tile(theme_id), Rect2(0, 152, WORLD_W, world_h() - 152))
 	_rect(rug_layer, Rect2(0, 152, WORLD_W, 3), Color(0.23, 0.14, 0.19, 0.28)) # shade under the wall
 	_rect(rug_layer, Rect2(300, 152, 40, 13), PixelArt.INK)
 	_rect(rug_layer, Rect2(301, 152, 38, 12), Color("#5cae4b"))
@@ -394,6 +404,12 @@ func _rebuild_shop_floor() -> void:
 	_clear_floor(str(GameState.data["layout"].get("floor_theme", "warm_oak")))
 	shelf_stands.clear()
 	_reset_nav()
+	front_wall.position.y = world_h() - 12.0
+	for s in sign_stars:
+		s.visible = GameState.shop_stage() >= 2
+	if GameState.shop_stage() >= 2:
+		for f in [["prop_crates", 23, 340], ["prop_monstera_plant", 22, 398], ["prop_monstera_plant", 616, 352], ["prop_fridge", 618, 404]]:
+			_stand(_new_sprite(f[0]), Vector2(f[1], f[2]))
 
 	# 1. Delivery zone: floor marking + the boxes that are really waiting
 	var boxes: Array = []
@@ -407,8 +423,8 @@ func _rebuild_shop_floor() -> void:
 		_rect(rug_layer, Rect2(mark.position.x + 2 + x, mark.position.y, 3, 2), PixelArt.INK)
 		_rect(rug_layer, Rect2(mark.position.x + 2 + x, mark.end.y - 2, 3, 2), PixelArt.INK)
 	for bi in range(boxes.size()):
-		var top := 13 if bi >= 4 else 0
-		_stand(_new_sprite("prop_box"), DELIVERY_POS + Vector2(-27 + (bi % 4) * 18 + (9 if bi >= 4 else 0), 2 + (bi / 4) * 0.1)).get_child(0).position.y -= top
+		var row := bi / 4
+		_stand(_new_sprite("prop_box"), DELIVERY_POS + Vector2(-27 + (bi % 4) * 18 + (row % 2) * 9, 2 + row * 0.1)).get_child(0).position.y -= 13 * row
 
 	# 2. Office PC
 	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS, BODY_HALF_W)
@@ -512,7 +528,7 @@ func _on_sale_completed(gain: int) -> void:
 
 # === WALKABLE GRID (rebuilt from the furniture actually placed) ===
 func _reset_nav() -> void:
-	nav.region = Rect2i(12, 20, 137, 23)
+	nav.region = Rect2i(12, 20, 137, 23 + (GameState.floor_rows() - GameState.FLOOR_ROWS) * 2)
 	nav.cell_size = NAV_CELL
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	nav.update()
@@ -674,7 +690,7 @@ func _celebrate_regular(npc: ShopperNpc) -> void:
 	var half := UiStyle.screen() / 6.0 # half the view at 3x
 	celebrating = true
 	var at := npc.position + Vector2(0, -14)
-	at = Vector2(_within(at.x, half.x, WORLD_W, 0, 0), _within(at.y, half.y, WORLD_H, 0, 0))
+	at = Vector2(_within(at.x, half.x, WORLD_W, 0, 0), _within(at.y, half.y, world_h(), 0, 0))
 	var badge := _make_world_label("♥ 새 단골 %s님!" % npc.event_data["citizen_name"], npc.position + Vector2(-70, -84), 11, Color("#fff0a0"), Vector2(140, 16))
 	badge.add_theme_color_override("font_outline_color", PixelArt.INK)
 	badge.add_theme_constant_override("outline_size", 10)
@@ -688,6 +704,38 @@ func _celebrate_regular(npc: ShopperNpc) -> void:
 	tw.tween_property(camera, "position", home, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(badge, "modulate:a", 0.0, 0.3)
 	tw.chain().tween_callback(func():
+		badge.queue_free()
+		celebrating = false
+	)
+
+
+## The morning after the builders: a look over the new floor, with confetti, and back to the shopkeeper.
+func celebrate_growth() -> void:
+	SoundFx.play_consult_chime()
+	celebrating = true
+	var half := UiStyle.screen() / camera.zoom * 0.5
+	var home := camera.position
+	var at := Vector2(_within(320.0, half.x, WORLD_W, 0, 0), _within(world_h(), half.y, world_h(), 0, 0))
+	var badge := _make_world_label("가게가 넓어졌어요!", at + Vector2(-110, 26), 14, Color("#fff0a0"), Vector2(220, 20))
+	badge.add_theme_color_override("font_outline_color", PixelArt.INK)
+	badge.add_theme_constant_override("outline_size", 12)
+	badge.modulate.a = 0.0
+	badge.z_index = 6
+	fx_layer.add_child(badge)
+	var colors := [Color("#f7c53b"), Color("#e2604a"), Color("#4a9fdf"), Color("#5cae4b"), Color("#f08aa8")]
+	for i in range(44):
+		var bit := _rect(fx_layer, Rect2(at.x + randf_range(-half.x, half.x), at.y - half.y - randf_range(6, 90), 3, 2 + i % 2), colors[i % colors.size()])
+		var fall := create_tween()
+		fall.tween_interval(0.6)
+		fall.tween_property(bit, "position", bit.position + Vector2(randf_range(-20, 20), half.y * 2.0 + 100.0), randf_range(1.6, 2.6))
+		fall.tween_callback(bit.queue_free)
+	var tw := create_tween()
+	tw.tween_property(camera, "position", at, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(badge, "modulate:a", 1.0, 0.4).set_delay(0.5)
+	tw.tween_interval(1.8)
+	tw.tween_property(camera, "position", home, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(badge, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(func():
 		badge.queue_free()
 		celebrating = false
 	)
@@ -745,7 +793,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		looking = false
 		var world_click: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
-		if world_click.y >= 146.0 and world_click.y <= 345.0:
+		if world_click.y >= 146.0 and world_click.y <= world_h() - 15.0:
 			# Direct click shortcuts on key zones!
 			if consult_npc.visible and world_click.distance_to(consult_pos) < 28.0:
 				walk_and_do("consult")

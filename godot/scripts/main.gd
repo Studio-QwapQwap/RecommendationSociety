@@ -494,6 +494,10 @@ func _build_modals() -> void:
 		GameState.modal_paused = false
 		SoundFx.play_click()
 		_refresh_hud()
+		if GameState.data.get("just_grown", false):
+			GameState.data.erase("just_grown")
+			GameState.save_game()
+			world.celebrate_growth()
 	)
 	rv.add_child(receipt_next_btn)
 	ui_root.add_child(receipt_overlay)
@@ -635,7 +639,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 	GameState.modal_paused = true
 	var lines := [
 		"%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]],
-		"----------------------------------------",
+		"-".repeat(30 if UiStyle.portrait else 40),
 		"방문객 / 실제 판매: %d명 방문 → %d건 판매" % [int(receipt["visitors"]), int(receipt["sold_count"])],
 		"판매 구성: AI 유입 %d건  ·  단골·로컬 %d건" % [int(receipt["ai_sales"]), int(receipt["organic_sales"])],
 		"매출 합계: +₩%s" % GameState.format_won(int(receipt["gross_revenue"])),
@@ -643,7 +647,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 		"임대료 + 인건비: -₩%s" % GameState.format_won(int(receipt["rent_cost"]) + int(receipt["staff_cost"])),
 		"오늘 순이익: %s₩%s" % ["+" if int(receipt["net_profit"]) >= 0 else "-", GameState.format_won(absi(int(receipt["net_profit"])))],
 		"마감 잔액: ₩%s" % GameState.format_won(int(receipt["ending_cash"])),
-		"----------------------------------------",
+		"-".repeat(30 if UiStyle.portrait else 40),
 		"%d일차 시장: GenRank %s 주차" % [int(GameState.data["day"]), GameState.data["active_edition_week"]],
 	]
 	lines.append_array(receipt.get("news", []))
