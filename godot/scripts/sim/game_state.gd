@@ -113,6 +113,7 @@ var is_open: bool = false
 var clock_hour: float = 9.0
 var sim_speed: int = 1
 var carrying_box_id: String = ""
+var stocker_box_id: String = "" # box in the hired stocker's hands
 var build_mode: String = "none" # "none" | "move" | "place" | "remove"
 var build_place_def_id: String = ""
 var build_moving_obj_id: String = ""
@@ -511,6 +512,7 @@ func _reset_live_day_vars() -> void:
 	is_open = false
 	clock_hour = 9.0
 	carrying_box_id = ""
+	stocker_box_id = ""
 	build_mode = "none"
 	build_moving_obj_id = ""
 	build_place_def_id = ""
@@ -922,7 +924,11 @@ func pickup_delivery_box() -> bool:
 	if boxes.is_empty():
 		toast_emitted.emit("배송 구역에 박스가 없습니다. 사무실 PC에서 발주하세요!")
 		return false
-	var b: Dictionary = boxes[0]
+	var waiting := boxes.filter(func(o): return str(o["id"]) != stocker_box_id)
+	if waiting.is_empty():
+		toast_emitted.emit("준호가 마지막 박스를 옮기고 있습니다.")
+		return false
+	var b: Dictionary = waiting[0]
 	carrying_box_id = str(b["id"])
 	SoundFx.play_box_pickup()
 	boxes_changed.emit()
@@ -932,8 +938,12 @@ func pickup_delivery_box() -> bool:
 
 
 func get_carried_item() -> Dictionary:
+	return get_box_item(carrying_box_id)
+
+
+func get_box_item(box_id: String) -> Dictionary:
 	for b in data.get("delivery_boxes", []):
-		if str(b["id"]) == carrying_box_id:
+		if str(b["id"]) == box_id:
 			return find_item(str(b["item_id"]))
 	return {}
 
@@ -942,19 +952,53 @@ func get_carried_item() -> Dictionary:
 func stock_carried_box(shelf: Dictionary = {}) -> bool:
 	if carrying_box_id == "":
 		return false
+	var box_id := carrying_box_id
+	if get_box_item(box_id).is_empty():
+		carrying_box_id = ""
+		return false
+	if not _unpack_box(box_id, shelf):
+		return false
+	return true
+
+
+## The first waiting box that some shelf can take ({} when there is nothing to do).
+func next_stocker_box() -> Dictionary:
+	for b in data.get("delivery_boxes", []):
+		if str(b["id"]) != carrying_box_id and get_shelves().any(func(o): return shelf_accepts(o, str(b["item_id"]))):
+			return b
+	return {}
+
+
+func stocker_pick_up() -> void:
+	stocker_box_id = str(next_stocker_box().get("id", ""))
+	boxes_changed.emit()
+	state_changed.emit()
+
+
+func stocker_put_down() -> void:
+	stocker_box_id = ""
+	boxes_changed.emit()
+
+
+func stocker_unpack(shelf: Dictionary) -> void:
+	var box_id := stocker_box_id
+	stocker_box_id = ""
+	if not _unpack_box(box_id, shelf):
+		boxes_changed.emit()
+
+
+func _unpack_box(box_id: String, shelf: Dictionary) -> bool:
 	var boxes: Array = data["delivery_boxes"]
 	var target_idx := -1
 	for i in range(boxes.size()):
-		if str(boxes[i]["id"]) == carrying_box_id:
+		if str(boxes[i]["id"]) == box_id:
 			target_idx = i
 			break
 	if target_idx == -1:
-		carrying_box_id = ""
 		return false
 	var b: Dictionary = boxes[target_idx]
 	var item := find_item(str(b["item_id"]))
 	if item.is_empty():
-		carrying_box_id = ""
 		return false
 	var item_id := str(item["id"])
 	if shelf.is_empty():
@@ -975,7 +1019,8 @@ func stock_carried_box(shelf: Dictionary = {}) -> bool:
 	if learned:
 		item["story_known"] = true
 	boxes.remove_at(target_idx)
-	carrying_box_id = ""
+	if carrying_box_id == box_id:
+		carrying_box_id = ""
 	save_game()
 	SoundFx.play_shelf_stock()
 	boxes_changed.emit()
@@ -1210,8 +1255,12 @@ func get_consult_citizen() -> Dictionary:
 
 
 func has_cashier() -> bool:
-	for s in data["staff"]:
-		if s["role"] == "cashier":
+	return has_staff("cashier")
+
+
+func has_staff(role: String) -> bool:
+	for s in data.get("staff", []):
+		if s["role"] == role:
 			return true
 	return false
 

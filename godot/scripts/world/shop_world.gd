@@ -28,6 +28,7 @@ var fx_layer: Node2D
 var canvas_mod: CanvasModulate
 
 var player: ShopPlayer
+var stocker: StockerNpc
 var consult_npc: Node2D
 var ambient_peds: Array = []
 
@@ -78,6 +79,12 @@ func _ready() -> void:
 	player = ShopPlayer.new()
 	player.position = Vector2(320.0, 166.0)
 	ysort_layer.add_child(player)
+
+	stocker = StockerNpc.new()
+	stocker.world = self
+	stocker.home = DELIVERY_POS + Vector2(52, 14)
+	stocker.position = stocker.home
+	ysort_layer.add_child(stocker)
 
 	_build_consult_npc()
 	_spawn_ambient_pedestrians()
@@ -344,7 +351,7 @@ func _clear_floor(theme_id: String) -> void:
 	_rect(rug_layer, Rect2(301, 152, 38, 12), Color("#5cae4b"))
 	_rect(rug_layer, Rect2(304, 154, 32, 8), Color("#2f7a45"))
 	for ch in ysort_layer.get_children():
-		if ch != player and ch != consult_npc and not (ch is ShopperNpc) and not ch.has_meta("fixture"):
+		if ch != player and ch != stocker and ch != consult_npc and not (ch is ShopperNpc) and not ch.has_meta("fixture"):
 			ch.queue_free()
 
 
@@ -358,7 +365,7 @@ func _rebuild_shop_floor() -> void:
 	# 1. Delivery zone: floor marking + the boxes that are really waiting
 	var boxes: Array = []
 	for b in GameState.data.get("delivery_boxes", []):
-		if str(b["id"]) != GameState.carrying_box_id:
+		if not str(b["id"]) in [GameState.carrying_box_id, GameState.stocker_box_id]:
 			boxes.append(b)
 	var mark := Rect2(DELIVERY_POS.x - 38, DELIVERY_POS.y - 8, 76, 18)
 	_rect(rug_layer, mark, Color("#f7c53b"))
@@ -513,9 +520,13 @@ func _nearest_shelf(from: Vector2, accepts: Callable) -> Dictionary:
 
 ## Where the carried box should go: a shelf already showing the product, otherwise a free slot.
 func _carried_shelf() -> Dictionary:
-	var id := str(GameState.get_carried_item().get("id", ""))
-	var home := _nearest_shelf(player.position, func(o): return o["items"].has(id))
-	return home if not home.is_empty() else _nearest_shelf(player.position, func(o): return GameState.shelf_accepts(o, id))
+	return shelf_for(GameState.get_carried_item(), player.position)
+
+
+func shelf_for(item: Dictionary, from: Vector2) -> Dictionary:
+	var id := str(item.get("id", ""))
+	var home := _nearest_shelf(from, func(o): return o["items"].has(id))
+	return home if not home.is_empty() else _nearest_shelf(from, func(o): return GameState.shelf_accepts(o, id))
 
 
 func _carried_shelf_pos() -> Vector2:
