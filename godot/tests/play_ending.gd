@@ -5,6 +5,7 @@ extends Node
 var main: Node
 var out := ""
 var sector := "electronics"
+var chain := false
 var failures := 0
 
 
@@ -12,6 +13,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a == "--chain":
+			chain = true
 		elif a.begins_with("--sector="):
 			sector = a.trim_prefix("--sector=")
 	main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
@@ -19,7 +22,7 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(5)
-	main.title_screen.start_new_shop_requested.emit(sector, "결말 시험", "independent", false)
+	main.title_screen.start_new_shop_requested.emit(sector, "결말 시험", "franchise:rv-2:77" if chain else "independent", false)
 	await _wait(0.3)
 	for day in range(1, 8):
 		_check(not gs.data.has("ending"), "no ending before day %d is over" % day)
@@ -83,7 +86,7 @@ func _ready() -> void:
 	await _shot("7_closed")
 	await _press("어제 아침부터 다시")
 	await _wait(0.5)
-	_check(not gs.is_closed_down() and int(gs.data["day"]) == 9 and int(gs.data["cash"]) == morning and not gs.is_open, "back to the morning after the warning")
+	_check(not gs.is_closed_down() and int(gs.data["day"]) == 9 and (chain or int(gs.data["cash"]) == morning) and not gs.is_open, "back to the morning after the warning")
 	gs.data["cash"] = 1000000
 	await _day()
 	_check(not gs.data.has("ending") or not gs.is_closed_down(), "saved")

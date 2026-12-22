@@ -145,7 +145,8 @@ func has_save() -> bool:
 
 func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁쾁 전자 테스트점", startup_type: String = "independent", use_test_data: bool = true) -> void:
 	if sector_id in [Diner.sector, Cafe.sector]:
-		(Cafe if sector_id == Cafe.sector else Diner).start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data)
+		# a chain is signed as "franchise:<head office>:<draw>"
+		(Cafe if sector_id == Cafe.sector else Diner).start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data, startup_type.get_slice(":", 1) if startup_type.contains(":") else "", int(startup_type.get_slice(":", 2)))
 		_reset_live_day_vars()
 		save_game()
 		shop_started.emit()
@@ -2057,7 +2058,7 @@ func _keep_story(by_trend: bool, proud: bool, kind: String, who: Dictionary, wha
 
 ## How strongly the shop went each way, 1 = clearly.
 func way_scores() -> Dictionary:
-	var goal: Dictionary = MarketRules.WAYS[Diner.here.sector if Diner.on() else "electronics"]
+	var goal: Dictionary = MarketRules.WAYS[("chicken_hq" if not Diner.here.hq().is_empty() else Diner.here.sector) if Diner.on() else "electronics"]
 	var week: Dictionary = data.get("week", {})
 	var sales := maxf(1.0, float(week.get("sales", 0)))
 	return {

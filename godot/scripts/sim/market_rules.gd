@@ -60,6 +60,7 @@ const WAYS := {
 	# expert: share of all sales that made somebody very happy with a thing this shop chose or cooked up itself.
 	"electronics": {"trend": 0.45, "trust": 0.45, "expert": 0.29},
 	"chicken": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
+	"chicken_hq": {"trend": 0.31, "trust": 0.48, "expert": 0.36}, # expert: anything on the head office's board that made somebody very happy
 	"coffee": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 

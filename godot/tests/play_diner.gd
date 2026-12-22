@@ -10,6 +10,7 @@ var days := 3
 var react := 0.4 # seconds a person needs to see the next job and press it
 var with_cook := false
 var cafe := false
+var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
 var start_seed := 5
@@ -31,6 +32,8 @@ func _ready() -> void:
 			start_seed = int(a.trim_prefix("--seed="))
 		elif a == "--grow":
 			grow = true
+		elif a.begins_with("--chain="):
+			chain = a.trim_prefix("--chain=")
 		elif a == "--cafe":
 			cafe = true
 		elif a == "--cook":
@@ -40,14 +43,14 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent", false)
+	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
 	_check(main.world is CafeWorld if cafe else main.world is DinerWorld, "the restaurant has its own floor")
 	await _shot("00_morning")
-	for tab in ["food", "menu", "lab", "market", "people", "staff", "decor"]:
+	for tab in ["hq", "food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
 		await _shot("0_" + tab)
-	if not beginner:
+	if not beginner and chain == "":
 		await _new_dish()
 	main.office_pc.close_modal()
 	await _wait(0.2)
@@ -55,7 +58,7 @@ func _ready() -> void:
 		gs.hire_staff(Diner.here.role)
 	for day in range(1, days + 1):
 		await _day(day)
-	_check(gs.data["cash"] > (300000 if grow else 1000000), "the shop makes money")
+	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000), "the shop makes money")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
 
@@ -109,6 +112,8 @@ func _day(day: int) -> void:
 			await _once("6_golden")
 		if str(Diner.here.me["hands"].get("kind", "")) == "plate":
 			await _once("7_plate")
+		if Diner.here.inspection_on(day) and Diner.here.seconds > 90.0:
+			await _once("8_inspection")
 		if Diner.here.teams.size() >= 4:
 			await _once("8_busy")
 		if world.camera.zoom.x > 2.95:
@@ -132,11 +137,15 @@ func _day(day: int) -> void:
 		get_tree().quit(1)
 		return
 	var r: Dictionary = gs.data["receipts"][-1]
+	if chain != "":
+		print("HQ rank after %d %s royalty %d support %d checks %s" % [Diner.hq_rank(), Diner.hq(), r["royalty_cost"], r["support"], Diner.inspection()])
 	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.here.seconds, r["news"]])
 	if cafe:
 		print("     cups %d extra %d takeout %d desserts %d case/seat %d ai %d revenue %d goods %d" % [r["cups"], r["extra"], r["takeout"], r["desserts"], r["lost_to_case"] + r["lost_to_seat"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	await _wait(0.5)
 	await _once("91_receipt")
+	if chain != "" and day in [3, 5]:
+		await _once("91_receipt%d" % day)
 	main.receipt_next_btn.pressed.emit()
 	await _wait(0.2)
 	if main.ending_screen.visible: # the week is over
@@ -149,6 +158,8 @@ func _day(day: int) -> void:
 		await _wait(0.3)
 	_check(main.office_pc.visible and Diner.here.kept()["evening"], "the order for tomorrow comes after the receipt")
 	await _once("92_order")
+	if chain != "":
+		await _once("92_evening%d" % day)
 	var basket: Dictionary = main.office_pc.basket
 	if Diner.here.basket_cost(basket) > 0:
 		_check(Diner.here.buy(basket), "the advised order fits the purse and the fridge")

@@ -170,6 +170,8 @@ INGREDIENTS = {
     'coat_crispy': ['..........', '..######..', '..#yyyy#..', '.#nnnnnn#.', '.#nDDDDn#.', '.#nnnnnn#.', '.#nTnTnT#.', '.#nnTnTn#.', '.########.', '..........'],
     'sauce_spicy': ['...###....', '...#g#....', '..#####...', '.#rrrrR#..', '.#rwwrR#..', '.#rwrrR#..', '.#rwwrR#..', '.#rrrRR#..', '..#####...', '..........'],
     'sauce_soy_garlic': ['...###....', '...#r#....', '..#####...', '.#TTTTD#..', '.#TwwTD#..', '.#TwTTD#..', '.#TwwTD#..', '.#TTTDD#..', '..#####...', '..........'],
+    'sauce_honey_butter': ['...###....', '...#y#....', '..#####...', '.#yyyyY#..', '.#ywwyY#..', '.#ywyyY#..', '.#ywwyY#..', '.#yyyYY#..', '..#####...', '..........'],
+    'sauce_cheongyang_mayo': ['...###....', '...#g#....', '..#####...', '.#aaaan#..', '.#aggan#..', '.#agaan#..', '.#aggan#..', '.#aaann#..', '..#####...', '..........'],
     'cola': ['...###....', '...#r#....', '...#D#....', '..#DDT#...', '..#rrr#...', '..#wrw#...', '..#rrr#...', '..#DDT#...', '..####....', '..........'],
     'sikhye': ['..........', '..#####...', '.#lllll#..', '.#aaaan#..', '.#awaan#..', '.#aaawn#..', '.#awaan#..', '.#aaann#..', '..#####...', '..........'],
 }
@@ -197,6 +199,7 @@ EMPTY = ['..............', '.......####...', '.####.#llll#..', '#llll##wTTw##.',
 FOOD = ['....####......', '..##1112####..', '.#1112#112233#', '.#1122#122233#', '#1#12##12233##', '#ww#########w#', '#wwwwwwwwwwwl#', '.#lllllllllm#.', '..##########..']
 FOOD_LOOK = {  # light, middle, dark
     'thin_none': 'ayt', 'crispy_none': 'cyY', 'thin_spicy': 'orR', 'crispy_spicy': 'yrR', 'thin_soy_garlic': 'ntT', 'crispy_soy_garlic': 'ytT',
+    'crispy_honey_butter': 'wyY', 'crispy_cheongyang_mayo': 'wgn',
 }
 BIRD = ['..####....', '.#1112##..', '#111222##.', '#1122223##', '.#22233#w#', '..####..#.']
 BIRD_LOOK = {'raw': 'WaK', 'good': 'cyY', 'brown': 'ytT', 'burnt': 'TDN'}

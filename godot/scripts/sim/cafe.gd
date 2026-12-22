@@ -27,9 +27,9 @@ func _ready() -> void:
 	real = Catalog._read("genrank_cafe.json")
 
 
-func start(shop_name: String, use_test_data: bool) -> void:
+func start(shop_name: String, use_test_data: bool, _head_office: String = "", draw: int = 0) -> void:
 	boards = {}
-	super(shop_name, use_test_data)
+	super(shop_name, use_test_data, "", draw)
 	kept()["stage"] = 1
 
 

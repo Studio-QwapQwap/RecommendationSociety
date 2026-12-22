@@ -5,6 +5,7 @@ extends "res://tests/play_phone.gd"
 
 
 var cafe := "--cafe" in OS.get_cmdline_user_args()
+var chain := "--chain" in OS.get_cmdline_user_args()
 
 
 func _init() -> void:
@@ -16,6 +17,10 @@ func _play() -> void:
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
 	await _press(gs.SECTORS["coffee" if cafe else "chicken"]["name_ko"])
+	if chain:
+		await _press("프랜차이즈 가맹")
+		await _shot("00_chains")
+		await _press(" · 3위")
 	await _shot("01_deed")
 	await _press("계약 날인")
 	await _wait(0.4)
@@ -58,11 +63,18 @@ func _day(day: int) -> void:
 	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])
 	_check(int(last.get("sold_count", 0)) >= 5, "enough guests ate")
 	await _shot("2%d_receipt" % day)
-	await _press("재료 주문하기")
+	await _press("본사 소식 보기" if chain else "재료 주문하기")
 	await _wait(0.3)
 	_check(main.office_pc.visible, "the order for tomorrow opens")
 	await _shot("3%d_order" % day)
-	await _press("담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
+	if chain:
+		await _press("넉넉히")
+		_check(int(Diner.hq()["load"]) == 2, "the lorry can be asked for more")
+		await _tap(main.office_pc.tab_buttons["food"].get_global_rect().get_center())
+		_check(main.office_pc.active_tab == "food", "the ingredients tab opens")
+		await _shot("4%d_food" % day)
+	else:
+		await _press("담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
 	if main.office_pc.visible:
 		await _press("전원 끄기")
 	await _wait(0.3)

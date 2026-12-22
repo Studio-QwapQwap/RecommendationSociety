@@ -56,9 +56,10 @@ func kept() -> Dictionary:
 
 
 # === A NEW RESTAURANT ===
-func start(shop_name: String, use_test_data: bool) -> void:
+## head_office: the made-up chain to sign with, "" for a shop of one's own. draw: the seed its offer was made with, see chains().
+func start(shop_name: String, use_test_data: bool, head_office: String = "", draw: int = 0) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(shop_name) if use_test_data else randi()
+	rng.seed = draw if draw != 0 else (hash(shop_name) if use_test_data else randi())
 	var owners := _owners(rng)
 	var names := _townspeople()
 	var ais: Array = GenRankData.share_out_ais(names.size(), rng)
@@ -87,6 +88,8 @@ func start(shop_name: String, use_test_data: bool) -> void:
 	}
 	GameState.data["snapshot"] = _snapshot()
 	GameState._apply_historical_week(0)
+	if head_office != "":
+		_sign_with(head_office)
 
 
 ## Which made-up place stands for which real brand: drawn once, kept for the whole game.
@@ -120,6 +123,126 @@ func _piece(id: String, def_id: String, tx: int, ty: int) -> Dictionary:
 
 func pieces(def_id: String) -> Array:
 	return GameState.data["layout"]["objects"].filter(func(o): return o["def_id"] == def_id)
+
+
+# === THE HEAD OFFICE (only for a shop that signed with a chain) ===
+## Its food and its prices, its lorry in the morning, its share of the takings. Every number is provisional.
+func _sign_with(id: String) -> void:
+	var rules: Dictionary = book["franchise"]
+	GameState.data["startup_type"] = "franchise"
+	var menu: Array = rules["menus"][id].duplicate(true)
+	for d in menu:
+		d["price"] = fair_price(d)
+	kept().merge({"hq": {"id": id, "load": 1, "event": true, "warned": false, "lorry_day": 1}, "menu": menu}, true)
+	GameState.data["cash"] = int(GameState.data["cash"]) - joining_fee(hq_rank())
+	GameState.data["layout"]["objects"].append(_piece("table-5", "table_set", 27, 2)) # a chain fits its shops out for more guests
+	for d in menu:
+		for part in parts(d):
+			if not kept()["pantry"].has(part):
+				kept()["pantry"][part] = [[1, 10]]
+	for part in kept()["pantry"].keys():
+		if ingredient(part).get("price", 0) == 0 and not menu.any(func(d): return parts(d).has(part)):
+			kept()["pantry"].erase(part)
+
+
+## The better known the chain, the more it asks for its name.
+func joining_fee(place: int) -> int:
+	var fees: Array = book["franchise"]["fees"]
+	return int(fees[place - 1] if place > 0 else fees[-1])
+
+
+## What each chain offers a new shop, the best known in the first week first: [{id, place, fee}, ...]
+func chains(draw: int, use_test_data: bool) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = draw
+	var before := GameState.data
+	GameState.data = {"use_test_data": use_test_data, "diner": {"owners": _owners(rng)}}
+	var first: Array = _snapshot()["entries"]
+	GameState.data = before
+	var out: Array = first.map(func(e): return {"id": e["entity_id"], "place": int(e["rank"]), "fee": joining_fee(int(e["rank"]))})
+	for r in book["rivals"]:
+		if not out.any(func(o): return o["id"] == r["id"]):
+			out.append({"id": r["id"], "place": 0, "fee": joining_fee(0)})
+	return out
+
+
+## {} for a shop of one's own.
+func hq() -> Dictionary:
+	return kept().get("hq", {}) if on() else {}
+
+
+func hq_name() -> String:
+	return rival(hq()["id"])["name_ko"]
+
+
+## Place of our chain in this week's answers, 0 when no AI named it.
+func hq_rank() -> int:
+	for e in ranking():
+		if e["entity_id"] == hq()["id"]:
+			return int(e["rank"])
+	return 0
+
+
+func signature(d: Dictionary) -> bool:
+	return not hq().is_empty() and d["id"] == kept()["menu"][0]["id"]
+
+
+## Every few days somebody from the head office looks at how the shop works.
+func inspection_on(day: int) -> bool:
+	return not hq().is_empty() and day % int(book["franchise"]["inspection"]["every"]) == 0
+
+
+## The chain sells its best known dish cheaper for a day, and each shop may stay out of it.
+func event_on(day: int) -> bool:
+	return not hq().is_empty() and day % int(book["franchise"]["event"]["every"]) == 0
+
+
+func event_now() -> bool:
+	return event_on(int(GameState.data["day"])) and hq()["event"]
+
+
+## [[what is looked at, fine so far, how it stands], ...]
+func inspection() -> Array:
+	var want: Dictionary = book["franchise"]["inspection"]
+	var sad: int = tally.get("scores", []).filter(func(n): return n < 40).size()
+	return [
+		["버린 닭과 태운 닭", int(tally.get("burnt", 0)) + int(tally.get("dark", 0)) <= int(want["tossed"]), "%d마리" % (int(tally.get("burnt", 0)) + int(tally.get("dark", 0)))],
+		["기다리다 나간 손님", int(tally.get("left", 0)) == 0, "%d팀" % int(tally.get("left", 0))],
+		["실망한 손님", sad <= int(want["sad"]), "%d팀" % sad],
+	]
+
+
+func royalty_rate() -> float:
+	return 0.0 if hq().is_empty() else float(book["franchise"]["royalty_warned" if hq()["warned"] else "royalty"])
+
+
+## What the chain's name brings through the door today, on top of what the shop itself earned.
+func hq_teams() -> int:
+	var rules: Dictionary = book["franchise"]
+	var place := hq_rank()
+	var n := int(rules["name_teams"]) + int(rules["rank_teams"][place - 1] if place > 0 else rules["unranked_teams"])
+	if event_on(int(GameState.data["day"])):
+		n += int(rules["event"]["teams" if hq()["event"] else "skip_teams"])
+	return n
+
+
+## What the lorry brings tomorrow: the head office looks at what was sold last, the shop only says a little more or less.
+func lorry() -> Dictionary:
+	var past: Array = GameState.data["receipts"]
+	var likely := teams_today() + 2 if past.is_empty() else mini(teams_today() + 2, int(past[-1]["sold_count"]) + 3 + (int(book["franchise"]["event"]["teams"]) if event_now() else 0))
+	return _packs_for(ceili(likely * float(book["franchise"]["loads"][int(hq()["load"])][1])))
+
+
+func _unload() -> void:
+	var day := int(GameState.data["day"])
+	if hq().is_empty() or int(hq()["lorry_day"]) >= day:
+		return
+	var load := lorry()
+	kept()["evening"] = true # at the usual price
+	GameState.data["cash"] = int(GameState.data["cash"]) - basket_cost(load)
+	kept()["evening"] = false
+	_put_away(load)
+	hq()["lorry_day"] = day
 
 
 # === WHAT THE AIS SAY (real answers, brands swapped for the neighbourhood's made-up shops) ===
@@ -166,7 +289,11 @@ func asked_ai(cit: Dictionary) -> Dictionary:
 
 
 ## The guest settles on one of the first five places their AI named.
-func pick_from(out: Dictionary, said: Array, cit: Dictionary) -> void:
+func pick_from(out: Dictionary, listed: Array, cit: Dictionary) -> void:
+	var said: Array = [] # a place an AI names twice counts once, as in the source's own weekly shares
+	for p in listed:
+		if p[0] == "" or not said.any(func(s): return s[0] == p[0]):
+			said.append(p)
 	var roll := GameState._daily_roll("which", str(cit["id"]))
 	if book.get("always_picks", false): # a short list is shared out in full
 		roll *= range(mini(said.size(), 5)).reduce(func(sum, k): return sum + float(book["pick_chance"][k]), 0.0)
@@ -231,7 +358,7 @@ func question_name(_question: String) -> String:
 
 ## Whether a dish is the kind a made-up place is known for.
 func matches(d: Dictionary, r: Dictionary) -> bool:
-	return d["sauce"] == r["sauce"]
+	return d["sauce"] == r["sauce"] or (signature(d) and r["id"] == hq()["id"])
 
 
 ## How a guest asks for what their AI told them about.
@@ -299,6 +426,16 @@ func suits(archetype: String, d: Dictionary) -> int:
 	return maxi(0, 100 - 10 * off)
 
 
+## What an ingredient costs this shop.
+func cost_of(id: String) -> int:
+	return roundi(int(ingredient(id)["cost"]) * (1.0 if hq().is_empty() else float(book["franchise"]["supply"])))
+
+
+## What a guest pays for a dish today.
+func price_now(d: Dictionary) -> int:
+	return roundi(int(d["price"]) * (1.0 - float(book["franchise"]["event"]["off"])) / 100.0) * 100 if signature(d) and event_now() else int(d["price"])
+
+
 func left(id: String) -> int:
 	return kept()["pantry"].get(id, []).reduce(func(sum, b): return sum + int(b[1]), 0)
 
@@ -310,7 +447,7 @@ func _use(id: String) -> void:
 	batches[0][1] = int(batches[0][1]) - 1
 	if int(batches[0][1]) <= 0:
 		batches.pop_front()
-	tally["cost"] = int(tally.get("cost", 0)) + int(ingredient(id)["cost"])
+	tally["cost"] = int(tally.get("cost", 0)) + cost_of(id)
 
 
 ## Ordered portions nobody has started on yet.
@@ -373,6 +510,7 @@ func cook_state(t: float) -> String:
 
 # === THE DAY ===
 func open_day() -> void:
+	_unload()
 	seconds = 0.0
 	teams = []
 	plates = []
@@ -392,12 +530,16 @@ func teams_today() -> int:
 	var n := 8.0 + (float(GameState.data["reputation"]) - 3.0) * 4.0 + GameState.regular_count() * 0.5
 	n += minf(3.0, (pieces("table_set").size() - 4) * 1.0) - (1.0 if GameState.data.get("bad_word", false) else 0.0)
 	n -= float(book["first_days"]["fewer_teams"]) if first_days() else 0.0
+	n += hq_teams() if not hq().is_empty() else 0
 	return clampi(roundi(n), 5, GameState.data["citizens"].size() - 1)
 
 
 func _guests() -> Array:
 	var people: Array = GameState.data["citizens"].duplicate()
-	people.sort_custom(func(a, b): return GameState._visit_wish(a) > GameState._visit_wish(b))
+	var wish := {}
+	for c in people: # who heard our chain's name from an AI wants to come here
+		wish[c["id"]] = GameState._visit_wish(c) + (float(book["franchise"]["seeker_wish"]) if not hq().is_empty() and asked_ai(c).get("rival", "") == hq()["id"] else 0.0)
+	people.sort_custom(func(a, b): return wish[a["id"]] > wish[b["id"]])
 	var n := teams_today()
 	var out: Array = []
 	var last := float(book["day"]["last_call"])
@@ -419,6 +561,8 @@ func _guests() -> Array:
 
 func greeting(c: Dictionary) -> String:
 	var memory: Dictionary = c.get("memory", {})
+	if memory.is_empty() and not hq().is_empty() and asked_ai(c).get("rival", "") == hq()["id"]:
+		return "AI가 %s 추천하던데, 여기네요!" % hq_name()
 	if memory.is_empty():
 		return "사장님, 저 왔어요!" if c["is_regular"] else ""
 	match str(memory["mood"]):
@@ -791,7 +935,7 @@ func _wish(team: Dictionary, d: Dictionary) -> float:
 
 
 func _price_loss(d: Dictionary) -> float:
-	return maxf(0.0, float(d["price"]) / fair_price(d) - 1.0) * 100.0
+	return maxf(0.0, float(price_now(d)) / fair_price(d) - 1.0) * 100.0
 
 
 ## What this kind of guest likes, in their own words.
@@ -854,6 +998,7 @@ func _serve(team: Dictionary, plate: Dictionary) -> void:
 	team["t"] = float(book["seconds"]["eat"])
 	team["score"] = rate(team, plate)
 	team["cooked"] = plate["cooked"]
+	tally["dark"] = int(tally.get("dark", 0)) + int(cook_state(plate["cooked"]) in ["raw", "burnt"])
 	team["cold"] = plate["t"] > float(book["cold"]["after"])
 	SoundFx.play_consult_chime()
 
@@ -878,16 +1023,24 @@ func review(team: Dictionary) -> String:
 		return "맛보다 기다린 게 기억나요."
 	match verdict(team):
 		"happy":
+			if team["hoped"] and team["ask"]["rival"] == hq().get("id", ""):
+				return "역시 %s! AI 말 듣길 잘했네요." % hq_name()
 			return "%s 맛이랑 비슷해요. AI 말 듣길 잘했네요!" % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else str(kind["happy"])
 		"okay":
 			return "맛있게 먹었어요."
 		"meh":
+			if team["hoped"] and team["ask"]["rival"] == hq().get("id", ""):
+				return "AI가 칭찬한 만큼은 아니네요."
 			return "%s만큼은 아니네요." % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else "음, 그냥 그래요."
 	return str(kind["sad"]).replace("{경쟁점}", "거기")
 
 
 func _pay(team: Dictionary) -> void:
-	var gain := int(dish(team["menu"])["price"])
+	var gain := price_now(dish(team["menu"]))
+	if gain < int(dish(team["menu"])["price"]): # the head office carries a part of the day's discount
+		var help := roundi((int(dish(team["menu"])["price"]) - gain) * float(book["franchise"]["event"]["support"]))
+		tally["support"] = int(tally.get("support", 0)) + help
+		gain += help
 	if team["drink"] != "":
 		gain += int(ingredient(team["drink"])["price"])
 	GameState.data["cash"] = int(GameState.data["cash"]) + gain
@@ -904,7 +1057,7 @@ func _pay(team: Dictionary) -> void:
 		story = {"happy": "helped", "okay": "helped", "sad": "misfit", "meh": "misfit"}[verdict(team)]
 	elif verdict(team) == "happy" or (by_ai and verdict(team) == "okay"): # what they came for was not here, and they liked this
 		story = "found"
-	GameState._keep_story(team["hoped"], str(d["id"]).begins_with("own-") and verdict(team) == "happy", story, team, str(d["name_ko"]))
+	GameState._keep_story(team["hoped"], (str(d["id"]).begins_with("own-") or not hq().is_empty()) and verdict(team) == "happy", story, team, str(d["name_ko"]))
 	SoundFx.play_coin()
 	GameState.sale_completed.emit(gain)
 	_go(team, verdict(team), "")
@@ -939,10 +1092,11 @@ func costs() -> Dictionary:
 
 func close_day() -> Dictionary:
 	var c := costs()
-	var fixed: int = c["rent"] + c["care"] + c["wages"]
-	GameState.data["cash"] = int(GameState.data["cash"]) - fixed
 	var day := int(GameState.data["day"])
 	var news: Array = []
+	var royalty := _settle_with_hq(day, news)
+	var fixed: int = c["rent"] + c["care"] + c["wages"] + royalty
+	GameState.data["cash"] = int(GameState.data["cash"]) - fixed
 	for nm in GameState.data.get("new_regulars", []):
 		news.append("%s님이 단골이 됐어요!" % nm)
 	for id in kept()["pantry"]: # past its date: out it goes
@@ -955,7 +1109,7 @@ func close_day() -> Dictionary:
 				keep.append(b)
 		kept()["pantry"][id] = keep
 		if lost > 0:
-			tally["cost"] += lost * int(ingredient(id)["cost"])
+			tally["cost"] += lost * cost_of(id)
 			news.append("기한이 지난 %s %d개를 버렸어요." % [ingredient(id)["name_ko"], lost])
 	var scores: Array = tally["scores"]
 	var mean: float = scores.reduce(func(a, b): return a + b, 0.0) / maxf(1.0, scores.size())
@@ -976,9 +1130,34 @@ func close_day() -> Dictionary:
 		"gross_revenue": tally["revenue"], "goods_cost": tally["cost"], "rent_cost": c["rent"], "staff_cost": c["care"] + c["wages"],
 		"net_profit": profit, "ending_cash": int(GameState.data["cash"]), "mean_score": roundi(mean), "news": news,
 		"lost_to_line": tally["line"], "lost_to_wait": tally["left"], "lost_to_menu": tally["none"], "tossed": tally["burnt"], "ai_sales": tally["ai"],
+		"royalty_cost": royalty, "support": int(tally.get("support", 0)),
 	}
 	GameState.data["receipts"].append(receipt)
 	return receipt
+
+
+## The chain's share, and how the inspection went. News for tomorrow is added.
+func _settle_with_hq(day: int, news: Array) -> int:
+	if hq().is_empty():
+		return 0
+	var royalty := roundi(tally["revenue"] * royalty_rate())
+	if inspection_on(day):
+		var failed := inspection().filter(func(i): return not i[1])
+		hq()["warned"] = failed.size() >= 2
+		if failed.is_empty():
+			royalty = 0
+			GameState.data["reputation"] = minf(5.0, float(GameState.data["reputation"]) + float(book["franchise"]["inspection"]["reputation"]))
+			news.append("본사 점검을 모두 통과했어요! 오늘 로열티는 받지 않는대요.")
+		elif failed.size() == 1:
+			news.append("본사 점검: %s만 아쉬웠어요. 로열티는 그대로예요." % failed[0][0])
+		else:
+			news.append("본사 점검에서 경고를 받았어요. 다음 점검까지 로열티가 %d%%예요." % roundi(royalty_rate() * 100))
+	if inspection_on(day + 1):
+		news.append("내일은 본사에서 점검을 나와요.")
+	if event_on(day + 1):
+		hq()["event"] = true
+		news.append("내일은 본사 행사 날이에요. 참여할지는 본사 소식에서 정해요.")
+	return royalty
 
 
 func receipt_lines(r: Dictionary) -> Array:
@@ -990,12 +1169,14 @@ func receipt_lines(r: Dictionary) -> Array:
 		if int(r[pair[0]]) > 0:
 			out.append(pair[1] % int(r[pair[0]]))
 	out.append_array([
-		"매출: +₩%s" % GameState.format_won(int(r["gross_revenue"])),
+		"매출: +₩%s%s" % [GameState.format_won(int(r["gross_revenue"])), " (행사 지원금 ₩%s 포함)" % GameState.format_won(int(r["support"])) if int(r.get("support", 0)) > 0 else ""],
 		"쓰거나 버린 재료: -₩%s" % GameState.format_won(int(r["goods_cost"])),
 		("임대료(개업 할인) + 관리비 + 급여: -₩%s" if int(r["day"]) <= int(book["first_days"]["days"]) else "임대료 + 관리비 + 급여: -₩%s") % GameState.format_won(int(r["rent_cost"]) + int(r["staff_cost"])),
 		"오늘 순이익: %s₩%s" % ["+" if int(r["net_profit"]) >= 0 else "-", GameState.format_won(absi(int(r["net_profit"])))],
 		"마감 잔액: ₩%s" % GameState.format_won(int(r["ending_cash"])),
 	])
+	if not hq().is_empty():
+		out.insert(out.size() - 2, "본사 로열티: %s" % ("없음 (점검 통과)" if int(r["royalty_cost"]) == 0 and int(r["gross_revenue"]) > 0 else "-₩%s" % GameState.format_won(int(r["royalty_cost"]))))
 	return out
 
 
@@ -1006,16 +1187,19 @@ func in_use() -> Array:
 
 ## The part of a list in the book that can be had already.
 func on_sale(list: String) -> Array:
-	return book[list]
+	return book[list].filter(func(x): return not x.get("hq_only", false)) if hq().is_empty() else (book[list].filter(func(x): return x.has("price") or kept()["menu"].any(func(d): return parts(d).has(x["id"]))) if list == "ingredients" else book[list])
 
 
 func price_of(id: String) -> int:
-	return roundi(int(ingredient(id)["cost"]) * (1.0 if kept()["evening"] else float(book["day"]["morning_price"])) / 10.0) * 10
+	return roundi(cost_of(id) * (1.0 if kept()["evening"] else float(book["day"]["morning_price"])) / 10.0) * 10
 
 
 ## Packs that bring the pantry up to tomorrow's likely need, with a little over.
 func advised() -> Dictionary:
-	var guests := teams_today() + 2
+	return {} if not hq().is_empty() and kept()["evening"] else _packs_for(teams_today() + 2)
+
+
+func _packs_for(guests: int) -> Dictionary:
 	var out := {}
 	for x in in_use():
 		var need := 0
@@ -1068,32 +1252,37 @@ func fits(basket: Dictionary) -> bool:
 
 func buy(basket: Dictionary) -> bool:
 	var cost := basket_cost(basket)
-	if GameState.is_open or cost <= 0 or cost > int(GameState.data["cash"]) + CREDIT or not fits(basket):
+	if GameState.is_open or cost <= 0 or (not hq().is_empty() and kept()["evening"]) or cost > int(GameState.data["cash"]) + CREDIT or not fits(basket):
 		return false
 	GameState.data["cash"] = int(GameState.data["cash"]) - cost
-	for id in basket:
-		if int(basket[id]) > 0:
-			kept()["pantry"].get_or_add(id, []).append([int(GameState.data["day"]), int(basket[id]) * int(ingredient(id)["pack"])])
+	_put_away(basket)
 	SoundFx.play_coin()
 	GameState.save_game()
 	GameState.state_changed.emit()
 	return true
 
 
+func _put_away(basket: Dictionary) -> void:
+	for id in basket:
+		if int(basket[id]) > 0:
+			kept()["pantry"].get_or_add(id, []).append([int(GameState.data["day"]), int(basket[id]) * int(ingredient(id)["pack"])])
+
+
 func morning() -> void:
 	if kept()["evening"]:
 		kept()["evening"] = false
+		_unload()
 		GameState.save_game()
 		GameState.toast_emitted.emit(_good_morning())
 
 
 func _good_morning() -> String:
-	return "아침이에요. 냉장고에 닭 %d마리가 있어요." % left("chicken")
+	return ("본사 트럭이 재료를 내려놓고 갔어요. 냉장고에 닭 %d마리가 있어요." if not hq().is_empty() else "아침이에요. 냉장고에 닭 %d마리가 있어요.") % left("chicken")
 
 
 ## What the shop will run out of today, "" when there is enough.
 func runs_short() -> String:
-	return "닭이 모자라요 (%d마리). 재료 사러 가기" % left("chicken") if left("chicken") < teams_today() else ""
+	return "닭이 모자라요 (%d마리). 재료 사러 가기" % left("chicken") if left("chicken") < teams_today() and (hq().is_empty() or not kept()["evening"]) else ""
 
 
 ## What the fridge says when somebody stands at it.
@@ -1104,7 +1293,9 @@ func in_fridge() -> String:
 # === NEW DISHES ===
 func set_price(menu_id: String, price: int) -> void:
 	if not GameState.is_open:
-		dish(menu_id)["price"] = clampi(price, roundi(fair_price(dish(menu_id)) * 0.3 / 500.0) * 500, fair_price(dish(menu_id)) * 3)
+		var fair := fair_price(dish(menu_id))
+		var room := roundi(fair * float(book["franchise"]["price_room"]) / 500.0) * 500 if not hq().is_empty() else 0
+		dish(menu_id)["price"] = clampi(price, fair - room if room > 0 else roundi(fair * 0.3 / 500.0) * 500, fair + room if room > 0 else fair * 3)
 		SoundFx.play_click()
 		GameState.save_game()
 		GameState.state_changed.emit()

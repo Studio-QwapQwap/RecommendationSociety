@@ -19,6 +19,12 @@ const CHICKEN_CARDS := {
 	"expert": "어디에도 없는 메뉴를 사장님이 직접 만들었어요.\n그 맛을 보려고 먼 동네에서도 와요.",
 	"mixed": "추천을 보고 온 손님도, 먹어 보고 새로 반한 손님도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
 }
+const HQ_CARDS := {
+	"trend": "AI가 본사 이름을 말해서 찾아온 손님이 많았어요.\n본사 이름은 다 아는데, 우리 지점을 기억하는 손님은 아직 적어요.",
+	"expert": "같은 본사 메뉴인데 여기서 먹으면 더 맛있대요.\n본사에서 튀기는 법을 배우러 와요.",
+	"trust": "본사 순위가 어떻든 이 지점을 찾는 손님이 많아졌어요.\n간판보다 사장님 얼굴을 보고 들어와요.",
+	"mixed": "본사 이름을 보고 온 손님도, 우리 지점이 좋아서 온 손님도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
+}
 const CAFE_CARDS := {
 	"trend": "저마다 다른 질문을 AI에게 하고 온 손님이 많았어요.\n찾던 커피를 만나 기뻐한 손님도, 기대와 달라 아쉬워한 손님도 있었어요.",
 	"expert": "어디에도 없는 음료를 사장님이 직접 만들었어요.\n그 한 잔을 마시러 먼 동네에서도 와요.",
@@ -53,12 +59,17 @@ const CHICKEN_VOICES := {
 	"expert": ["버스를 두 번 갈아타고 왔어요!", "이 맛은 여기밖에 없어요."],
 	"mixed": ["추천받은 맛도 좋고, 처음 먹어 본 맛도 좋았어요.", "다음 주엔 뭐 튀겨요?"],
 }
+const HQ_VOICES := {
+	"trend": ["AI가 이 이름을 말하던데, 지점이 여러 개라 헷갈렸어요.", "본사 광고 보고 왔어요!"],
+	"expert": ["다른 지점에서도 먹어 봤는데 여기가 제일이에요!", "버스를 두 번 갈아타고 왔어요!"],
+	"mixed": ["아는 이름이라 들어왔는데 맛있었어요.", "다음 행사는 언제예요?"],
+}
 const CAFE_VOICES := {
 	"trend": ["요즘 제일 유명한 카페 맞죠? 그런데 가게 이름이 뭐였더라...", "AI가 말한 커피가 여기 있네요!"],
 	"expert": ["버스를 두 번 갈아타고 왔어요!", "이 커피는 여기밖에 없어요."],
 	"mixed": ["추천받은 커피도 좋고, 처음 마셔 본 커피도 좋았어요.", "다음 주엔 새 메뉴가 나와요?"],
 }
-const OF := {"chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
+const OF := {"chicken_hq": [HQ_CARDS, HQ_VOICES], "chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
 const BARS := [["trend", "추천", "#4a9fdf"], ["trust", "단골", "#e2604a"], ["expert", "안목", "#5cae4b"]]
 
 var hint: PanelContainer
@@ -128,6 +139,10 @@ func _sector() -> String:
 	return Diner.here.sector if Diner.on() else "electronics"
 
 
+func _kind() -> String:
+	return "chicken_hq" if Diner.on() and not Diner.here.hq().is_empty() else _sector()
+
+
 func _way() -> String:
 	return str(GameState.data["ending"]["way"])
 
@@ -145,7 +160,7 @@ func voices() -> Array:
 				out.append({"citizen_id": str(stories[kind]["citizen_id"]), "words": told[kind] % stories[kind]["what"]})
 	var others: Array = data["citizens"].filter(func(c): return not came.call(str(c["id"])))
 	others.sort_custom(func(a, b): return float(a["shop_trust"]) + float(a["is_regular"]) > float(b["shop_trust"]) + float(b["is_regular"]))
-	var lines: Array = OF[_sector()][1].get(_way(), VOICES[_way()])
+	var lines: Array = OF[_kind()][1].get(_way(), VOICES[_way()])
 	for i in range(lines.size()):
 		out.append({"citizen_id": str(others[i]["id"]), "words": lines[i]})
 	return out
@@ -211,7 +226,7 @@ func show_card() -> void:
 	var days := int(GameState.data["ending"]["day"])
 	body.add_child(_label("%s · %d일의 기록" % [GameState.data["shop_name"], days], 13, "#a0673a", true))
 	body.add_child(_label(CARDS[way][0], 19, "#3a2430", true))
-	body.add_child(_label(OF[_sector()][0].get(way, CARDS[way][1]), 14, "#57413a", true))
+	body.add_child(_label(OF[_kind()][0].get(way, CARDS[way][1]), 14, "#57413a", true))
 
 	var visitors := 0
 	var sold := 0

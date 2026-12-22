@@ -32,6 +32,11 @@ var ticker_elapsed: float = 0.0
 # Deed form state
 var selected_sector_id: String = "electronics"
 var selected_startup_type: String = "independent"
+var chain_box: VBoxContainer # the head offices to choose from
+var chain_grid: GridContainer
+var chain_lbl: Label # what the chosen one is known for
+var chain_draw := 0 # which made-up chain stands for which real brand this time
+var selected_chain := ""
 var selected_use_test: bool = false
 var shop_name_input: LineEdit
 var sector_btns: Dictionary = {}
@@ -113,6 +118,8 @@ func show_deed() -> void:
 	visible = true
 	main_menu_layer.visible = false
 	deed_layer.visible = true
+	chain_draw = randi_range(1, 1 << 30)
+	selected_chain = ""
 	_refresh_deed_ui()
 
 
@@ -457,6 +464,19 @@ func _build_new_shop_deed_layer() -> void:
 		startup_btns[st_id] = b
 	right_v.add_child(st_h)
 
+	chain_box = VBoxContainer.new()
+	chain_box.add_theme_constant_override("separation", 6)
+	chain_box.add_child(_make_field_label("어느 본사와 계약할까요? (이번 주 AI 추천 순위)"))
+	chain_lbl = _make_field_label("")
+	chain_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chain_grid = GridContainer.new()
+	chain_grid.columns = 2
+	chain_grid.add_theme_constant_override("h_separation", 8)
+	chain_grid.add_theme_constant_override("v_separation", 6)
+	chain_box.add_child(chain_grid)
+	chain_box.add_child(chain_lbl)
+	right_v.add_child(chain_box)
+
 	var sp_r := Control.new()
 	sp_r.custom_minimum_size = Vector2(0, 6)
 	right_v.add_child(sp_r)
@@ -511,7 +531,7 @@ func _build_new_shop_deed_layer() -> void:
 	UiStyle.style_button(open_b, Color("#b84c29"), Color("#fffdf9"), Color("#7c2d12"), 15, 6)
 	open_b.pressed.connect(func():
 		SoundFx.play_doorbell()
-		start_new_shop_requested.emit(selected_sector_id, shop_name_input.text, selected_startup_type, selected_use_test)
+		start_new_shop_requested.emit(selected_sector_id, shop_name_input.text, "franchise:%s:%d" % [selected_chain, chain_draw] if chain_box.visible else selected_startup_type, selected_use_test)
 	)
 	foot.add_child(open_b)
 	UiStyle.pass_drags(v)
@@ -527,13 +547,54 @@ func _make_field_label(txt: String) -> Label:
 	return l
 
 
+const CHAIN_SHOP := " 네오거리점"
+
+## The chains as buttons, the best known this week first. Returns what the chosen one asks for its name.
+func _refresh_chains() -> int:
+	var offers: Array = Diner.chains(chain_draw, selected_use_test)
+	if selected_chain == "":
+		selected_chain = offers[0]["id"]
+	var fee := 0
+	for ch in chain_grid.get_children():
+		chain_grid.remove_child(ch)
+		ch.queue_free()
+	for o in offers:
+		var id: String = o["id"]
+		var on := id == selected_chain
+		var r: Dictionary = Diner.rival(id)
+		var b := Button.new()
+		b.text = "%s · %s\n가맹비 ₩%s" % [r["name_ko"], "%d위" % o["place"] if o["place"] > 0 else "순위 밖", GameState.format_won(o["fee"])]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 44)
+		UiStyle.style_button(b, Color("#0284c7") if on else Color("#fffdf9"), Color("#fffdf9") if on else Color("#1c1917"), Color("#075985") if on else Color("#d6cbb8"), 12, 6)
+		b.pressed.connect(func():
+			selected_chain = id
+			SoundFx.play_click()
+			_refresh_deed_ui.call_deferred()
+		)
+		chain_grid.add_child(b)
+		if on:
+			fee = o["fee"]
+			chain_lbl.text = "대표 맛은 %s. %s" % [r["flavor"], r["look"]]
+			if shop_name_input.text.begins_with("나의 작은 ") or shop_name_input.text.ends_with(CHAIN_SHOP):
+				shop_name_input.text = r["name_ko"] + CHAIN_SHOP
+	UiStyle.pass_drags(chain_grid)
+	return fee
+
+
 func _refresh_deed_ui() -> void:
 	var place: Eatery = {Diner.sector: Diner, Cafe.sector: Cafe}.get(selected_sector_id)
 	var diner := place != null
-	if diner:
+	var chains_here := place == Diner
+	if diner and not chains_here:
 		selected_startup_type = "independent"
-	startup_btns["franchise"].disabled = diner
-	startup_btns["franchise"].text = "프랜차이즈 가맹\n준비 중" if diner else "프랜차이즈 가맹\n처음엔 AI가 더 추천"
+	startup_btns["franchise"].disabled = diner and not chains_here
+	startup_btns["franchise"].text = "프랜차이즈 가맹\n본사 재료 · 본사 메뉴" if chains_here else ("프랜차이즈 가맹\n준비 중" if diner else "프랜차이즈 가맹\n처음엔 AI가 더 추천")
+	startup_btns["independent"].text = "개인 독립 창업\n내 메뉴 · 로열티 0%" if diner else "개인 독립 창업\n로열티 0% · 자유 경영"
+	chain_box.visible = chains_here and selected_startup_type == "franchise"
+	var fee := _refresh_chains() if chain_box.visible else 0
+	if not chain_box.visible and shop_name_input.text.ends_with(CHAIN_SHOP):
+		shop_name_input.text = "나의 작은 " + GameState.SECTORS[selected_sector_id]["name_ko"]
 	for sid in sector_btns.keys():
 		var active: bool = (sid == selected_sector_id)
 		UiStyle.style_button(
@@ -569,6 +630,6 @@ func _refresh_deed_ui() -> void:
 	var sec: Dictionary = GameState.SECTORS.get(selected_sector_id, GameState.SECTORS["electronics"])
 	var cap: int = int(sec["starting_capital"]) - (450000 if selected_startup_type == "franchise" else 0)
 	capital_summary_lbl.text = "가진 돈 ₩%s  ·  하루 임대료 ₩%s" % [
-		GameState.format_won(int(place.book["start"]["cash"]) if diner else cap),
+		GameState.format_won(int(place.book["start"]["cash"]) - fee if diner else cap),
 		GameState.format_won(int(place.book["start"]["rent"]) if diner else int(sec["daily_rent"])),
 	]

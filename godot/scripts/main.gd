@@ -156,6 +156,7 @@ func _show_guide() -> void:
 	if step.is_empty() or guide_lbl.text == words:
 		return
 	guide_lbl.text = words
+	guide_row.visible = not step.get("inspection", false)
 	if guide_steps.keys() != world.steps.map(func(s): return s[0]): # another kind of kitchen
 		for l in guide_steps.values():
 			l.free()
@@ -627,7 +628,7 @@ func _build_modals() -> void:
 func _to_the_morning() -> void:
 	if Diner.on():
 		if Diner.here.kept()["evening"]:
-			office_pc.open_modal("food")
+			office_pc.open_modal("food" if Diner.here.hq().is_empty() else "hq")
 	elif GameState.data.get("just_grown", false):
 		GameState.data.erase("just_grown")
 		GameState.save_game()
@@ -812,7 +813,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 			out.append("-".repeat(30 if UiStyle.portrait else 40))
 			out.append_array(receipt["news"])
 		receipt_body_lbl.text = "\n".join(out)
-		receipt_next_btn.text = _after_receipt("내일 쓸 재료 주문하기")
+		receipt_next_btn.text = _after_receipt("내일 쓸 재료 주문하기" if Diner.here.hq().is_empty() else "본사 소식 보기")
 		_fit_receipt.call_deferred()
 		return
 	var lines := [

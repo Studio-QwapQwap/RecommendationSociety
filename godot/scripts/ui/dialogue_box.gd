@@ -185,7 +185,7 @@ func show_suggest(team: Dictionary) -> void:
 			else:
 				_hide()
 		suggest_keys[KEY_0 + n] = act
-		_add_choice("[%d] 「%s」 권하기  (₩%s)" % [n, d["name_ko"], GameState.format_won(int(d["price"]))], Color("#dcfce7"), Color("#14532d"), act)
+		_add_choice("[%d] 「%s」 권하기  (₩%s)" % [n, d["name_ko"], GameState.format_won(Diner.here.price_now(d))], Color("#dcfce7"), Color("#14532d"), act)
 	var no := func():
 		Diner.here.suggest(team, "")
 		_hide()

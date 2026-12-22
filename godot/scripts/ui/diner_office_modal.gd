@@ -13,6 +13,8 @@ var typed := ""
 
 
 func _tabs() -> Array:
+	if not Diner.here.hq().is_empty(): # their food, their recipes
+		return [["hq", "본사 소식"], ["food", "재료"], ["menu", "메뉴판"], ["market", "AI 추천 순위"], ["people", "단골 수첩"], ["staff", "직원 채용"], ["decor", "시설·인테리어"]]
 	return [
 		["food", "재료 사기"],
 		["menu", "메뉴판"],
@@ -25,12 +27,16 @@ func _tabs() -> Array:
 
 
 func open_modal(tab: String = "food") -> void:
+	if tab_buttons.has("hq") == Diner.here.hq().is_empty():
+		_make_tabs()
 	basket = Diner.here.advised()
 	super(tab if tab_buttons.has(tab) else "food")
 
 
 func _build_tab() -> void:
 	match active_tab:
+		"hq":
+			_build_hq_tab()
 		"food":
 			_build_food_tab()
 		"menu":
@@ -58,15 +64,100 @@ func _button(parent: Node, txt: String, col: String, act: Callable, off: bool = 
 	return b
 
 
+# === THE HEAD OFFICE ===
+func _build_hq_tab() -> void:
+	var at := Diner.here
+	var rules: Dictionary = at.book["franchise"]
+	var day := int(GameState.data["day"])
+	var evening: bool = at.kept()["evening"]
+	var when := "내일" if evening else "오늘"
+	var place := at.hq_rank()
+	var pull := at.hq_teams()
+	_text(_card("#ffe3a8"), "%s  ·  %s\n%s AI 추천 순위 %s  ·  본사 이름 덕분에 %s\n로열티는 매출의 %d%%, 재료값은 시장보다 %d%% 비쌉니다. 메뉴는 본사 것만 팔 수 있어요." % [
+		at.hq_name(), at.rival(at.hq()["id"])["flavor"], when, "%d위" % place if place > 0 else "밖",
+		"%d팀이 더 와요" % pull if pull > 0 else ("%d팀이 덜 와요" % -pull if pull < 0 else "더 오는 손님은 없어요"),
+		roundi(at.royalty_rate() * 100), roundi((float(rules["supply"]) - 1.0) * 100)], 13, "#5b3426")
+
+	var special := VBoxContainer.new()
+	special.add_theme_constant_override("separation", 6)
+	if at.event_on(day):
+		_card("#fff3d6").add_child(special)
+		_text(special, "%s은 본사 행사 날: 대표 메뉴 「%s」 %d%% 할인" % [when, at.kept()["menu"][0]["name_ko"], roundi(float(rules["event"]["off"]) * 100)], 13, "#b8522d")
+		_text(special, "참여하면 손님이 %d팀쯤 더 오고, 깎아 준 값은 거의 본사가 냅니다. 빠지면 행사를 보고 온 손님이 조금 줄어요." % int(rules["event"]["teams"]), 12, "#5b3426")
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 6)
+		special.add_child(row)
+		for pair in [[true, "행사 참여하기"], [false, "이번에는 빠지기"]]:
+			var on: bool = at.hq()["event"] == pair[0]
+			_button(row, pair[1], "#5cae4b" if on else "#fffaf0", func():
+				at.hq()["event"] = pair[0]
+				SoundFx.play_click()
+				GameState.save_game()
+				refresh()
+			, GameState.is_open, not on)
+	if at.inspection_on(day):
+		var want: Dictionary = rules["inspection"]
+		_text(_card("#fff3d6"), "%s은 본사 점검 날\n· 버린 닭과 태운 닭 %d마리까지\n· 기다리다 나간 손님 없음\n· 실망한 손님 %d팀까지\n모두 지키면 그날 로열티가 없고, 두 가지를 놓치면 다음 점검까지 로열티가 %d%%로 올라요." % [when, int(want["tossed"]), int(want["sad"]), roundi(float(rules["royalty_warned"]) * 100)], 12, "#5b3426")
+	elif not at.event_on(day):
+		var next := day
+		while not at.inspection_on(next) and not at.event_on(next):
+			next += 1
+		_text(_card(), "%d일차에 %s 있어요." % [next, "본사 점검이" if at.inspection_on(next) else "본사 행사가"], 12, "#5b3426")
+
+	if not evening:
+		_text(_card(), "오늘 쓸 재료는 본사 트럭이 내려놓고 갔어요. 모자라면 재료 화면에서 급히 더 시킬 수 있어요.", 12, "#5b3426")
+		return
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 6)
+	_card().add_child(lv)
+	_text(lv, "내일 아침 본사 트럭이 싣고 올 재료  ·  ₩%s" % GameState.format_won(at.basket_cost(at.lorry())), 13, "#1c1917")
+	_text(lv, "본사가 오늘 판 만큼을 보고 보내고, 값은 도착할 때 빠집니다. 얼마나 넉넉히 받을지만 말할 수 있어요. %s" % at.words["keeps"], 12, "#57534e")
+	var loads := HFlowContainer.new()
+	loads.add_theme_constant_override("h_separation", 6)
+	lv.add_child(loads)
+	for i in range(rules["loads"].size()):
+		var on: bool = int(at.hq()["load"]) == i
+		_button(loads, rules["loads"][i][0], "#5cae4b" if on else "#fffaf0", func():
+			at.hq()["load"] = i
+			SoundFx.play_click()
+			GameState.save_game()
+			refresh()
+		, false, not on)
+	var goods := HFlowContainer.new()
+	goods.add_theme_constant_override("h_separation", 12)
+	goods.add_theme_constant_override("v_separation", 6)
+	lv.add_child(goods)
+	var load := at.lorry()
+	for id in load:
+		if int(load[id]) > 0:
+			var one := HBoxContainer.new()
+			one.add_theme_constant_override("separation", 6)
+			one.add_child(UiStyle.make_tray(PixelArt.tex("ing_" + id), 2))
+			var l := Label.new()
+			l.text = "%s\n%d개" % [at.ingredient(id)["name_ko"], int(load[id]) * int(at.ingredient(id)["pack"])]
+			UiStyle.set_font(l, 12)
+			l.add_theme_color_override("font_color", Color("#1c1917"))
+			one.add_child(l)
+			goods.add_child(one)
+
+
 # === INGREDIENTS ===
 func _build_food_tab() -> void:
 	var evening: bool = Diner.here.kept()["evening"]
+	if evening and not Diner.here.hq().is_empty():
+		_text(content_box, "재료는 내일 아침 본사 트럭이 싣고 옵니다. 지금 냉장고와 창고에 남은 재료예요.", 13, "#57534e")
+		for x in Diner.here.on_sale("ingredients"):
+			var line := _row(10)
+			_card().add_child(line)
+			line.add_child(UiStyle.make_tray(PixelArt.tex("ing_" + x["id"]), 3))
+			_text(line, "%s  %d개 남음" % [x["name_ko"], Diner.here.left(x["id"])], 12, "#1c1917")
+		return
 	var cost := Diner.here.basket_cost(basket)
 	var top := _card("#ffe3a8")
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	top.add_child(tv)
-	_text(tv, "내일 아침에 받을 재료를 고르세요. %s" % Diner.here.words["keeps"] if evening else "아침 시장은 어제저녁에 주문할 때보다 %d%% 비쌉니다. 모자란 것만 사세요." % roundi((float(Diner.here.book["day"]["morning_price"]) - 1.0) * 100.0), 12, "#5b3426")
+	_text(tv, "내일 아침에 받을 재료를 고르세요. %s" % Diner.here.words["keeps"] if evening else ("아침 시장은 어제저녁에 주문할 때보다 %d%% 비쌉니다. 모자란 것만 사세요." if Diner.here.hq().is_empty() else "본사에 급히 더 시키면 트럭으로 받을 때보다 %d%% 비쌉니다. 모자란 것만 시키세요.") % roundi((float(Diner.here.book["day"]["morning_price"]) - 1.0) * 100.0), 12, "#5b3426")
 	var full := false
 	for place in Diner.here.rooms(basket):
 		var used := int(place[1])
@@ -141,13 +232,13 @@ func _flavours(d: Dictionary) -> String:
 
 
 func _build_menu_tab() -> void:
-	_text(content_box, "값이 비싸면 손님 만족이 떨어집니다. 새 메뉴는 메뉴 개발에서 만들어 올립니다.", 12, "#57534e")
+	_text(content_box, "값이 비싸면 손님 만족이 떨어집니다. " + ("새 메뉴는 메뉴 개발에서 만들어 올립니다." if Diner.here.hq().is_empty() else "메뉴는 본사가 정하고, 값은 본사 값에서 %d%%쯤만 바꿀 수 있습니다." % roundi(float(Diner.here.book["franchise"]["price_room"]) * 100)), 12, "#57534e")
 	for d in Diner.here.kept()["menu"]:
 		var h := _row(10)
 		_card().add_child(h)
 		h.add_child(UiStyle.make_tray(Diner.here.food_art(d["id"]), 3))
 		var fair := Diner.here.fair_price(d)
-		_wrap(_text(h, "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.food_cost(d)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
+		_wrap(_text(h, "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.parts(d).reduce(func(sum, id): return sum + Diner.here.cost_of(id), 0)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
 		var id: String = d["id"]
 		var price := int(d["price"])
 		var stepper := HBoxContainer.new()
@@ -276,10 +367,10 @@ func _build_market_tab() -> void:
 		var ours: Array = Diner.here.kept()["menu"].filter(func(d): return Diner.here.matches(d, r))
 		var arrow := "  ▲" if float(e["trend_momentum"]) > 0.1 else ("  ▼" if float(e["trend_momentum"]) < -0.1 else "")
 		_text(h, "#%d  %s  ·  %s%s\n%s\n1위로 꼽은 AI %d곳, 5위 안에 넣은 AI %d곳  ·  %s" % [i + 1, r["name_ko"], r["flavor"], arrow, r["look"], int(e["firsts"]), int(e["named"]),
-			"우리 메뉴: " + ", ".join(ours.map(func(d): return d["name_ko"])) if not ours.is_empty() else "우리 가게에는 없는 맛"], 12, "#1c1917")
+			"우리 본사" if e["entity_id"] == Diner.here.hq().get("id", "") else "우리 메뉴: " + ", ".join(ours.map(func(d): return d["name_ko"])) if not ours.is_empty() else "우리 가게에는 없는 맛"], 12, "#1c1917")
 	if list.is_empty():
 		_text(content_box, "이번 주에는 답한 AI가 없습니다.", 13, "#57534e")
-	_text(content_box, "우리 가게와 직접 만든 메뉴는 아직 AI 순위에 집계되지 않습니다.", 12, "#57534e")
+	_text(content_box, "우리 가게와 직접 만든 메뉴는 아직 AI 순위에 집계되지 않습니다." if Diner.here.hq().is_empty() else "이 순위는 본사 이름의 순위입니다. 우리 지점이 잘해도 순위는 바뀌지 않습니다.", 12, "#57534e")
 
 
 func _note(memory: Dictionary) -> String:

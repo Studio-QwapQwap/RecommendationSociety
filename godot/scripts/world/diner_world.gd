@@ -239,7 +239,12 @@ const STEP_WORDS := {
 
 ## What somebody who has never cooked here should do next: {id, at, words}. {} once the first days are over.
 func guide_step() -> Dictionary:
-	if not Diner.on() or not GameState.is_open or not Diner.here.first_days():
+	if not Diner.on() or not GameState.is_open:
+		return {}
+	if Diner.here.inspection_on(int(GameState.data["day"])):
+		var checks := Diner.here.inspection()
+		return {"id": "", "inspection": true, "words": "본사 점검 중! " + "  ".join(checks.map(func(c): return "%s %s%s" % [{"실망한 손님": "실망", "기다리다 나간 손님": "나감"}.get(c[0], "버린 닭"), c[2], "" if c[1] else " (!)"]))}
+	if not Diner.here.first_days():
 		return {}
 	var jobs := actions() if Diner.here.me["work"].is_empty() else [Diner.here.me["work"]]
 	if not jobs.is_empty():
@@ -345,6 +350,8 @@ func _refresh_dynamic_signs() -> void:
 	var top := _shown_ranking()
 	billboard_top_lbl.text = "%s  %s 주차%s" % [_pick_words(), GameState.data["active_edition_week"], "" if GameState.data_label() == "실제 데이터" else "  (테스트 데이터)"]
 	billboard_main_lbl.text = "1위 %s" % Diner.here.rival(top[0]["entity_id"])["name_ko"] if not top.is_empty() else ""
+	if not Diner.here.hq().is_empty() and Diner.here.hq_rank() != 1:
+		billboard_main_lbl.text += "  ·  우리 본사 %s" % ("%d위" % Diner.here.hq_rank() if Diner.here.hq_rank() > 0 else "순위 밖")
 	rival_sign.visible = false
 	shop_sign_lbl.text = str(GameState.data["shop_name"])
 	door_plate.color = PixelArt.LEAF_MID if GameState.is_open else PixelArt.TERRA_MID

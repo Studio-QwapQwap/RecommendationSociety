@@ -12,6 +12,7 @@ var monitor: PanelContainer
 var scroll: ScrollContainer
 var content_box: VBoxContainer
 var tab_buttons: Dictionary = {}
+var tab_row: HFlowContainer
 
 
 func _ready() -> void:
@@ -63,20 +64,8 @@ func _ready() -> void:
 	tab_h.add_theme_constant_override("h_separation", 6)
 	tab_h.add_theme_constant_override("v_separation", 6)
 	tab_bar.add_child(tab_h)
-
-	var tabs := _tabs()
-	for t in tabs:
-		var b := Button.new()
-		b.text = t[1]
-		var tid: String = t[0]
-		b.pressed.connect(func():
-			active_tab = tid
-			scroll.scroll_vertical = 0
-			SoundFx.play_click()
-			refresh()
-		)
-		tab_h.add_child(b)
-		tab_buttons[tid] = b
+	tab_row = tab_h
+	_make_tabs()
 
 	# Scroll Body
 	scroll = ScrollContainer.new()
@@ -184,6 +173,24 @@ func refresh() -> void:
 
 	_build_tab()
 	UiStyle.pass_drags(content_box)
+
+
+func _make_tabs() -> void:
+	for ch in tab_row.get_children():
+		ch.queue_free()
+	tab_buttons.clear()
+	for t in _tabs():
+		var b := Button.new()
+		b.text = t[1]
+		var tid: String = t[0]
+		b.pressed.connect(func():
+			active_tab = tid
+			scroll.scroll_vertical = 0
+			SoundFx.play_click()
+			refresh()
+		)
+		tab_row.add_child(b)
+		tab_buttons[tid] = b
 
 
 func _build_tab() -> void:
