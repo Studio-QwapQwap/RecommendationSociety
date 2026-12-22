@@ -1335,7 +1335,7 @@ func hire_staff(role: String) -> bool:
 
 # === OPEN BUSINESS DAY (09:00 ~ 21:00) ===
 func open_business_day() -> void:
-	if is_open or data.is_empty():
+	if is_open or data.is_empty() or is_closed_down():
 		return
 	build_mode = "none"
 	build_moving_obj_id = ""
@@ -2021,6 +2021,14 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 	sale_completed.emit(total_gain)
 	_sell_from_hooks(ev, item)
 	_push_log("결제 완료! %s → \"%s\" (재고 %d개 · +₩%s)" % [ev["citizen_name"], item["name_ko"], int(item["stock"]), format_won(total_gain)])
+	var by_ai: bool = ev.get("was_ai", false)
+	var kind := ""
+	if by_ai:
+		kind = {"happy": "helped", "sad": "misfit"}.get(mood, "")
+	elif ev.get("from_hidden_pick", false) and mood != "sad":
+		kind = "found"
+	var by_trend: bool = by_ai or item["id"] == get_top_trend_item()["id"]
+	_keep_story(by_trend, not by_trend and mood == "happy", kind, ev, short_name(item))
 	day_reviews.append("%s: \"%s, %s\"" % [ev["citizen_name"], short_name(item), {"happy": "마음에 쏙 들어요!", "okay": "잘 쓸게요.", "sad": "생각보다 별로네요."}[mood]])
 	save_game()
 	return {
@@ -2031,6 +2039,94 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 		"cash_after": int(data["cash"]),
 		"gain": total_gain,
 	}
+
+
+## The look back at the end of the week needs to know why people bought, and who was glad or sorry.
+## proud: a very pleased buyer of something this shop chose or made itself. kind: "helped" by an AI, "misfit" because of one, "found" something no AI names, "" for an ordinary sale.
+func _keep_story(by_trend: bool, proud: bool, kind: String, who: Dictionary, what: String) -> void:
+	if data.has("ending"):
+		return
+	var week: Dictionary = data.get_or_add("week", {"sales": 0, "trend": 0, "proud": 0, "stories": {}})
+	week["sales"] = int(week["sales"]) + 1
+	week["trend"] = int(week["trend"]) + int(by_trend)
+	week["proud"] = int(week["proud"]) + int(proud)
+	if kind != "":
+		week["stories"][kind] = {"citizen_id": who["citizen_id"], "name": who["citizen_name"], "what": what}
+
+
+## How strongly the shop went each way, 1 = clearly.
+func way_scores() -> Dictionary:
+	var goal: Dictionary = MarketRules.WAYS["chicken" if Diner.on() else "electronics"]
+	var week: Dictionary = data.get("week", {})
+	var sales := maxf(1.0, float(week.get("sales", 0)))
+	return {
+		"trend": float(week.get("trend", 0)) / sales / float(goal["trend"]),
+		"trust": float(regular_count()) / data["citizens"].size() / float(goal["trust"]),
+		"expert": float(week.get("proud", 0)) / sales / float(goal["expert"]),
+	}
+
+
+func way_of_the_shop() -> String:
+	var scores := way_scores()
+	var best := "mixed"
+	for way in scores:
+		if scores[way] >= 1.0 and (best == "mixed" or scores[way] > scores[best]):
+			best = way
+	return best
+
+
+## One bad night is forgiven: the owner of the building waits a day, and the morning after it is kept to try again.
+func _settle_rent(news: Array) -> void:
+	if int(data["cash"]) >= 0:
+		data.erase("warned")
+		data.erase("last_chance")
+	elif data.get("warned", false):
+		data["ending"] = {"way": "closed", "day": int(data["day"]), "seen": false}
+		return
+	else:
+		data["warned"] = true
+		news.append("통장이 비었어요. 건물 주인이 하루만 더 기다려 주겠대요.")
+		news.append("내일 마감 때도 통장이 비어 있으면 가게를 닫아야 해요.")
+	if int(data["day"]) == MarketRules.ENDING_DAY - 1:
+		news.append("내일이면 문을 연 지 일주일이에요.")
+
+
+## After the receipt of the day. True when the shop has to close for good.
+func _look_back() -> bool:
+	if int(data["day"]) >= MarketRules.ENDING_DAY and not data.has("ending"):
+		data["ending"] = {"way": way_of_the_shop(), "day": int(data["day"]), "seen": false, "scores": way_scores()}
+	return is_closed_down()
+
+
+func _keep_morning() -> void:
+	if data.get("warned", false) and not data.has("last_chance"):
+		data["last_chance"] = data.duplicate(true)
+
+
+func is_closed_down() -> bool:
+	return str(data.get("ending", {}).get("way", "")) == "closed"
+
+
+func ending_waits() -> bool:
+	return data.has("ending") and not data["ending"].get("seen", false)
+
+
+## The shop goes on after its first week.
+func carry_on() -> void:
+	data["ending"]["seen"] = true
+	save_game()
+	toast_emitted.emit("이제부터는 마음 가는 대로 장사해요. 가게는 그대로예요.")
+
+
+## Back to the morning after the warning.
+func try_last_day_again() -> bool:
+	if not is_closed_down() or not data.has("last_chance"):
+		return false
+	var morning: Dictionary = data["last_chance"]
+	data = morning
+	data["last_chance"] = morning.duplicate(true)
+	save_game()
+	return load_game()
 
 
 func _book_sale(item: Dictionary, gain: int) -> void:
@@ -2185,10 +2281,17 @@ func close_business_day() -> Dictionary:
 	consult_ready = false
 	if Diner.on():
 		var slip := Diner.close_day()
+		if _look_back():
+			save_game()
+			day_closed.emit(slip)
+			layout_changed.emit()
+			state_changed.emit()
+			return slip
 		data["day"] = int(data["day"]) + 1
 		data["weather"] = "rainy" if (int(data["day"]) % 3 == 0) else "sunny"
 		_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, data["snapshot"]["history_weeks"].size()))
 		data["trend_locked_day"] = int(data["day"])
+		_keep_morning()
 		save_game()
 		day_closed.emit(slip)
 		layout_changed.emit()
@@ -2237,6 +2340,7 @@ func close_business_day() -> Dictionary:
 	var weeks: int = data["snapshot"].get("history_weeks", []).size()
 	if weeks > 1 and int(data["week_cursor"]) + 1 >= weeks:
 		news.append("준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요.")
+	_settle_rent(news)
 	_recompute_meters()
 
 	var closed_day: int = int(data["day"])
@@ -2264,6 +2368,15 @@ func close_business_day() -> Dictionary:
 		"news": news,
 	}
 	data["receipts"].append(receipt)
+	if _look_back(): # the shop stays as it was that night
+		checkout_queue = []
+		completed_checkout_ids = []
+		active_visits = []
+		save_game()
+		day_closed.emit(receipt)
+		layout_changed.emit()
+		state_changed.emit()
+		return receipt
 
 	# Advance to Day N+1! Preserves layout, remaining stock, and unstocked delivery_boxes automatically!
 	data["day"] = closed_day + 1
@@ -2277,6 +2390,7 @@ func close_business_day() -> Dictionary:
 	checkout_queue = []
 	completed_checkout_ids = []
 	active_visits = []
+	_keep_morning()
 	save_game()
 	day_closed.emit(receipt)
 	layout_changed.emit()

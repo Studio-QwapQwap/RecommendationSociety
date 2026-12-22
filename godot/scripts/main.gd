@@ -49,6 +49,7 @@ var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
+var ending_screen: EndingScreen
 
 
 func _ready() -> void:
@@ -131,9 +132,9 @@ func _process(delta: float) -> void:
 		toast_timer -= delta
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
-	hud_container.visible = not title_screen.visible
+	hud_container.visible = not title_screen.visible and not ending_screen.visible
 	_place_chip()
-	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible
+	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible
 	world.set_input_blocked(any_modal)
 	GameState.modal_paused = any_modal
 
@@ -180,7 +181,7 @@ func _fit() -> void:
 	build_bar.offset_top = -38 if small else 54
 	build_bar.offset_bottom = -38 if small else 100
 	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(460, 0 if small else 360))
-	for screen in [title_screen, office_pc, dialogue_box, checkout_pos]:
+	for screen in [title_screen, office_pc, dialogue_box, checkout_pos, ending_screen]:
 		screen.fit()
 	if shelf_modal.visible:
 		shelf_modal.refresh()
@@ -525,16 +526,40 @@ func _build_modals() -> void:
 		GameState.modal_paused = false
 		SoundFx.play_click()
 		_refresh_hud()
-		if Diner.on():
-			office_pc.open_modal("food")
-			return
-		if GameState.data.get("just_grown", false):
-			GameState.data.erase("just_grown")
-			GameState.save_game()
-			world.celebrate_growth()
+		if GameState.ending_waits():
+			ending_screen.play(world)
+		else:
+			_to_the_morning()
 	)
 	rv.add_child(receipt_next_btn)
 	ui_root.add_child(receipt_overlay)
+
+	ending_screen = EndingScreen.new()
+	ui_root.add_child(ending_screen)
+	ending_screen.carried_on.connect(func():
+		world.end_last_night()
+		GameState.carry_on()
+		_to_the_morning()
+	)
+	ending_screen.try_again.connect(func():
+		world.end_last_night()
+		GameState.try_last_day_again()
+	)
+	ending_screen.new_shop.connect(func():
+		world.end_last_night()
+		title_screen.show_title()
+		title_screen.show_deed()
+	)
+
+
+func _to_the_morning() -> void:
+	if Diner.on():
+		if Diner.kept()["evening"]:
+			office_pc.open_modal("food")
+	elif GameState.data.get("just_grown", false):
+		GameState.data.erase("just_grown")
+		GameState.save_game()
+		world.celebrate_growth()
 
 
 func _build_title_overlay() -> void:
@@ -550,6 +575,8 @@ func _build_title_overlay() -> void:
 		if GameState.load_game():
 			title_screen.visible = false
 			hud_container.visible = true
+			if GameState.ending_waits(): # the game was left before the choice was made
+				ending_screen.show_card()
 	)
 	ui_root.add_child(title_screen)
 
@@ -713,7 +740,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 			out.append("-".repeat(30 if UiStyle.portrait else 40))
 			out.append_array(receipt["news"])
 		receipt_body_lbl.text = "\n".join(out)
-		receipt_next_btn.text = "내일 쓸 재료 주문하기"
+		receipt_next_btn.text = _after_receipt("내일 쓸 재료 주문하기")
 		_fit_receipt.call_deferred()
 		return
 	var lines := [
@@ -739,8 +766,14 @@ func _show_receipt(receipt: Dictionary) -> void:
 	if int(receipt.get("lost_to_wait", 0)) > 0:
 		lines.insert(3, "계산을 기다리다 나간 손님: %d명" % int(receipt["lost_to_wait"]))
 	receipt_body_lbl.text = "\n".join(lines)
-	receipt_next_btn.text = "%d일차 출근하기" % int(GameState.data["day"])
+	receipt_next_btn.text = _after_receipt("%d일차 출근하기" % int(GameState.data["day"]))
 	_fit_receipt.call_deferred()
+
+
+func _after_receipt(usual: String) -> String:
+	if not GameState.ending_waits():
+		return usual
+	return "가게 불 끄기" if GameState.is_closed_down() else "일주일을 돌아보기"
 
 
 ## Live GUI Automated Playtest & Viewport Screenshot Capture Driver

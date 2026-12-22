@@ -52,6 +52,16 @@ const BOX_SIZES := [[200000, 5], [500000, 2], [INF, 1]]
 ## Kinds of shop that need a kitchen first. They cannot be started, but older saves of them still open.
 const NOT_READY := ["coffee"]
 
+## The first week ends with a look back at how the shop was run. PROVISIONAL: every number here.
+## The strongest of the three ways decides it; when none reaches 1, the shop was a bit of everything.
+const ENDING_DAY := 7
+const WAYS := {
+	# trend: share of all sales picked because an AI or the week's #1 said so. trust: share of the town that are regulars.
+	# expert: share of all sales that made somebody very happy with a thing this shop chose or cooked up itself.
+	"electronics": {"trend": 0.45, "trust": 0.45, "expert": 0.29},
+	"chicken": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
+}
+
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
 const BUDGET := {
 	"regular": 1.8,

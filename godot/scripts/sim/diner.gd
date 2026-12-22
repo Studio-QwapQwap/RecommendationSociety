@@ -818,6 +818,13 @@ func _pay(team: Dictionary) -> void:
 		tally["ai"] += 1
 	var d := dish(team["menu"])
 	d["sold"] = int(d.get("sold", 0)) + 1
+	var by_ai := str(team["ask"].get("rival", "")) != ""
+	var story := ""
+	if team["hoped"]:
+		story = {"happy": "helped", "okay": "helped", "sad": "misfit", "meh": "misfit"}[verdict(team)]
+	elif verdict(team) == "happy" or (by_ai and verdict(team) == "okay"): # what they came for was not here, and they liked this
+		story = "found"
+	GameState._keep_story(team["hoped"], str(d["id"]).begins_with("own-") and verdict(team) == "happy", story, team, str(d["name_ko"]))
 	SoundFx.play_coin()
 	GameState.sale_completed.emit(gain)
 	_go(team, verdict(team), "")
@@ -879,6 +886,7 @@ func close_day() -> Dictionary:
 		news.append("실망한 손님 이야기가 퍼졌어요. 내일은 한 팀이 덜 와요.")
 	GameState.data["grumbles"] = 0
 	GameState.data["new_regulars"] = []
+	GameState._settle_rent(news)
 	kept()["evening"] = true
 	var profit: int = tally["revenue"] - tally["cost"] - fixed
 	var receipt := {

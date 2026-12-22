@@ -121,7 +121,14 @@ func _day(close: bool = true) -> void:
 		await _wait(0.05)
 	_check(not gs.is_open, "the day ends by itself")
 	await _wait(0.3)
-	if close:
+	if close and GameState.ending_waits(): # the first week is over
+		await _press("일주일을 돌아보기")
+		while not main.ending_screen.card.visible:
+			main.ending_screen.skip = true
+			await _wait(0.1)
+		await _wait(0.5)
+		await _press("이 가게 계속하기")
+	elif close:
 		await _press("일차 출근하기")
 
 

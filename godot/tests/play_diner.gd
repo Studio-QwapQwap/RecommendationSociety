@@ -106,6 +106,14 @@ func _day(day: int) -> void:
 	await _once("91_receipt")
 	main.receipt_next_btn.pressed.emit()
 	await _wait(0.2)
+	if main.ending_screen.visible: # the week is over
+		print("ENDING ", gs.data["ending"])
+		while not main.ending_screen.card.visible:
+			await _wait(0.5)
+			main.ending_screen.skip = true
+		await _once("94_ending")
+		main.ending_screen.main_btn.pressed.emit()
+		await _wait(0.3)
 	_check(main.office_pc.visible and Diner.kept()["evening"], "the order for tomorrow comes after the receipt")
 	await _once("92_order")
 	var basket: Dictionary = main.office_pc.basket

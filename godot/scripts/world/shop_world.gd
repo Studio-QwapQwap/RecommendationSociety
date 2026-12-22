@@ -56,6 +56,7 @@ var shop_sign_lbl: Label
 var door_status_lbl: Label
 var door_plate: ColorRect
 var evening_lights: Array = []
+var last_night: Node2D # stars and street light while people say what the week was like
 var consult_bubble: Sprite2D
 var consult_sprite: AnimatedSprite2D
 
@@ -670,6 +671,7 @@ func _on_shop_started() -> void:
 		player.position = Vector2(320.0, 168.0)
 		player.facing = "down"
 		player.stop()
+	end_last_night()
 	for ch in ysort_layer.get_children():
 		if ch is ShopperNpc:
 			ch.queue_free()
@@ -752,6 +754,60 @@ func celebrate_growth() -> void:
 		badge.queue_free()
 		celebrating = false
 	)
+
+
+## The end of the week: night falls, and these people come and stand in front of the door.
+func start_last_night(ids: Array, closed: bool) -> Array:
+	end_last_night()
+	last_night = Node2D.new()
+	fx_layer.add_child(last_night)
+	for i in range(16):
+		_rect(last_night, Rect2(206.0 + fmod(i * 61.0, 226.0), 2.0 + fmod(i * 7.0, 19.0), 1 + i % 2, 1 + i % 2), Color("#fff6c8"))
+	for x in [118.0, 528.0] if closed else [118.0, 528.0, 320.0]:
+		var pl := PointLight2D.new()
+		pl.texture = PixelArt.get_soft_light_texture()
+		pl.texture_scale = 2.2
+		pl.color = Color("#ffd890")
+		pl.energy = 0.9
+		pl.position = Vector2(x, 60.0 if x != 320.0 else 110.0)
+		last_night.add_child(pl)
+	for p in ambient_peds:
+		p["node"].visible = false
+	for ch in ysort_layer.get_children():
+		if ch is ShopperNpc:
+			ch.queue_free()
+	door_plate.color = PixelArt.INK if closed else door_plate.color
+	door_status_lbl.text = "영업 종료"
+	player.stop()
+	player.position = Vector2(320.0, 168.0)
+	player.facing = "up"
+	player.sprite.play("idle_up")
+	looking = false
+	celebrating = true # the camera stays on the street
+	var half := UiStyle.screen() / camera.zoom * 0.5
+	var at := Vector2(320.0, _within(96.0, half.y, world_h(), 26.0 if UiStyle.compact else 0.0, 0.0))
+	create_tween().tween_property(camera, "position", at, 0.8).set_trans(Tween.TRANS_SINE)
+	var out: Array = []
+	for i in range(ids.size()):
+		var g := NightGuest.new()
+		g.event_data = {"citizen_id": ids[i], "kind": "night"}
+		var side := -1.0 if i % 2 == 0 else 1.0
+		g.goal = Vector2(320.0 + (i - (ids.size() - 1) * 0.5) * 36.0, 98.0 + (i % 2) * 5.0)
+		g.position = Vector2(g.goal.x + side * (150.0 + i * 12.0), g.goal.y)
+		last_night.add_child(g)
+		out.append(g)
+	return out
+
+
+func end_last_night() -> void:
+	if last_night == null:
+		return
+	last_night.queue_free()
+	last_night = null
+	celebrating = false
+	for p in ambient_peds:
+		p["node"].visible = true
+	_refresh_dynamic_signs()
 
 
 ## Somebody about to leave over a price, nearest to the shopkeeper (null when there is nobody).
@@ -848,6 +904,8 @@ func _process(delta: float) -> void:
 	# Day -> Sunset -> Evening CanvasModulate lighting! (Keep warm golden hour on Title preview)
 	if GameState.data.is_empty():
 		canvas_mod.color = Color("#ffe8cc")
+	elif last_night != null:
+		canvas_mod.color = canvas_mod.color.lerp(NightGuest.NIGHT, 1.0 - exp(-2.5 * delta))
 	elif GameState.is_open and GameState.clock_hour >= 17.0:
 		var t := clampf((GameState.clock_hour - 17.0) / 4.0, 0.0, 1.0)
 		canvas_mod.color = Color.WHITE.lerp(Color("#ffd1a4") if GameState.clock_hour < 19.5 else Color("#aebcd6"), t * 0.45)
@@ -855,7 +913,7 @@ func _process(delta: float) -> void:
 		canvas_mod.color = Color.WHITE
 	var night := clampf((GameState.clock_hour - 17.0) / 4.0, 0.0, 1.0) if GameState.is_open else 0.0
 	for pl in evening_lights:
-		pl.energy = 0.3 * night
+		pl.energy = 0.3 * night if last_night == null else (0.0 if GameState.is_closed_down() else 0.7)
 
 	# Contextual [E] Proximity Interaction Detection
 	_update_proximity_prompt()
