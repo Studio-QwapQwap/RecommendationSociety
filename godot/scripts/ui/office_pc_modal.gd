@@ -26,7 +26,7 @@ func _ready() -> void:
 
 	var monitor := PanelContainer.new()
 	monitor.custom_minimum_size = Vector2(760, 520)
-	monitor.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#f8fafc"), Color("#0f172a"), 16, 5, 0))
+	monitor.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 16, 5, 0))
 	center.add_child(monitor)
 
 	var root_v := VBoxContainer.new()
@@ -35,37 +35,37 @@ func _ready() -> void:
 
 	# OS Top Bar
 	var top_bar := PanelContainer.new()
-	top_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#0f172a"), Color("#0f172a"), 0, 0, 10))
+	top_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#3a2430"), 0, 0, 10))
 	root_v.add_child(top_bar)
 	var top_h := HBoxContainer.new()
 	top_bar.add_child(top_h)
 	title_lbl = Label.new()
-	title_lbl.text = "💻 QwapOS 2.7 — 사무실 PC"
-	title_lbl.add_theme_color_override("font_color", Color("#f8fafc"))
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.text = "QwapOS 2.7 — 사무실 PC"
+	title_lbl.add_theme_color_override("font_color", Color("#fff3d6"))
+	UiStyle.set_font(title_lbl, 14)
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_h.add_child(title_lbl)
 
 	var close_btn := Button.new()
 	close_btn.text = "전원 끄기 [ESC]"
-	UiStyle.style_button(close_btn, Color("#334155"), Color.WHITE, Color("#475569"), 12)
+	UiStyle.style_button(close_btn, Color("#6b4a3f"), Color.WHITE, Color("#2a1922"), 12)
 	close_btn.pressed.connect(close_modal)
 	top_h.add_child(close_btn)
 
 	# App Tab Bar
 	var tab_bar := PanelContainer.new()
-	tab_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e2e8f0"), Color("#cbd5e1"), 0, 1, 8))
+	tab_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e3ae6b"), Color("#a86f45"), 0, 1, 8))
 	root_v.add_child(tab_bar)
 	var tab_h := HBoxContainer.new()
 	tab_h.add_theme_constant_override("separation", 6)
 	tab_bar.add_child(tab_h)
 
 	var tabs := [
-		["order", "📦 도매 발주"],
-		["price", "🏷️ 가격·재고"],
-		["market", "📡 GenRank 시장"],
-		["staff", "👥 직원 채용"],
-		["decor", "🛠️ 인테리어"],
+		["order", "도매 발주"],
+		["price", "가격·재고"],
+		["market", "GenRank 시장"],
+		["staff", "직원 채용"],
+		["decor", "인테리어"],
 	]
 	for t in tabs:
 		var b := Button.new()
@@ -121,7 +121,7 @@ func close_modal() -> void:
 func refresh() -> void:
 	if GameState.data.is_empty():
 		return
-	title_lbl.text = "💻 QwapOS 2.7 — %s 사무실 PC  |  Day %d  |  ₩%s" % [
+	title_lbl.text = "QwapOS 2.7 — %s 사무실 PC  |  Day %d  |  ₩%s" % [
 		GameState.data["shop_name"],
 		int(GameState.data["day"]),
 		GameState.format_won(int(GameState.data["cash"])),
@@ -132,7 +132,7 @@ func refresh() -> void:
 		if tid == active_tab:
 			UiStyle.style_button(b, Color("#0284c7"), Color.WHITE, Color("#0369a1"), 12)
 		else:
-			UiStyle.style_button(b, Color.WHITE, Color("#334155"), Color("#cbd5e1"), 12)
+			UiStyle.style_button(b, Color.WHITE, Color("#6b4a3f"), Color("#a86f45"), 12)
 
 	for ch in content_box.get_children():
 		ch.queue_free()
@@ -154,9 +154,9 @@ func _build_order_tab() -> void:
 	var info := PanelContainer.new()
 	info.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e0f2fe"), Color("#7dd3fc"), 10, 1, 10))
 	var il := Label.new()
-	il.text = "🚚 발주 시 매장 앞 [📦 배송 구역]에 실물 박스가 도착합니다! (대기 박스: %d/6)\n직접 걸어가 [E]로 들고 선반 앞에서 [E]를 눌러 진열하세요." % GameState.data["delivery_boxes"].size()
+	il.text = "발주 시 매장 앞 [배송 구역]에 실물 박스가 도착합니다! (대기 박스: %d/6)\n직접 걸어가 [E]로 들고 선반 앞에서 [E]를 눌러 진열하세요." % GameState.data["delivery_boxes"].size()
 	il.add_theme_color_override("font_color", Color("#0c4a6e"))
-	il.add_theme_font_size_override("font_size", 12)
+	UiStyle.set_font(il, 12)
 	info.add_child(il)
 	content_box.add_child(info)
 
@@ -165,28 +165,38 @@ func _build_order_tab() -> void:
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 10, 1, 10))
 		var h := HBoxContainer.new()
 		card.add_child(h)
+		h.add_theme_constant_override("separation", 10)
+		h.add_child(UiStyle.make_picture(PixelArt.get_item_texture(str(item["brand_id"])), 3))
 
 		var left := VBoxContainer.new()
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var name_l := Label.new()
-		name_l.text = "%s  [AI %d%%]" % [item["name_ko"], int(round(float(item["ai_visibility"]) * 100.0))]
+		name_l.text = "%s  [%s]" % [item["name_ko"], _ai_tag(item)]
 		name_l.add_theme_color_override("font_color", Color("#1c1917"))
-		name_l.add_theme_font_size_override("font_size", 14)
+		UiStyle.set_font(name_l, 14)
 		var meta_l := Label.new()
 		meta_l.text = "현재 재고: %d개  ·  도매가 ₩%s  ·  판매가 ₩%s" % [
 			int(item["stock"]),
-			GameState.format_won(int(item["wholesale_cost"])),
+			GameState.format_won(int(item["wholesale_cost"])) + (" (추천 1위라 올랐어요)" if int(item["wholesale_cost"]) > int(item["wholesale_base"]) else ""),
 			GameState.format_won(int(item["player_price"])),
 		]
 		meta_l.add_theme_color_override("font_color", Color("#57534e"))
-		meta_l.add_theme_font_size_override("font_size", 12)
+		UiStyle.set_font(meta_l, 12)
 		left.add_child(name_l)
 		left.add_child(meta_l)
+		var story := GameState.item_story(item)
+		if story != "":
+			var story_l := Label.new()
+			story_l.text = story
+			story_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			story_l.add_theme_color_override("font_color", Color("#a34a2a") if item.get("story_known", false) else Color("#8a7a6a"))
+			UiStyle.set_font(story_l, 12)
+			left.add_child(story_l)
 		h.add_child(left)
 
 		var iid: String = str(item["id"])
 		var b5 := Button.new()
-		b5.text = "📦 5개 발주 (-₩%s)" % GameState.format_won(int(item["wholesale_cost"]) * 5)
+		b5.text = "5개 발주 (-₩%s)" % GameState.format_won(int(item["wholesale_cost"]) * 5)
 		b5.disabled = GameState.is_open
 		UiStyle.style_button(b5, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 12)
 		b5.pressed.connect(func(): GameState.order_delivery_box(iid, 5))
@@ -196,18 +206,34 @@ func _build_order_tab() -> void:
 
 
 func _build_price_tab() -> void:
+	var tip := Label.new()
+	tip.text = "권장가보다 비싸면 손님이 망설이다 다른 상품을 보거나 그냥 나갑니다."
+	tip.add_theme_color_override("font_color", Color("#57534e"))
+	UiStyle.set_font(tip, 12)
+	content_box.add_child(tip)
 	for item in GameState.data["items"]:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 10, 1, 10))
 		var h := HBoxContainer.new()
 		card.add_child(h)
+		h.add_theme_constant_override("separation", 10)
+		h.add_child(UiStyle.make_picture(PixelArt.get_item_texture(str(item["brand_id"])), 3))
 
 		var l := Label.new()
-		l.text = "%s  |  재고 %d개  |  실제 품질 %d점" % [item["name_ko"], int(item["stock"]), int(round(float(item["true_quality"]) * 100.0))]
+		l.text = "%s\n재고 %d개  ·  실제 품질 %d점" % [item["name_ko"], int(item["stock"]), int(round(float(item["true_quality"]) * 100.0))]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
-		l.add_theme_font_size_override("font_size", 13)
+		UiStyle.set_font(l, 13)
 		h.add_child(l)
+
+		var rival := int(item.get("rival_price", 0))
+		if rival > 0:
+			var bmatch := Button.new()
+			bmatch.text = "옆 가게 ₩%s\n같은 값으로 맞추기" % GameState.format_won(rival)
+			bmatch.disabled = GameState.is_open or int(item["player_price"]) == rival
+			UiStyle.style_button(bmatch, Color("#0284c7"), Color.WHITE, Color("#0369a1"), 12)
+			bmatch.pressed.connect(func(): GameState.set_item_price(str(item["id"]), rival))
+			h.add_child(bmatch)
 
 		var iid: String = str(item["id"])
 		var cur_p: int = int(item["player_price"])
@@ -220,8 +246,12 @@ func _build_price_tab() -> void:
 
 		var pl := Label.new()
 		pl.text = " ₩%s " % GameState.format_won(cur_p)
-		pl.add_theme_color_override("font_color", Color("#1c1917"))
-		pl.add_theme_font_size_override("font_size", 13)
+		var over := roundi((float(cur_p) / float(item["recommended_price"]) - 1.0) * 100.0)
+		if over != 0:
+			pl.text += "\n권장가 %+d%%" % over
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.add_theme_color_override("font_color", Color("#b8373f") if over > 0 else Color("#1c1917"))
+		UiStyle.set_font(pl, 13)
 		h.add_child(pl)
 
 		var bp := Button.new()
@@ -234,41 +264,66 @@ func _build_price_tab() -> void:
 		content_box.add_child(card)
 
 
+func _ai_tag(item: Dictionary) -> String:
+	if not GameState.is_measured(item):
+		return "AI 미집계"
+	if GameState.is_measured_shop():
+		return "AI 답 %d개에 등장" % int(GameState.week_entry(item).get("named", 0))
+	return "AI %d%%" % int(round(float(item["ai_visibility"]) * 100.0))
+
+
 func _build_market_tab() -> void:
-	var snap: Dictionary = GameState.data["snapshot"]
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e0f2fe"), Color("#7dd3fc"), 10, 1, 10))
 	var bl := Label.new()
-	bl.text = "📡 GenRank.com 동적 시장 리포트  |  주차: %s (%s)  |  상태: %s  |  🔒 Day %d 트렌드 고정됨" % [
+	bl.text = "GenRank.com 동적 시장 리포트  |  주차: %s (%s)  |  상태: %s  |  Day %d 트렌드 고정됨" % [
 		GameState.data["active_edition_week"],
 		GameState.data["active_methodology"],
-		snap.get("status", "SIMULATION_FALLBACK"),
+		GameState.data_label(),
 		int(GameState.data.get("trend_locked_day", 1)),
 	]
 	bl.add_theme_color_override("font_color", Color("#0369a1"))
-	bl.add_theme_font_size_override("font_size", 12)
+	if GameState.is_measured_shop():
+		bl.text += "\n아래 순위는 GenRank.com이 잰 AI 답을 가게의 가상 상품에 짝지어 게임이 계산한 값입니다."
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.set_font(bl, 12)
 	box.add_child(bl)
 	content_box.add_child(box)
 
-	var sorted: Array = GameState.data["items"].duplicate()
+	var sorted: Array = GameState.data["items"].filter(func(it): return GameState.is_measured(it))
 	sorted.sort_custom(func(a, b): return float(a["ai_visibility"]) > float(b["ai_visibility"]))
 	for i in range(sorted.size()):
 		var it: Dictionary = sorted[i]
 		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e0f2fe") if i == 0 else Color("#fffdf9"), Color("#cbd5e1"), 8, 1, 8))
+		row.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#e0f2fe") if i == 0 else Color("#fffdf9"), Color("#a86f45"), 8, 1, 8))
 		var rl := Label.new()
 		var trend_arrow := " ▲ 급상승" if float(it["trend_momentum"]) > 0.1 else (" ▼ 하락" if float(it["trend_momentum"]) < -0.1 else "")
 		rl.text = "#%d  %s  —  AI 추천 영향도 %d%%%s" % [i + 1, it["name_ko"], int(round(float(it["ai_visibility"]) * 100.0)), trend_arrow]
+		if GameState.is_measured_shop():
+			var e := GameState.week_entry(it)
+			rl.text = "#%d  %s  ·  %s%s" % [i + 1, it["name_ko"], "이번 주 답에 없음" if e.is_empty() else "1위로 꼽은 답 %d개, 5위 안에 든 답 %d개" % [int(e["firsts"]), int(e["named"])], trend_arrow if not e.is_empty() else ""]
 		rl.add_theme_color_override("font_color", Color("#1c1917"))
-		rl.add_theme_font_size_override("font_size", 13)
-		row.add_child(rl)
+		UiStyle.set_font(rl, 13)
+		var rh := HBoxContainer.new()
+		rh.add_theme_constant_override("separation", 10)
+		rh.add_child(UiStyle.make_picture(PixelArt.get_item_texture(str(it["brand_id"])), 2))
+		rh.add_child(rl)
+		row.add_child(rh)
 		content_box.add_child(row)
+	var unmeasured: Array = GameState.data["items"].filter(func(it): return not GameState.is_measured(it))
+	if not unmeasured.is_empty():
+		var ul := Label.new()
+		ul.text = "AI 추천을 집계하지 않는 상품: " + ", ".join(unmeasured.map(func(it): return it["name_ko"]))
+		ul.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ul.add_theme_color_override("font_color", Color("#57534e"))
+		UiStyle.set_font(ul, 12)
+		content_box.add_child(ul)
 
 
 func _build_staff_tab() -> void:
 	for role_info in [
-		["stocker", "👷 진열 직원 (준호)", "배송 구역 박스를 자동으로 선반에 진열 (계약금 ₩280,000 · 일급 ₩36,000)"],
-		["cashier", "🧑‍💼 계산 직원 (서연)", "계산대에서 손님 결제를 자동 처리 (계약금 ₩320,000 · 일급 ₩42,000)"],
+		["stocker", "진열 직원 (준호)", "배송 구역 박스를 자동으로 선반에 진열 (계약금 ₩280,000 · 일급 ₩36,000)"],
+		["cashier", "계산 직원 (서연)", "계산대에서 손님 결제를 자동 처리 (계약금 ₩320,000 · 일급 ₩42,000)"],
 	]:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 10, 1, 10))
@@ -278,7 +333,7 @@ func _build_staff_tab() -> void:
 		l.text = "%s\n%s" % [role_info[1], role_info[2]]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
-		l.add_theme_font_size_override("font_size", 12)
+		UiStyle.set_font(l, 12)
 		h.add_child(l)
 		var rid: String = role_info[0]
 		var hired := false
@@ -286,7 +341,7 @@ func _build_staff_tab() -> void:
 			if s["role"] == rid:
 				hired = true
 		var b := Button.new()
-		b.text = "✅ 근무 중" if hired else "채용하기"
+		b.text = "근무 중" if hired else "채용하기"
 		b.disabled = hired or GameState.is_open
 		UiStyle.style_button(b, Color("#16a34a") if hired else Color("#d96b43"), Color.WHITE, Color.TRANSPARENT, 12)
 		b.pressed.connect(func(): GameState.hire_staff(rid))
@@ -298,7 +353,7 @@ func _build_decor_tab() -> void:
 	var top_h := HBoxContainer.new()
 	top_h.add_theme_constant_override("separation", 8)
 	var b_move := Button.new()
-	b_move.text = "↔️ 매장 바닥에서 매대·가구 위치 옮기기"
+	b_move.text = "매장 바닥에서 매대·가구 위치 옮기기"
 	b_move.disabled = GameState.is_open
 	UiStyle.style_button(b_move, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 13)
 	b_move.pressed.connect(func():
@@ -308,7 +363,7 @@ func _build_decor_tab() -> void:
 	top_h.add_child(b_move)
 
 	var b_rem := Button.new()
-	b_rem.text = "🧹 철거 모드"
+	b_rem.text = "철거 모드"
 	b_rem.disabled = GameState.is_open
 	UiStyle.style_button(b_rem, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 13)
 	b_rem.pressed.connect(func():
@@ -324,29 +379,36 @@ func _build_decor_tab() -> void:
 	for th in GameState.FLOOR_THEMES:
 		var b := Button.new()
 		var active: bool = GameState.data["layout"]["floor_theme"] == th["id"]
-		b.text = "%s%s" % [th["name_ko"], " ✓" if active else ""]
+		b.text = "%s%s" % [th["name_ko"], " (사용 중)" if active else ""]
 		b.disabled = GameState.is_open
-		UiStyle.style_button(b, Color("#0284c7") if active else Color.WHITE, Color.WHITE if active else Color("#1c1917"), Color("#cbd5e1"), 11)
+		UiStyle.style_button(b, Color("#0284c7") if active else Color.WHITE, Color.WHITE if active else Color("#1c1917"), Color("#a86f45"), 11)
 		var th_id: String = th["id"]
 		b.pressed.connect(func(): GameState.apply_floor_theme(th_id))
 		th_h.add_child(b)
 	content_box.add_child(th_h)
 
 	# Placeable Decor & Extra Shelves
-	for d in GameState.DECOR_CATALOG:
+	for d in FurnitureCatalog.PIECES:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf9"), Color("#d6cbb8"), 10, 1, 8))
 		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
 		card.add_child(h)
+		var frame := CenterContainer.new()
+		frame.custom_minimum_size = Vector2(66, 54)
+		frame.add_child(UiStyle.make_picture(PixelArt.get_furniture_texture(d["id"], 0), 1))
+		h.add_child(frame)
 		var l := Label.new()
-		l.text = "%s — %s (₩%s)" % [d["name_ko"], d["desc"], GameState.format_won(int(d["cost"]))]
+		l.text = "%s  ₩%s\n%d×%d칸%s · %s" % [d["name_ko"], GameState.format_won(int(d["cost"])), d["size"].x, d["size"].y, " · 상품 %d종" % d["slots"] if d.has("slots") else "", d["desc"]]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
-		l.add_theme_font_size_override("font_size", 12)
+		UiStyle.set_font(l, 12)
 		h.add_child(l)
 		var did: String = d["id"]
 		var bp := Button.new()
 		bp.text = "바닥에 배치 →"
+		bp.tooltip_text = "%s 놓기" % d["name_ko"]
 		bp.disabled = GameState.is_open
 		UiStyle.style_button(bp, Color("#16a34a"), Color.WHITE, Color("#15803d"), 12)
 		bp.pressed.connect(func():

@@ -7,7 +7,6 @@ class_name TitleScreen
 signal start_new_shop_requested(sector_id: String, shop_name: String, startup_type: String, use_test_data: bool)
 signal continue_shop_requested
 
-var font_bold: Font
 var main_menu_layer: Control
 var deed_layer: Control
 
@@ -19,7 +18,7 @@ var ticker_elapsed: float = 0.0
 # Deed form state
 var selected_sector_id: String = "electronics"
 var selected_startup_type: String = "independent"
-var selected_use_test: bool = true
+var selected_use_test: bool = false
 var shop_name_input: LineEdit
 var sector_btns: Dictionary = {}
 var startup_btns: Dictionary = {}
@@ -29,7 +28,6 @@ var capital_summary_lbl: Label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	font_bold = load("res://assets/fonts/Pretendard-Bold.otf")
 
 	# Smooth left-to-right warm espresso scrim over the live 2D pixel shop world
 	var scrim := TextureRect.new()
@@ -58,7 +56,7 @@ func _process(delta: float) -> void:
 			1:
 				rank_ticker_lbl.text = "UNRANKED SHOP"
 			_:
-				rank_ticker_lbl.text = "GENRANK LIVE"
+				rank_ticker_lbl.text = "AI RANK  #01?"
 
 
 func show_title() -> void:
@@ -100,6 +98,12 @@ func _build_main_title_layer() -> void:
 	add_child(main_menu_layer)
 
 	# Left editorial column (strict 8px spacing scale, left-aligned!)
+	var board := PanelContainer.new()
+	board.position = Vector2(44, 72)
+	board.size = Vector2(500, 500)
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.23, 0.14, 0.19, 0.94), Color("#e3ae6b"), 4, 4, 0))
+	main_menu_layer.add_child(board)
 	var left_col := VBoxContainer.new()
 	left_col.position = Vector2(72, 96)
 	left_col.size = Vector2(460, 560)
@@ -110,9 +114,7 @@ func _build_main_title_layer() -> void:
 	var eyebrow := Label.new()
 	eyebrow.text = "STUDIO QWAPQWAP  /  DATA BY GENRANK.COM"
 	eyebrow.add_theme_color_override("font_color", Color("#38cdf0"))
-	eyebrow.add_theme_font_size_override("font_size", 11)
-	if font_bold:
-		eyebrow.add_theme_font_override("font", font_bold)
+	UiStyle.set_font(eyebrow, 11)
 	left_col.add_child(eyebrow)
 
 	var sp1 := Control.new()
@@ -127,13 +129,11 @@ func _build_main_title_layer() -> void:
 
 	var h1 := Label.new()
 	h1.text = "추천사회"
-	h1.add_theme_font_size_override("font_size", 68)
+	UiStyle.set_font(h1, 68)
 	h1.add_theme_color_override("font_color", Color("#fffdf9"))
 	h1.add_theme_color_override("font_shadow_color", Color("#2a1d17"))
 	h1.add_theme_constant_override("shadow_offset_x", 4)
 	h1.add_theme_constant_override("shadow_offset_y", 4)
-	if font_bold:
-		h1.add_theme_font_override("font", font_bold)
 	title_row.add_child(h1)
 
 	# Crisp thematic rank stamp pill beside wordmark (signature visual moment!)
@@ -147,9 +147,7 @@ func _build_main_title_layer() -> void:
 	rank_ticker_lbl = Label.new()
 	rank_ticker_lbl.text = "AI RANK  #???"
 	rank_ticker_lbl.add_theme_color_override("font_color", Color("#d9f7ff"))
-	rank_ticker_lbl.add_theme_font_size_override("font_size", 11)
-	if font_bold:
-		rank_ticker_lbl.add_theme_font_override("font", font_bold)
+	UiStyle.set_font(rank_ticker_lbl, 11)
 	rank_pill.add_child(rank_ticker_lbl)
 	tag_wrap.add_child(rank_pill)
 	title_row.add_child(tag_wrap)
@@ -157,10 +155,8 @@ func _build_main_title_layer() -> void:
 	# English sub-wordmark
 	var en_sub := Label.new()
 	en_sub.text = "RECOMMENDATION  SOCIETY"
-	en_sub.add_theme_font_size_override("font_size", 14)
+	UiStyle.set_font(en_sub, 14)
 	en_sub.add_theme_color_override("font_color", Color("#e5c8a2"))
-	if font_bold:
-		en_sub.add_theme_font_override("font", font_bold)
 	left_col.add_child(en_sub)
 
 	var sp2 := Control.new()
@@ -181,7 +177,7 @@ func _build_main_title_layer() -> void:
 	# Quiet 2-line premise
 	var tagline := Label.new()
 	tagline.text = "AI에게 추천받지 못하면 존재하기조차 어려워지는 거리.\n추천받는 것과 사랑받는 것은 같은 것일까?"
-	tagline.add_theme_font_size_override("font_size", 15)
+	UiStyle.set_font(tagline, 15)
 	tagline.add_theme_color_override("font_color", Color("#e7dfd1"))
 	left_col.add_child(tagline)
 
@@ -205,7 +201,7 @@ func _build_main_title_layer() -> void:
 	menu_v.add_child(btn_continue)
 
 	continue_meta_lbl = Label.new()
-	continue_meta_lbl.add_theme_font_size_override("font_size", 12)
+	UiStyle.set_font(continue_meta_lbl, 12)
 	continue_meta_lbl.add_theme_color_override("font_color", Color("#d4aa78"))
 	menu_v.add_child(continue_meta_lbl)
 
@@ -221,13 +217,14 @@ func _build_main_title_layer() -> void:
 		SoundFx.play_click()
 		get_tree().quit(0)
 	)
+	btn_quit.visible = not OS.has_feature("web")
 	menu_v.add_child(btn_quit)
 
 	# Quiet bottom-left build & attribution footer
 	var footer := Label.new()
 	footer.position = Vector2(72, 676)
 	footer.text = "VER 0.4  ·  GODOT 4.7 PIXEL EDITION  ·  GENRANK.COM DATA ATTRIBUTION"
-	footer.add_theme_font_size_override("font_size", 11)
+	UiStyle.set_font(footer, 11)
 	footer.add_theme_color_override("font_color", Color(0.85, 0.80, 0.72, 0.65))
 	main_menu_layer.add_child(footer)
 
@@ -237,9 +234,7 @@ func _make_menu_button(label_text: String, is_primary: bool) -> Button:
 	b.text = "  " + label_text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(268, 48)
-	if font_bold:
-		b.add_theme_font_override("font", font_bold)
-	b.add_theme_font_size_override("font_size", 17)
+	UiStyle.set_font(b, 17)
 
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#d96b43") if is_primary else Color(0.14, 0.10, 0.08, 0.78)
@@ -248,7 +243,9 @@ func _make_menu_button(label_text: String, is_primary: bool) -> Button:
 	normal.border_width_top = 1
 	normal.border_width_right = 1
 	normal.border_width_bottom = 1
-	normal.set_corner_radius_all(6)
+	normal.set_corner_radius_all(4)
+	normal.corner_detail = 1
+	normal.anti_aliasing = false
 	normal.content_margin_left = 14
 	normal.content_margin_right = 16
 	normal.content_margin_top = 10
@@ -305,16 +302,12 @@ func _build_new_shop_deed_layer() -> void:
 	hdr_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var doc_kicker := Label.new()
 	doc_kicker.text = "NEO-SIREN DISTRICT  ·  COMMERCIAL LEASE DEED"
-	doc_kicker.add_theme_font_size_override("font_size", 11)
+	UiStyle.set_font(doc_kicker, 11)
 	doc_kicker.add_theme_color_override("font_color", Color("#9e6f41"))
-	if font_bold:
-		doc_kicker.add_theme_font_override("font", font_bold)
 	var doc_title := Label.new()
 	doc_title.text = "신규 상점 개업 계약서"
-	doc_title.add_theme_font_size_override("font_size", 24)
+	UiStyle.set_font(doc_title, 24)
 	doc_title.add_theme_color_override("font_color", Color("#1c1917"))
-	if font_bold:
-		doc_title.add_theme_font_override("font", font_bold)
 	hdr_l.add_child(doc_kicker)
 	hdr_l.add_child(doc_title)
 	hdr.add_child(hdr_l)
@@ -357,6 +350,7 @@ func _build_new_shop_deed_layer() -> void:
 		var s_id: String = sid
 		b.pressed.connect(func():
 			selected_sector_id = s_id
+			selected_use_test = not GenRankData.has_measured(s_id)
 			if shop_name_input and shop_name_input.text.begins_with("나의 작은 "):
 				shop_name_input.text = "나의 작은 " + GameState.SECTORS[s_id]["name_ko"]
 			SoundFx.play_click()
@@ -375,7 +369,7 @@ func _build_new_shop_deed_layer() -> void:
 	shop_name_input.text = "나의 작은 전자기기 · 가젯 전문점"
 	shop_name_input.placeholder_text = "간판에 걸릴 상점 이름을 입력하세요"
 	shop_name_input.custom_minimum_size = Vector2(0, 40)
-	shop_name_input.add_theme_font_size_override("font_size", 14)
+	UiStyle.set_font(shop_name_input, 14)
 	var le_sb := UiStyle.make_panel(Color.WHITE, Color("#b8a890"), 6, 2, 8)
 	shop_name_input.add_theme_stylebox_override("normal", le_sb)
 	shop_name_input.add_theme_color_override("font_color", Color("#1c1917"))
@@ -439,15 +433,13 @@ func _build_new_shop_deed_layer() -> void:
 
 	capital_summary_lbl = Label.new()
 	capital_summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capital_summary_lbl.add_theme_font_size_override("font_size", 14)
+	UiStyle.set_font(capital_summary_lbl, 14)
 	capital_summary_lbl.add_theme_color_override("font_color", Color("#57534e"))
 	foot.add_child(capital_summary_lbl)
 
 	var open_b := Button.new()
 	open_b.text = "계약 날인 · 가게 문 열기"
 	open_b.custom_minimum_size = Vector2(220, 46)
-	if font_bold:
-		open_b.add_theme_font_override("font", font_bold)
 	UiStyle.style_button(open_b, Color("#b84c29"), Color("#fffdf9"), Color("#7c2d12"), 15, 6)
 	open_b.pressed.connect(func():
 		SoundFx.play_doorbell()
@@ -461,10 +453,8 @@ func _build_new_shop_deed_layer() -> void:
 func _make_field_label(txt: String) -> Label:
 	var l := Label.new()
 	l.text = txt
-	l.add_theme_font_size_override("font_size", 12)
+	UiStyle.set_font(l, 12)
 	l.add_theme_color_override("font_color", Color("#7c5832"))
-	if font_bold:
-		l.add_theme_font_override("font", font_bold)
 	return l
 
 
@@ -489,6 +479,7 @@ func _refresh_deed_ui() -> void:
 			12,
 			6
 		)
+	data_btns[false].text = "실제 GenRank 순위\n2026년 10월 25일 주차부터" if GenRankData.has_measured(selected_sector_id) else "GenRank 실데이터\n로컬 프록시 연동"
 	for dt in data_btns.keys():
 		var active: bool = (dt == selected_use_test)
 		UiStyle.style_button(

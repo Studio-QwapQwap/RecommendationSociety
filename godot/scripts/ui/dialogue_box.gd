@@ -40,12 +40,9 @@ func _ready() -> void:
 
 	# Pixel character portrait box (scaled crisp 3x)
 	var p_panel := PanelContainer.new()
-	p_panel.custom_minimum_size = Vector2(88, 96)
 	p_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#efe7d8"), Color("#d6cbb8"), 12, 2, 6))
-	portrait_rect = TextureRect.new()
-	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait_rect = UiStyle.make_picture(null, 4)
 	p_panel.add_child(portrait_rect)
 	h.add_child(p_panel)
 
@@ -56,13 +53,13 @@ func _ready() -> void:
 
 	speaker_lbl = Label.new()
 	speaker_lbl.add_theme_color_override("font_color", Color("#0369a1"))
-	speaker_lbl.add_theme_font_size_override("font_size", 15)
+	UiStyle.set_font(speaker_lbl, 15)
 	v.add_child(speaker_lbl)
 
 	speech_lbl = Label.new()
 	speech_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	speech_lbl.add_theme_color_override("font_color", Color("#1c1917"))
-	speech_lbl.add_theme_font_size_override("font_size", 14)
+	UiStyle.set_font(speech_lbl, 14)
 	v.add_child(speech_lbl)
 
 	hint_box = PanelContainer.new()
@@ -70,7 +67,7 @@ func _ready() -> void:
 	hint_lbl = Label.new()
 	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_lbl.add_theme_color_override("font_color", Color("#78350f"))
-	hint_lbl.add_theme_font_size_override("font_size", 12)
+	UiStyle.set_font(hint_lbl, 12)
 	hint_box.add_child(hint_lbl)
 	hint_box.visible = false
 	v.add_child(hint_box)
@@ -87,43 +84,52 @@ func show_consult(prompt: Dictionary) -> void:
 	visible = true
 	GameState.modal_paused = true
 
-	var sf := PixelArt.build_character_sprite_frames("dlg_npc", Color("#0284c7"), false, true, false)
-	portrait_rect.texture = sf.get_frame_texture("idle_down", 0)
+	UiStyle.set_picture(portrait_rect, PixelArt.get_character_frames(str(prompt["citizen_id"])).get_frame_texture("idle_down", 0), 4)
 
-	speaker_lbl.text = "🧑 %s  ·  %s 이용  ·  예산 ₩%s" % [
+	speaker_lbl.text = "%s  ·  %s 이용  ·  예산 ₩%s" % [
 		prompt["citizen_name"],
 		prompt["ai_name"],
 		GameState.format_won(int(prompt["budget"])),
 	]
-	speech_lbl.text = "\"사장님, 오늘 %s에서 1위로 추천해 준 「%s」 사러 왔는데요! 바로 살 수 있을까요?\"" % [
-		prompt["ai_name"],
-		prompt["requested_item_name"],
-	]
+	var ask: Dictionary = prompt.get("ask", {})
+	var item_name := str(prompt["requested_item_name"])
+	if ask.is_empty():
+		speech_lbl.text = "\"사장님, 오늘 %s에서 1위로 추천해 준 「%s」 사러 왔는데요! 바로 살 수 있을까요?\"" % [prompt["ai_name"], item_name]
+	elif int(ask["place"]) == 1:
+		speech_lbl.text = "\"%s에 '%s' 하고 물었더니 1위가 「%s」였어요! 바로 살 수 있을까요?\"" % [ask["ai_name"], ask["question"], item_name]
+	elif int(ask["place"]) > 1:
+		speech_lbl.text = "\"%s에 '%s' 하고 물어봤어요. 「%s」도 추천받긴 했는데, 1위는 아니라서 망설여지네요.\"" % [ask["ai_name"], ask["question"], item_name]
+	else:
+		speech_lbl.text = "\"%s에 '%s' 하고 물어보고 왔는데, 제 AI가 말한 건 여기 없네요. 뭐가 좋을까요?\"" % [ask["ai_name"], ask["question"]]
 
 	var revealed: bool = bool(prompt.get("purpose_revealed", false))
 	hint_box.visible = revealed
 	if revealed:
-		hint_lbl.text = "💬 손님의 진짜 속마음: \"%s\"" % prompt["purpose_hint"]
+		hint_lbl.text = "손님의 진짜 속마음: \"%s\"" % prompt["purpose_hint"]
+		var alt := GameState.find_item(str(prompt.get("hidden_alt_id", "")))
+		if GameState.get_brand(alt).has("secret"):
+			hint_lbl.text += "\n떠오르는 상품: %s. %s" % [GameState.short_name(alt), GameState.get_brand(alt)["secret"]]
 
 	for ch in choices_box.get_children():
 		ch.queue_free()
 
 	if not revealed:
-		_add_choice("[1] 🔍 사용 목적을 먼저 물어본다", Color("#f6f1e7"), Color("#1c1917"), func(): GameState.ask_consult_purpose())
+		_add_choice("[1] 사용 목적을 먼저 물어본다", Color("#f6f1e7"), Color("#1c1917"), func(): GameState.ask_consult_purpose())
 
 	var can_sell: bool = bool(prompt.get("requested_in_stock", false))
-	_add_choice(
-		"[2] 📡 「%s」 그대로 판매한다%s" % [prompt["requested_item_name"], "" if can_sell else " (품절)"],
-		Color("#e0f2fe"),
-		Color("#0c4a6e"),
-		func():
-			GameState.resolve_consult("sell_ai")
-			_hide()
-	, not can_sell)
+	if item_name != "":
+		_add_choice(
+			"[2] 「%s」 그대로 판매한다%s" % [prompt["requested_item_name"], "" if can_sell else " (품절)"],
+			Color("#e0f2fe"),
+			Color("#0c4a6e"),
+			func():
+				GameState.resolve_consult("sell_ai")
+				_hide()
+		, not can_sell)
 
 	if str(prompt.get("hidden_alt_id", "")) != "":
 		_add_choice(
-			"[3] 🌱 숨은 보석 「%s」을(를) 추천한다 (단골 전환 & 입소문↑)" % prompt["hidden_alt_name"],
+			"[3] 숨은 보석 「%s」을(를) 추천한다 (단골, 입소문 증가)" % prompt["hidden_alt_name"],
 			Color("#dcfce7"),
 			Color("#14532d"),
 			func():
@@ -132,7 +138,7 @@ func show_consult(prompt: Dictionary) -> void:
 		)
 
 	_add_choice(
-		"[4] 📝 다음 입고 예약 주문을 받아둔다 (평판·신뢰↑)",
+		"[4] 다음 입고 예약 주문을 받아둔다 (평판, 신뢰 증가)",
 		Color("#f6f1e7"),
 		Color("#1c1917"),
 		func():

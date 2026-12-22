@@ -1,0 +1,421 @@
+{
+ "status": "draft",
+ "source": "GenRank.com",
+ "note": "새 게임 시작 때 후보에서 하나씩 뽑고 한 회차 동안 고정. 이미 뽑힌 대상은 다시 뽑지 않음. real name은 가게 밖 원본 자료 화면에서만 표시",
+ "rank_scan": "손님의 AI 답에서 product만 앞에서부터 5개까지 보고, 가게에 있는 첫 상품을 찾음",
+ "products": [
+  {
+   "key": "cloudpod",
+   "name_ko": "클라우드팟 ANC 이어버드",
+   "questions": "all",
+   "question_home": "electronics-audio-best-general",
+   "candidates": [
+    [
+     {
+      "entity": "704ad0eb-e443-42f2-8102-b62ccc6e1527",
+      "name": "Samsung Galaxy Buds 4 Pro"
+     }
+    ],
+    [
+     {
+      "entity": "34f2c3df-b23c-4e5e-887f-d5d8c45401ba",
+      "name": "AirPods Pro 3"
+     }
+    ],
+    [
+     {
+      "entity": "28be2d3c-fa21-4db2-9608-7d94ad90fc5d",
+      "name": "Sony WF-1000XM6"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "callbud",
+   "name_ko": "또박또박 콜버드",
+   "questions": "all",
+   "question_home": "electronics-audio-best-general-3",
+   "candidates": [
+    [
+     {
+      "entity": "704ad0eb-e443-42f2-8102-b62ccc6e1527",
+      "name": "Samsung Galaxy Buds 4 Pro"
+     }
+    ],
+    [
+     {
+      "entity": "09e5ac70-9ee0-4d40-8b4b-efb7f4a20364",
+      "name": "Sony WF-1000XM5"
+     }
+    ],
+    [
+     {
+      "entity": "9dbbb50f-75fe-4dca-b516-b116c1c97183",
+      "name": "Anker Soundcore Liberty 5"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "mute_zone",
+   "name_ko": "무음지대 헤드폰",
+   "questions": "all",
+   "question_home": "noise-cancelling-headphones-available-ko",
+   "candidates": [
+    [
+     {
+      "entity": "2438521f-670c-47d4-9d0a-aace9b951867",
+      "name": "소니 WH-1000XM6"
+     }
+    ],
+    [
+     {
+      "entity": "d609af77-008d-41fa-a592-84bd60918456",
+      "name": "Bose QuietComfort Ultra Headphones (2세대)"
+     }
+    ],
+    [
+     {
+      "entity": "5d010424-5fda-4b82-a6c4-c6708ef42386",
+      "name": "AirPods Max 2"
+     }
+    ]
+   ]
+  },
+  {
+   "key": "thrift_bean",
+   "name_ko": "알뜰콩 블루투스 이어폰",
+   "questions": [
+    "electronics-audio-best-general-2"
+   ],
+   "question_home": "electronics-audio-best-general-2",
+   "candidates": [
+    [
+     {
+      "entity": "01c6ec31-5003-45fa-accf-a318e5ac2ef8",
+      "name": "QCY 크로스키 링크 (T22)"
+     },
+     {
+      "entity": "02cc256c-712f-4a70-9825-f9037bc63d78",
+      "name": "QCY AilyBuds"
+     },
+     {
+      "entity": "09c6bdc6-d5a0-4a36-9819-d4c38226d9f9",
+      "name": "QCY C1"
+     },
+     {
+      "entity": "10719276-5957-4e14-a294-41068f9d38c2",
+      "name": "QCY H3 Pro"
+     },
+     {
+      "entity": "10791e98-099d-44a3-a07e-be0663638119",
+      "name": "QCY T20"
+     },
+     {
+      "entity": "2fa9d9ca-c91a-4671-8a15-6e24e06870e0",
+      "name": "QCY A30"
+     },
+     {
+      "entity": "311b7432-e488-4c0a-8092-e6da112bc353",
+      "name": "QCY HT20 멜로버즈"
+     },
+     {
+      "entity": "32e16b79-bf57-4b14-b28e-dec4443364ca",
+      "name": "QCY N30"
+     },
+     {
+      "entity": "3c13f6a0-1dca-41c7-8ed2-84dbe5d5b1b2",
+      "name": "QCY T13 ANC"
+     },
+     {
+      "entity": "3cd8a4c6-e861-489c-b101-3216e80b5afc",
+      "name": "QCY T43 Buds"
+     },
+     {
+      "entity": "4636b7b2-2159-476d-93dc-caa9b99dce16",
+      "name": "QCY T13 Pro ANC"
+     },
+     {
+      "entity": "4e21984c-c57e-42ab-b1b6-0bc4ae84ee97",
+      "name": "QCY 멜로버즈 N65"
+     },
+     {
+      "entity": "50837f53-e2d6-40e3-8dac-f628cbb9512f",
+      "name": "QCY 멜로버즈 프로 플러스"
+     },
+     {
+      "entity": "55741434-c8e3-4429-8741-748a591e3e0d",
+      "name": "QCY AilyBuds Lite QT29"
+     },
+     {
+      "entity": "5812a848-517d-4f0a-9d61-42ccdfd15029",
+      "name": "QCY T21"
+     },
+     {
+      "entity": "7104df15-63af-4b1f-b78d-0d1ab48dd840",
+      "name": "QCY Air"
+     },
+     {
+      "entity": "72d76f1b-142c-475b-947f-45708ba2838c",
+      "name": "QCY T13 ANC 2"
+     },
+     {
+      "entity": "792f0a3e-8d37-4402-b75f-5b702b618f2e",
+      "name": "QCY Crossky C30"
+     },
+     {
+      "entity": "816980ae-9c30-446a-8a5a-c0a59ff787ae",
+      "name": "QCY H4"
+     },
+     {
+      "entity": "82d8dba5-5d5b-40ac-a30a-7edcab31ef56",
+      "name": "QCY RACE"
+     },
+     {
+      "entity": "8306864f-f443-4192-91ab-0cb5b6ec4f11",
+      "name": "QCY T13X"
+     },
+     {
+      "entity": "8a4df1a3-50b2-41ae-8a9a-6a75bbd23439",
+      "name": "QCY MeloBuds N70"
+     },
+     {
+      "entity": "8e7823fe-b63a-4dc0-9ee3-2a59d2ff6653",
+      "name": "QCY H3"
+     },
+     {
+      "entity": "92d781e4-e606-4125-adb0-c2fef9c8160d",
+      "name": "QCY T11"
+     },
+     {
+      "entity": "ab94db9d-037f-480e-93f2-60dc248d455f",
+      "name": "QCY T13"
+     },
+     {
+      "entity": "b3fa4ba1-71b9-4ce9-8060-55d97b835f92",
+      "name": "QCY MeloBuds Pro (HT08)"
+     },
+     {
+      "entity": "bbb97a90-0ba2-43b6-9fd6-dbe40e3c2a38",
+      "name": "QCY HT16"
+     },
+     {
+      "entity": "d26a4144-f390-4b80-ac6a-7d1c0653444a",
+      "name": "QCY AilyBuds Pro+ (HT10-Hires)"
+     },
+     {
+      "entity": "d652a77d-c69d-48ea-9929-37cfa33d7bec",
+      "name": "QCY AilyBuds E20"
+     },
+     {
+      "entity": "d74ed6ed-f0e4-4b1c-b527-fe213647d627",
+      "name": "QCY CT06"
+     },
+     {
+      "entity": "d9c18d16-633b-4fc9-8435-ba66094c19db",
+      "name": "QCY HT10 플러스"
+     },
+     {
+      "entity": "e9fec272-ac47-4aef-ab66-671dff836e10",
+      "name": "QCY HT05"
+     },
+     {
+      "entity": "fbad7daf-b3f6-4d2f-b80c-921b3c7c6d1b",
+      "name": "QCY T10"
+     }
+    ],
+    [
+     {
+      "entity": "05d5ec91-ecb9-437c-bd93-e5f9e5061576",
+      "name": "필립스 LDAC ANC 헤드셋"
+     },
+     {
+      "entity": "2cb3aae6-6f7d-4e84-a481-13236beb7bba",
+      "name": "필립스 TAQ4000"
+     },
+     {
+      "entity": "3faf01c5-a212-48da-9543-d3b8cadda465",
+      "name": "필립스 TAT3000"
+     },
+     {
+      "entity": "6246b0d9-6377-4272-ba8b-0f8fbe553d1f",
+      "name": "필립스 TAT1109"
+     },
+     {
+      "entity": "74aa2f71-0037-4fad-8723-049f5747e144",
+      "name": "필립스 ANC PRO TAH6000"
+     },
+     {
+      "entity": "75ec5b41-69c2-44bb-a6c8-6a18a17a2d37",
+      "name": "필립스 이어클립 Q2000"
+     },
+     {
+      "entity": "87a7ef71-9e2a-4661-b3cb-2e080eabe4c5",
+      "name": "필립스 TAH8000"
+     },
+     {
+      "entity": "a8d7856a-9d71-419d-8913-fa4918076b2d",
+      "name": "필립스 TAT1300"
+     },
+     {
+      "entity": "bd65f961-7d6b-41a0-91b9-ac7f292ca985",
+      "name": "필립스 TAT1209"
+     },
+     {
+      "entity": "dafc4f1f-1e70-4b31-946c-3bcf5e428512",
+      "name": "필립스 TAT2200"
+     },
+     {
+      "entity": "e1364ad7-9e8d-4816-89b5-529db771a02b",
+      "name": "필립스 TAA6609"
+     },
+     {
+      "entity": "f0dd3374-c248-4840-965e-a966e597d34e",
+      "name": "필립스 TAT1139"
+     }
+    ],
+    [
+     {
+      "entity": "018d5a4d-f683-4eda-af08-ed9dbfed551d",
+      "name": "Anker Soundcore Space A40"
+     },
+     {
+      "entity": "03031b91-6b00-435f-8986-b91f6c7f9258",
+      "name": "앤커 사운드코어 R50i"
+     },
+     {
+      "entity": "041fb899-f079-46bd-affa-58cc79d0e45f",
+      "name": "앤커 사운드코어 라이프 Q30"
+     },
+     {
+      "entity": "100bd074-cfbf-4a38-8c1b-199501a5aebd",
+      "name": "Anker Soundcore Liberty 4 NC"
+     },
+     {
+      "entity": "14118edc-eb16-453f-8e91-bed5798e0d75",
+      "name": "앤커 슬립 A30"
+     },
+     {
+      "entity": "174056d8-632e-4078-a989-189fd5081388",
+      "name": "앤커 사운드코어 스페이스원 프로"
+     },
+     {
+      "entity": "19326a24-9fa9-493f-82bc-441ae5bbfe1c",
+      "name": "Anker Soundcore Space One"
+     },
+     {
+      "entity": "1ce70e91-26b4-4715-8795-4a3445787895",
+      "name": "앤커 사운드코어 리버티 5 NC"
+     },
+     {
+      "entity": "2d94c398-b5eb-49a0-bd8d-693af0a8b5df",
+      "name": "사운드코어 Q20i"
+     },
+     {
+      "entity": "2e22d4ed-7ca8-45d6-8bf3-81fdbad9e132",
+      "name": "Anker Soundcore C50i"
+     },
+     {
+      "entity": "2ff399b6-9c11-4994-bc8e-6a89ca852278",
+      "name": "Anker Soundcore Life Q45"
+     },
+     {
+      "entity": "358ba21e-45a5-4d86-8d30-bed874fdaddd",
+      "name": "Anker Soundcore P31i"
+     },
+     {
+      "entity": "3a06d4c0-60a5-48cf-b3a6-ce608fe42d9e",
+      "name": "앤커 사운드코어 P20i"
+     },
+     {
+      "entity": "4e05bb80-82c3-406d-a3c0-557b66fb374f",
+      "name": "Anker Soundcore Space 2"
+     },
+     {
+      "entity": "52e7ebbc-8c67-4bf4-ab9d-8f1c2abb0c5f",
+      "name": "Anker Soundcore AeroClip 2"
+     },
+     {
+      "entity": "570eac28-605e-4fe0-afcc-c50e7c21a532",
+      "name": "Anker Soundcore P40i"
+     },
+     {
+      "entity": "62be7dd6-53d0-4934-8f37-b49a33e51fbf",
+      "name": "Anker Soundcore V20i"
+     },
+     {
+      "entity": "6cfee81a-4b19-4097-a759-13f8eeaf88a1",
+      "name": "사운드코어 Life P2"
+     },
+     {
+      "entity": "7c3f8825-a0fd-42b0-8f8c-cc24ebb9ee6e",
+      "name": "Soundcore AeroFit Pro"
+     },
+     {
+      "entity": "7fec3348-b8f7-443e-b02c-ec7347aa8bcd",
+      "name": "Anker Soundcore Liberty 4"
+     },
+     {
+      "entity": "9dbbb50f-75fe-4dca-b516-b116c1c97183",
+      "name": "Anker Soundcore Liberty 5"
+     },
+     {
+      "entity": "a7987b86-a4f7-4061-be36-988adb2d97df",
+      "name": "Anker Soundcore Sport X10"
+     },
+     {
+      "entity": "b050ebe5-6f34-4e2e-baf4-a5e5317619bf",
+      "name": "앤커 사운드코어 Sport X20"
+     },
+     {
+      "entity": "b90df571-2871-48a3-9cfd-655f8734a29c",
+      "name": "Anker Soundcore P3 Mini"
+     },
+     {
+      "entity": "bed8f11d-67d2-4d9f-90c1-9f7213bc3f55",
+      "name": "앤커 사운드코어 Liberty 5 Pro"
+     },
+     {
+      "entity": "c4d6153e-3c18-45d9-bb06-247db201a47b",
+      "name": "앤커 사운드코어 Space Q45"
+     },
+     {
+      "entity": "ce97397c-8e88-4b78-9dd4-e2a20a0738df",
+      "name": "앵커 Space One 1"
+     },
+     {
+      "entity": "cfc535f4-8049-483f-a088-77a5a9470a60",
+      "name": "앵커 사운드코어 P30i"
+     },
+     {
+      "entity": "e077965f-5d56-44f5-93ce-a2d22e0842e7",
+      "name": "Anker Soundcore Liberty 4 Pro"
+     },
+     {
+      "entity": "eaad524b-0d8b-4560-aabf-84100afbfcd7",
+      "name": "Anker Soundcore AeroClip"
+     },
+     {
+      "entity": "f4a7e965-d126-47b1-a314-6cf7b75b9bb1",
+      "name": "앤커 스페이스2프로"
+     }
+    ]
+   ],
+   "family_names": [
+    "QCY",
+    "필립스",
+    "사운드코어"
+   ]
+  },
+  {
+   "key": "hangadak",
+   "name_ko": "한가닥 유선 이어폰",
+   "untracked": true
+  },
+  {
+   "key": "gwidojang",
+   "name_ko": "귀도장 맞춤 이어팁",
+   "untracked": true
+  }
+ ]
+}

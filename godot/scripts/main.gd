@@ -9,7 +9,7 @@ var ui_root: Control
 # HUD controls
 var hud_container: Control
 var hud_day_lbl: Label
-var hud_week_lbl: Label
+var hud_weather_icon: TextureRect
 var hud_cash_lbl: Label
 var hud_rep_lbl: Label
 var hud_ai_lbl: Label
@@ -22,10 +22,11 @@ var btn_mute: Button
 
 var build_bar: PanelContainer
 var build_bar_hint: Label
-var build_grid_container: Control
+var build_overlay: BuildOverlay
 var interact_chip: PanelContainer
 var interact_lbl: Label
 var quick_actions_v: VBoxContainer
+var quick_actions_key := ""
 var feed_panel: PanelContainer
 var feed_lbl: Label
 var ticker_lbl: Label
@@ -38,6 +39,7 @@ var title_screen: TitleScreen
 var office_pc: OfficePcModal
 var dialogue_box: DialogueBox
 var checkout_pos: CheckoutPosModal
+var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
@@ -62,6 +64,7 @@ func _ready() -> void:
 	_build_title_overlay()
 
 	world.request_open_office_pc.connect(func(): office_pc.open_modal("order"))
+	world.request_open_shelf.connect(func(shelf): shelf_modal.open_modal(shelf))
 	world.request_open_checkout.connect(func(): checkout_pos.open_modal())
 	world.nearby_prompt_changed.connect(_on_nearby_prompt_changed)
 
@@ -90,8 +93,14 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
 	hud_container.visible = not title_screen.visible
-	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or receipt_overlay.visible
+	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible
 	world.set_input_blocked(any_modal)
+	GameState.modal_paused = any_modal
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		GameState.save_game()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -101,17 +110,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			if office_pc.visible:
 				office_pc.close_modal()
+			elif shelf_modal.visible:
+				shelf_modal.visible = false
 			elif checkout_pos.visible:
 				checkout_pos.close_modal()
 			elif GameState.build_mode != "none":
 				GameState.set_build_mode("none")
-		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not dialogue_box.visible:
+		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible:
 			GameState.set_build_mode("move" if GameState.build_mode == "none" else "none")
-		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not dialogue_box.visible:
+		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible:
 			if office_pc.visible:
 				office_pc.close_modal()
-			else:
-				office_pc.open_modal("order")
+			elif not GameState.is_open:
+				world.walk_and_do("pc")
 
 
 func _build_hud() -> void:
@@ -121,93 +132,53 @@ func _build_hud() -> void:
 	hud_container.visible = false
 	ui_root.add_child(hud_container)
 
-	# Top Floating Game HUD Bar
-	var top_bar := PanelContainer.new()
-	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_bottom = 44
-	top_bar.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(1.0, 0.992, 0.976, 0.96), Color("#d6cbb8"), 0, 1, 6))
-	hud_container.add_child(top_bar)
-
+	# Loose plates over the street: status on the left, tools on the right
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	top_bar.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	h.offset_left = 8
+	h.offset_right = -8
+	h.offset_top = 8
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 5)
+	hud_container.add_child(h)
 
-	var home_b := Button.new()
-	home_b.text = "🏠"
-	UiStyle.style_button(home_b, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	home_b.pressed.connect(func():
-		title_screen.show_title()
-	)
-	h.add_child(home_b)
-
-	var p_day := UiStyle.make_pill_label("Day 1 · 개장 준비", Color("#f6f1e7"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	hud_day_lbl = p_day.get_child(0) as Label
-	h.add_child(p_day)
-
-	var p_week := UiStyle.make_pill_label("📅 2026-11-01", Color("#e0f2fe"), Color("#0369a1"), Color("#7dd3fc"), 12)
-	hud_week_lbl = p_week.get_child(0) as Label
-	h.add_child(p_week)
-
-	var p_cash := UiStyle.make_pill_label("💰 ₩0", Color("#f6f1e7"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	hud_cash_lbl = p_cash.get_child(0) as Label
-	h.add_child(p_cash)
-
-	var p_rep := UiStyle.make_pill_label("★3.0", Color("#f6f1e7"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	hud_rep_lbl = p_rep.get_child(0) as Label
-	h.add_child(p_rep)
+	var cream := Color("#fff3d6")
+	var ink := Color("#3a2430")
+	hud_day_lbl = UiStyle.add_plate(h, "sun", cream, ink, ink)
+	hud_weather_icon = hud_day_lbl.get_parent().get_child(0)
+	hud_cash_lbl = UiStyle.add_plate(h, "coin", cream, ink, ink)
+	hud_rep_lbl = UiStyle.add_plate(h, "star", cream, ink, ink)
+	hud_love_lbl = UiStyle.add_plate(h, "heart", cream, ink, ink)
+	hud_ai_lbl = UiStyle.add_plate(h, "antenna", Color("#d8f1fb"), Color("#1d4f7a"), ink)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(spacer)
 
-	var p_ai := UiStyle.make_pill_label("📡 AI 50", Color("#e0f2fe"), Color("#0369a1"), Color("#7dd3fc"), 12)
-	hud_ai_lbl = p_ai.get_child(0) as Label
-	h.add_child(p_ai)
-
-	var p_love := UiStyle.make_pill_label("♥ 단골 20", Color("#fef3c7"), Color("#92400e"), Color("#fcd34d"), 12)
-	hud_love_lbl = p_love.get_child(0) as Label
-	h.add_child(p_love)
-
-	btn_build = Button.new()
-	btn_build.text = "🛠️ 인테리어 [B]"
-	UiStyle.style_button(btn_build, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
+	btn_build = _hud_button(h, "hammer", "가구 배치 (B)", cream, ink)
 	btn_build.pressed.connect(func(): GameState.set_build_mode("move" if GameState.build_mode == "none" else "none"))
-	h.add_child(btn_build)
-
-	btn_pc = Button.new()
-	btn_pc.text = "💻 PC [Tab]"
-	UiStyle.style_button(btn_pc, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	btn_pc.pressed.connect(func(): office_pc.open_modal("order"))
-	h.add_child(btn_pc)
-
-	btn_open_close = Button.new()
-	btn_open_close.text = "☀️ 영업 시작"
-	UiStyle.style_button(btn_open_close, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 12)
-	btn_open_close.pressed.connect(func():
-		if GameState.is_open:
-			GameState.close_business_day()
-		else:
-			GameState.open_business_day()
-	)
-	h.add_child(btn_open_close)
-
-	btn_speed = Button.new()
-	btn_speed.text = "1x"
-	UiStyle.style_button(btn_speed, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
+	btn_pc = _hud_button(h, "pc", "사무실 PC (Tab)", cream, ink)
+	btn_pc.pressed.connect(func(): world.walk_and_do("pc"))
+	btn_speed = _hud_button(h, "speed", "게임 속도", cream, ink)
 	btn_speed.pressed.connect(func():
 		GameState.sim_speed = 2 if GameState.sim_speed == 1 else (3 if GameState.sim_speed == 2 else 1)
 		_refresh_hud()
 	)
-	h.add_child(btn_speed)
-
-	btn_mute = Button.new()
-	btn_mute.text = "🔊"
-	UiStyle.style_button(btn_mute, Color("#efe7d8"), Color("#1c1917"), Color("#d6cbb8"), 12)
-	btn_mute.pressed.connect(func():
-		var m := SoundFx.toggle_mute()
-		btn_mute.text = "🔇" if m else "🔊"
+	btn_mute = _hud_button(h, "sound", "소리 켜기/끄기", cream, ink)
+	btn_mute.pressed.connect(func(): UiStyle.set_icon(btn_mute, "mute" if SoundFx.toggle_mute() else "sound"))
+	var home_b := _hud_button(h, "home", "저장하고 처음 화면으로", cream, ink)
+	home_b.pressed.connect(func():
+		GameState.save_game()
+		title_screen.show_title()
 	)
-	h.add_child(btn_mute)
+	btn_open_close = _hud_button(h, "door", "", Color("#e8743b"), Color.WHITE)
+	btn_open_close.pressed.connect(func():
+		if GameState.is_open:
+			GameState.request_close()
+		else:
+			world.walk_and_do("door")
+	)
 
 	# Build Mode Floating Bar
 	build_bar = PanelContainer.new()
@@ -219,12 +190,17 @@ func _build_hud() -> void:
 	bbh.add_theme_constant_override("separation", 8)
 	build_bar.add_child(bbh)
 	var b_m := Button.new()
-	b_m.text = "↔️ 위치 이동"
+	b_m.text = "위치 이동"
 	UiStyle.style_button(b_m, Color("#d96b43"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_m.pressed.connect(func(): GameState.set_build_mode("move"))
 	bbh.add_child(b_m)
+	var b_t := Button.new()
+	b_t.text = "돌리기 [R]"
+	UiStyle.style_button(b_t, Color("#0284c7"), Color.WHITE, Color.TRANSPARENT, 12)
+	b_t.pressed.connect(func(): build_overlay.turn())
+	bbh.add_child(b_t)
 	var b_r := Button.new()
-	b_r.text = "🧹 철거"
+	b_r.text = "철거"
 	UiStyle.style_button(b_r, Color("#44403c"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_r.pressed.connect(func(): GameState.set_build_mode("remove"))
 	bbh.add_child(b_r)
@@ -236,7 +212,7 @@ func _build_hud() -> void:
 	build_bar_hint = Label.new()
 	build_bar_hint.text = "옮길 매대를 클릭한 뒤 빈 초록 타일을 클릭하세요!"
 	build_bar_hint.add_theme_color_override("font_color", Color("#fef3c7"))
-	build_bar_hint.add_theme_font_size_override("font_size", 12)
+	UiStyle.set_font(build_bar_hint, 12)
 	bbh.add_child(build_bar_hint)
 
 	# Bottom-Center Contextual [E] Prompt Chip
@@ -246,12 +222,12 @@ func _build_hud() -> void:
 	interact_chip.offset_right = 210
 	interact_chip.offset_top = -70
 	interact_chip.offset_bottom = -36
-	interact_chip.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.06, 0.09, 0.16, 0.92), Color("#38bdf8"), 16, 2, 6))
+	interact_chip.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#f7c53b"), 4, 2, 6))
 	interact_chip.visible = false
 	interact_lbl = Label.new()
 	interact_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	interact_lbl.add_theme_color_override("font_color", Color("#f8fafc"))
-	interact_lbl.add_theme_font_size_override("font_size", 13)
+	UiStyle.set_font(interact_lbl, 13)
 	interact_chip.add_child(interact_lbl)
 	hud_container.add_child(interact_chip)
 
@@ -269,30 +245,28 @@ func _build_hud() -> void:
 	# Bottom-Left Live Shop Feed / Controls Hint
 	feed_panel = PanelContainer.new()
 	feed_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	feed_panel.offset_left = 12
-	feed_panel.offset_right = 410
-	feed_panel.offset_top = -104
-	feed_panel.offset_bottom = -34
-	feed_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.11, 0.09, 0.08, 0.84), Color("#44403c"), 10, 1, 8))
+	feed_panel.offset_left = 8
+	feed_panel.offset_right = 332
+	feed_panel.offset_top = -72
+	feed_panel.offset_bottom = -38
+	feed_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	feed_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 4, 2, 8))
 	feed_lbl = Label.new()
-	feed_lbl.text = "조작: [WASD/클릭] 이동 · [E] PC·박스·진열·문 · [B] 매대 배치"
+	feed_lbl.text = "[WASD/클릭] 이동   [E] 행동   [B] 가구 배치"
 	feed_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feed_lbl.add_theme_color_override("font_color", Color("#f5f5f4"))
-	feed_lbl.add_theme_font_size_override("font_size", 11)
+	feed_lbl.add_theme_color_override("font_color", Color("#3a2430"))
+	UiStyle.set_font(feed_lbl, 12)
 	feed_panel.add_child(feed_lbl)
 	hud_container.add_child(feed_panel)
 
-	# Bottom GenRank Attribution Ticker
-	var ticker := PanelContainer.new()
-	ticker.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	ticker.offset_top = -26
-	ticker.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#1c1917"), Color("#1c1917"), 0, 0, 4))
-	ticker_lbl = Label.new()
-	ticker_lbl.text = "📡 GenRank.com · Godot 4.7 Pixel Top-Down Tycoon"
-	ticker_lbl.add_theme_color_override("font_color", Color("#38bdf8"))
-	ticker_lbl.add_theme_font_size_override("font_size", 11)
-	ticker.add_child(ticker_lbl)
-	hud_container.add_child(ticker)
+	# GenRank attribution, always on screen
+	ticker_lbl = UiStyle.add_plate(hud_container, "", Color("#3a2430"), Color("#8fd7f2"), Color("#3a2430"), 11)
+	var ticker := ticker_lbl.get_parent().get_parent() as Control
+	ticker.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	ticker.offset_left = 8
+	ticker.offset_top = -32
+	ticker.offset_bottom = -6
+	ticker_lbl.text = "출처 GenRank.com"
 
 	# Toast Notification Pill (positioned cleanly at bottom-center above [E] prompt, never covering GenRank billboard!)
 	toast_panel = PanelContainer.new()
@@ -301,63 +275,44 @@ func _build_hud() -> void:
 	toast_panel.offset_right = 300
 	toast_panel.offset_top = -114
 	toast_panel.offset_bottom = -80
-	toast_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(0.11, 0.09, 0.08, 0.94), Color("#fbbf24"), 16, 1, 8))
+	toast_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffdf0"), Color("#e8743b"), 4, 3, 8))
 	toast_panel.visible = false
 	toast_lbl = Label.new()
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_lbl.add_theme_color_override("font_color", Color.WHITE)
-	toast_lbl.add_theme_font_size_override("font_size", 12)
+	toast_lbl.add_theme_color_override("font_color", Color("#3a2430"))
+	UiStyle.set_font(toast_lbl, 13)
 	toast_panel.add_child(toast_lbl)
 	hud_container.add_child(toast_panel)
 
 
+func _hud_button(parent: Node, icon_name: String, tip: String, bg: Color, fg: Color) -> Button:
+	var b := Button.new()
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	UiStyle.style_button(b, bg, fg, Color("#3a2430"), 14)
+	UiStyle.set_icon(b, icon_name)
+	parent.add_child(b)
+	return b
+
+
 func _build_grid_overlay() -> void:
-	build_grid_container = Control.new()
-	build_grid_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	build_grid_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	build_grid_container.visible = false
-	ui_layer.add_child(build_grid_container)
+	build_overlay = BuildOverlay.new()
+	ui_layer.add_child(build_overlay)
 
 
 func _rebuild_build_grid() -> void:
 	var active := (not GameState.is_open) and (GameState.build_mode != "none") and not GameState.data.is_empty()
 	build_bar.visible = active
-	build_grid_container.visible = active
-	for ch in build_grid_container.get_children():
-		ch.queue_free()
+	build_overlay.visible = active
+	feed_panel.visible = not active
 	if not active:
 		return
-
-	if GameState.build_mode == "move":
-		build_bar_hint.text = "이동할 빈 초록 타일을 클릭하세요!" if GameState.build_moving_obj_id != "" else "옮길 매대나 가구를 클릭하세요!"
-	elif GameState.build_mode == "place":
-		build_bar_hint.text = "설치할 빈 초록 타일을 클릭하세요!"
+	if not GameState.get_build_held().is_empty():
+		build_bar_hint.text = "놓을 자리를 클릭하세요. 돌리기는 [R]"
+	elif GameState.build_mode == "move":
+		build_bar_hint.text = "옮기거나 돌릴 가구를 고르세요"
 	else:
-		build_bar_hint.text = "철거할 가구를 클릭하세요!"
-
-	var objs: Array = GameState.data["layout"]["objects"]
-	for r in range(ShopWorld.GRID_ROWS):
-		for c in range(ShopWorld.GRID_COLS):
-			var occ: Dictionary = {}
-			for o in objs:
-				if int(o["col"]) == c and int(o["row"]) == r:
-					occ = o
-					break
-			var is_sel: bool = GameState.build_moving_obj_id != "" and str(occ.get("id", "")) == GameState.build_moving_obj_id
-			var is_target: bool = occ.is_empty() and (GameState.build_mode == "place" or (GameState.build_mode == "move" and GameState.build_moving_obj_id != ""))
-			var bg := Color(0.98, 0.75, 0.14, 0.55) if is_sel else (Color(0.53, 0.94, 0.67, 0.48) if is_target else Color(1, 1, 1, 0.22))
-			var bd := Color("#d97706") if is_sel else (Color("#16a34a") if is_target else Color(0.35, 0.32, 0.30, 0.6))
-
-			var b := Button.new()
-			var rect := world.world_to_viewport_rect(c, r)
-			b.position = rect.position
-			b.size = rect.size
-			b.text = "✋ 선택됨" if is_sel else ("✅ 여기 배치" if is_target else ("🗄️ 매대" if occ.get("kind", "") == "shelf" else ("💳 계산대" if occ.get("kind", "") == "counter" else ("🪴 소품" if not occ.is_empty() else "%d,%d" % [c + 1, r + 1]))))
-			UiStyle.style_button(b, bg, Color("#1c1917"), bd, 12, 10)
-			var col_i := c
-			var row_i := r
-			b.pressed.connect(func(): GameState.handle_floor_tile_click(col_i, row_i))
-			build_grid_container.add_child(b)
+		build_bar_hint.text = "철거할 가구를 클릭하세요"
 
 
 func _build_modals() -> void:
@@ -369,6 +324,9 @@ func _build_modals() -> void:
 
 	checkout_pos = CheckoutPosModal.new()
 	ui_root.add_child(checkout_pos)
+
+	shelf_modal = ShelfModal.new()
+	ui_root.add_child(shelf_modal)
 
 	# Day Close Thermal Receipt Modal
 	receipt_overlay = Control.new()
@@ -389,16 +347,16 @@ func _build_modals() -> void:
 	rv.add_theme_constant_override("separation", 12)
 	card.add_child(rv)
 	var r_title := Label.new()
-	r_title.text = "🧾 일일 영업 마감 영수증"
+	r_title.text = "일일 영업 마감 영수증"
 	r_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_title.add_theme_color_override("font_color", Color("#1c1917"))
-	r_title.add_theme_font_size_override("font_size", 19)
+	UiStyle.set_font(r_title, 19)
 	rv.add_child(r_title)
 
 	receipt_body_lbl = Label.new()
 	receipt_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	receipt_body_lbl.add_theme_color_override("font_color", Color("#292524"))
-	receipt_body_lbl.add_theme_font_size_override("font_size", 13)
+	UiStyle.set_font(receipt_body_lbl, 13)
 	rv.add_child(receipt_body_lbl)
 
 	receipt_next_btn = Button.new()
@@ -446,73 +404,74 @@ func _refresh_hud() -> void:
 	if GameState.is_open:
 		var h := int(floor(clampf(GameState.clock_hour, 9.0, 21.99)))
 		var m := 0 if (GameState.clock_hour - float(h)) < 0.5 else 30
-		clock_str = "🕒 %02d:%02d" % [h, m]
-	var w_str := "🌧 비" if GameState.data["weather"] == "rainy" else "☀ 맑음"
-	hud_day_lbl.text = "Day %d · %s · %s" % [int(GameState.data["day"]), clock_str, w_str]
-	hud_week_lbl.text = "📅 %s" % GameState.data["active_edition_week"]
-	hud_cash_lbl.text = "💰 ₩%s" % GameState.format_won(int(GameState.data["cash"]))
-	hud_rep_lbl.text = "★%.1f" % float(GameState.data["reputation"])
-	hud_ai_lbl.text = "📡 AI %d" % int(GameState.data["ai_visibility_meter"])
-	hud_love_lbl.text = "♥ 단골 %d" % int(GameState.data["beloved_meter"])
+		clock_str = "%02d:%02d" % [h, m]
+	hud_weather_icon.texture = PixelArt.get_icon("rain" if GameState.data["weather"] == "rainy" else "sun")
+	hud_day_lbl.text = "%d일차  %s" % [int(GameState.data["day"]), clock_str]
+	hud_cash_lbl.text = "₩%s" % GameState.format_won(int(GameState.data["cash"]))
+	hud_rep_lbl.text = "%.1f" % float(GameState.data["reputation"])
+	hud_ai_lbl.text = "AI 노출 %d" % int(GameState.data["ai_visibility_meter"])
+	hud_love_lbl.text = "단골 %d" % int(GameState.data["beloved_meter"])
 
 	btn_build.visible = not GameState.is_open
 	btn_pc.visible = not GameState.is_open
-	btn_build.text = "🛠️ 배치 종료 [B]" if GameState.build_mode != "none" else "🛠️ 인테리어 [B]"
-	btn_open_close.text = "⏩ 영업 마감" if GameState.is_open else "☀️ 영업 시작"
+	btn_open_close.text = "영업 마감" if GameState.is_open else "영업 시작"
 	btn_speed.text = "%dx" % GameState.sim_speed
 
 	# Bottom-left feed
 	if GameState.is_open and not GameState.live_logs.is_empty():
-		feed_lbl.text = "🕒 %s | 판매 %d건 (+₩%s)\n%s" % [
+		feed_lbl.text = "%s | 판매 %d건 (+₩%s)\n%s" % [
 			clock_str,
 			GameState.day_sold_count,
 			GameState.format_won(GameState.day_revenue),
-			"\n".join(GameState.live_logs.slice(0, 3)),
+			"\n".join(GameState.live_logs.slice(0, 2)),
 		]
 	else:
-		feed_lbl.text = "조작: [WASD/클릭] 이동 · [E] PC·박스·진열·문 · [B] 매대 배치"
+		feed_lbl.text = "[WASD/클릭] 이동   [E] 행동   [B] 가구 배치"
 
 	# Bottom ticker
-	var top := GameState.get_top_trend_item()
-	var status_s := "LIVE" if str(GameState.data["snapshot"].get("status", "")) == "LIVE" else "TEST_SNAPSHOT"
-	ticker_lbl.text = " 📡 GenRank.com (%s · %s)  |  Day %d 트렌드 고정 — #1 %s (AI %d%%)" % [
+	ticker_lbl.text = "출처 GenRank.com  %s 주차 (%s)" % [
 		GameState.data["active_edition_week"],
-		status_s,
-		int(GameState.data["day"]),
-		top.get("name_ko", ""),
-		int(round(float(top.get("ai_visibility", 0.0)) * 100.0)),
+		GameState.data_label(),
 	]
 
-	# Quick Action Buttons (bottom-right)
+	# Quick Action Buttons (bottom-right). Rebuilt only when they change: this runs every frame while open,
+	# and a button replaced between press and release never fires.
+	var qa_key := str([
+		GameState.is_open, GameState.build_mode, GameState.carrying_box_id, GameState.data["delivery_boxes"].size(),
+		GameState.consult_ready, GameState.active_consult.is_empty(), GameState.checkout_queue.size(),
+	])
+	if qa_key == quick_actions_key:
+		return
+	quick_actions_key = qa_key
 	for ch in quick_actions_v.get_children():
 		ch.queue_free()
 
 	if not GameState.is_open and GameState.build_mode == "none":
 		if GameState.carrying_box_id != "":
 			var b_st := Button.new()
-			b_st.text = "✅ 들고 있는 박스 선반에 진열하기 [E]"
+			b_st.text = "들고 있는 박스 선반에 진열하기 [E]"
 			UiStyle.style_button(b_st, Color("#16a34a"), Color.WHITE, Color("#15803d"), 13)
-			b_st.pressed.connect(func(): GameState.stock_carried_box())
+			b_st.pressed.connect(func(): world.walk_and_do("shelf"))
 			quick_actions_v.add_child(b_st)
 		elif not GameState.data["delivery_boxes"].is_empty():
 			var b_pk := Button.new()
-			b_pk.text = "📦 배송 박스 들기 (%d개) [E]" % GameState.data["delivery_boxes"].size()
+			b_pk.text = "배송 박스 들기 (%d개) [E]" % GameState.data["delivery_boxes"].size()
 			UiStyle.style_button(b_pk, Color("#d97706"), Color.WHITE, Color("#b45309"), 13)
-			b_pk.pressed.connect(func(): GameState.pickup_delivery_box())
+			b_pk.pressed.connect(func(): world.walk_and_do("box"))
 			quick_actions_v.add_child(b_pk)
 
 	if GameState.is_open:
 		if GameState.consult_ready and GameState.active_consult.is_empty():
 			var b_cn := Button.new()
-			b_cn.text = "💬 손님 상담 응대하기! [E]"
+			b_cn.text = "손님 상담 응대하기! [E]"
 			UiStyle.style_button(b_cn, Color("#0284c7"), Color.WHITE, Color("#0369a1"), 13)
-			b_cn.pressed.connect(func(): GameState.trigger_consult())
+			b_cn.pressed.connect(func(): world.walk_and_do("consult"))
 			quick_actions_v.add_child(b_cn)
 		if not GameState.checkout_queue.is_empty():
 			var b_pos := Button.new()
-			b_pos.text = "💳 바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
+			b_pos.text = "바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
 			UiStyle.style_button(b_pos, Color("#16a34a"), Color.WHITE, Color("#15803d"), 13)
-			b_pos.pressed.connect(func(): checkout_pos.open_modal())
+			b_pos.pressed.connect(func(): world.walk_and_do("counter"))
 			quick_actions_v.add_child(b_pos)
 
 
@@ -531,20 +490,25 @@ func _show_receipt(receipt: Dictionary) -> void:
 	receipt_overlay.visible = true
 	GameState.modal_paused = true
 	var lines := [
-		"Day %d (%s 주차) 영업 마감" % [int(receipt["day"]), receipt["edition_week"]],
+		"%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]],
 		"----------------------------------------",
 		"방문객 / 실제 판매: %d명 방문 → %d건 판매" % [int(receipt["visitors"]), int(receipt["sold_count"])],
-		"판매 구성: 📡 AI 유입 %d건  ·  ♥ 단골·로컬 %d건" % [int(receipt["ai_sales"]), int(receipt["organic_sales"])],
+		"판매 구성: AI 유입 %d건  ·  단골·로컬 %d건" % [int(receipt["ai_sales"]), int(receipt["organic_sales"])],
 		"매출 합계: +₩%s" % GameState.format_won(int(receipt["gross_revenue"])),
+		"팔린 상품 원가: -₩%s" % GameState.format_won(int(receipt.get("goods_cost", 0))),
 		"임대료 + 인건비: -₩%s" % GameState.format_won(int(receipt["rent_cost"]) + int(receipt["staff_cost"])),
 		"오늘 순이익: %s₩%s" % ["+" if int(receipt["net_profit"]) >= 0 else "", GameState.format_won(int(receipt["net_profit"]))],
 		"마감 잔액: ₩%s" % GameState.format_won(int(receipt["ending_cash"])),
 		"----------------------------------------",
-		"📅 다음 영업일 Day %d 시장 트렌드: %s 주차 적용!" % [int(GameState.data["day"]), GameState.data["active_edition_week"]],
+		"%d일차 시장: GenRank %s 주차" % [int(GameState.data["day"]), GameState.data["active_edition_week"]],
 		"(배치한 매대·남은 재고·미입고 배송박스가 그대로 이월됩니다)",
 	]
+	if int(receipt.get("lost_to_rival", 0)) > 0:
+		lines.insert(3, "옆 가게로 간 손님: %d명 (옆 가게가 더 쌌습니다)" % int(receipt["lost_to_rival"]))
+	if int(receipt.get("lost_to_price", 0)) > 0:
+		lines.insert(3, "비싸서 그냥 나간 손님: %d명" % int(receipt["lost_to_price"]))
 	receipt_body_lbl.text = "\n".join(lines)
-	receipt_next_btn.text = "Day %d 출근하기 →" % int(GameState.data["day"])
+	receipt_next_btn.text = "%d일차 출근하기" % int(GameState.data["day"])
 
 
 ## Live GUI Automated Playtest & Viewport Screenshot Capture Driver
@@ -563,8 +527,8 @@ func _run_live_playtest_capture(out_dir: String) -> void:
 
 	# 2. Move shelf sh-1 from (0,0) -> (4,1) via Build Mode!
 	GameState.set_build_mode("move")
-	GameState.handle_floor_tile_click(0, 0)
-	GameState.handle_floor_tile_click(4, 1)
+	GameState.handle_floor_tile_click(3, 1)
+	GameState.handle_floor_tile_click(23, 4)
 	GameState.set_build_mode("none")
 
 	# 3. Order 2 delivery boxes (5 units each), pick up & stock 1 box today, leave 1 box for Day 2!
@@ -648,7 +612,7 @@ func _run_live_playtest_capture(out_dir: String) -> void:
 		"day2_week": str(GameState.data["active_edition_week"]),
 		"day2_top": day2_top.get("name_ko", ""),
 		"day2_trend_changed": (str(GameState.data["active_edition_week"]) != day1_week_init and str(day2_top["id"]) != str(day1_top_init["id"])),
-		"day2_sh1_pos": [int(sh1_day2.get("col", -1)), int(sh1_day2.get("row", -1))],
+		"day2_sh1_pos": [int(sh1_day2.get("tx", -1)), int(sh1_day2.get("ty", -1))],
 		"day2_carried_boxes": GameState.data["delivery_boxes"].size(),
 		"day2_item0_stock": int(GameState.data["items"][0]["stock"]),
 	}

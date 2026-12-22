@@ -1,0 +1,38 @@
+class_name FurnitureCatalog
+## Every piece of furniture in one table: edit the numbers here, nothing else needs to change.
+## Sizes, slots and costs of the shelf_* pieces and listening_stand are PROVISIONAL (not confirmed yet).
+##
+## size   floor tiles taken when facing forward (shelves and rugs swap both numbers when turned)
+## slots  how many different products a shelf displays
+## place  "" anywhere | "wall" against a wall | "window" front row by the windows | "counter" next to the counter
+## A new size also needs a sprite of about that width, see art_src/build_sprites.py.
+
+const PIECES := [
+	{"id": "shelf_unit", "name_ko": "기본 진열대", "kind": "shelf", "size": Vector2i(4, 1), "slots": 4, "place": "", "cost": 240000, "desc": "어디에나 무난하게 놓는 2단 진열대"},
+	{"id": "shelf_wall", "name_ko": "벽 선반", "kind": "shelf", "size": Vector2i(3, 1), "slots": 6, "place": "wall", "cost": 260000, "desc": "벽에 붙이는 키 큰 선반"},
+	{"id": "shelf_low", "name_ko": "낮은 매대", "kind": "shelf", "size": Vector2i(2, 1), "slots": 3, "place": "", "cost": 140000, "desc": "뒤쪽이 가려지지 않는 낮은 매대"},
+	{"id": "shelf_double", "name_ko": "양면 매대", "kind": "shelf", "size": Vector2i(3, 2), "slots": 12, "place": "", "cost": 420000, "desc": "앞뒤로 6종씩, 가장 많이 담는 매대"},
+	{"id": "shelf_round", "name_ko": "원형 평대", "kind": "shelf", "size": Vector2i(2, 2), "slots": 4, "place": "", "cost": 220000, "desc": "가운데 두고 둘러보는 둥근 평대"},
+	{"id": "shelf_glass", "name_ko": "유리 진열장", "kind": "shelf", "size": Vector2i(2, 1), "slots": 2, "place": "", "cost": 300000, "desc": "비싼 상품이 어울리는 유리 진열장"},
+	{"id": "shelf_window", "name_ko": "창가 진열대", "kind": "shelf", "size": Vector2i(2, 1), "slots": 2, "place": "window", "cost": 180000, "desc": "창문 쪽 맨 윗줄에 놓는 계단식 진열대"},
+	{"id": "shelf_hook", "name_ko": "계산대 옆 걸이", "kind": "shelf", "size": Vector2i(1, 1), "slots": 2, "place": "counter", "cost": 60000, "desc": "계산대에 붙여 놓는 작은 걸이"},
+	{"id": "listening_stand", "name_ko": "청음대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 200000, "desc": "팔지 않는 체험대. 손님이 멈춰서 들어 봅니다"},
+	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
+	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
+	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
+	{"id": "neon_lamp", "name_ko": "무드 플로어 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 140000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
+	{"id": "warm_rug", "name_ko": "포근한 패브릭 러그", "kind": "decor", "size": Vector2i(4, 2), "place": "", "cost": 110000, "desc": "겉모습 장식. 위로 걸어 다닐 수 있습니다"},
+]
+const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "size": Vector2i(4, 1), "place": "", "cost": 0}
+
+
+static func find(def_id: String) -> Dictionary:
+	for p in PIECES:
+		if p["id"] == def_id:
+			return p
+	return COUNTER if def_id == "counter" else {}
+
+
+## Shelves and rugs take turned tiles; other pieces only face the other way.
+static func turns(def_id: String) -> bool:
+	return def_id == "warm_rug" or find(def_id).get("kind", "") == "shelf"

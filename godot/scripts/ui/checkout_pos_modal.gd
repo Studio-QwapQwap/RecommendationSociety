@@ -9,6 +9,8 @@ var header_lbl: Label
 var customer_lbl: Label
 var item_panel: PanelContainer
 var item_lbl: Label
+var customer_pic: TextureRect
+var item_pic: TextureRect
 var scan_btn: Button
 var lcd_lbl: Label
 var pay_box: VBoxContainer
@@ -36,7 +38,7 @@ func _ready() -> void:
 
 	var modal := PanelContainer.new()
 	modal.custom_minimum_size = Vector2(490, 420)
-	modal.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#f6f1e7"), Color("#0f172a"), 18, 4, 0))
+	modal.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 18, 4, 0))
 	center.add_child(modal)
 
 	var v := VBoxContainer.new()
@@ -45,20 +47,20 @@ func _ready() -> void:
 
 	# POS Dark Header
 	var hdr := PanelContainer.new()
-	hdr.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#0f172a"), Color("#0f172a"), 0, 0, 12))
+	hdr.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#3a2430"), 0, 0, 12))
 	v.add_child(hdr)
 	var hh := HBoxContainer.new()
 	hdr.add_child(hh)
 	header_lbl = Label.new()
-	header_lbl.text = "● POS LIVE  |  💳 계산대 바코드 스캐너"
+	header_lbl.text = "계산대 바코드 스캐너"
 	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_lbl.add_theme_color_override("font_color", Color("#4ade80"))
-	header_lbl.add_theme_font_size_override("font_size", 14)
+	UiStyle.set_font(header_lbl, 14)
 	hh.add_child(header_lbl)
 
 	var close_b := Button.new()
 	close_b.text = "닫기 [ESC]"
-	UiStyle.style_button(close_b, Color("#334155"), Color.WHITE, Color("#475569"), 12)
+	UiStyle.style_button(close_b, Color("#6b4a3f"), Color.WHITE, Color("#2a1922"), 12)
 	close_b.pressed.connect(close_modal)
 	hh.add_child(close_b)
 
@@ -76,28 +78,39 @@ func _ready() -> void:
 
 	customer_lbl = Label.new()
 	customer_lbl.add_theme_color_override("font_color", Color("#1c1917"))
-	customer_lbl.add_theme_font_size_override("font_size", 14)
-	bv.add_child(customer_lbl)
+	UiStyle.set_font(customer_lbl, 14)
+	var who := HBoxContainer.new()
+	who.add_theme_constant_override("separation", 10)
+	customer_pic = UiStyle.make_picture(null, 2)
+	who.add_child(customer_pic)
+	who.add_child(customer_lbl)
+	bv.add_child(who)
 
 	item_panel = PanelContainer.new()
 	item_lbl = Label.new()
 	item_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item_lbl.add_theme_color_override("font_color", Color("#1c1917"))
-	item_lbl.add_theme_font_size_override("font_size", 14)
-	item_panel.add_child(item_lbl)
+	UiStyle.set_font(item_lbl, 14)
+	item_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var goods := HBoxContainer.new()
+	goods.add_theme_constant_override("separation", 12)
+	item_pic = UiStyle.make_picture(null, 4)
+	goods.add_child(item_pic)
+	goods.add_child(item_lbl)
+	item_panel.add_child(goods)
 	bv.add_child(item_panel)
 
 	scan_btn = Button.new()
-	scan_btn.text = "🔦 바코드 스캔하기 (클릭 또는 Space)"
+	scan_btn.text = "바코드 스캔하기 (클릭 또는 Space)"
 	scan_btn.pressed.connect(do_scan)
 	bv.add_child(scan_btn)
 
 	# LCD Screen
 	var lcd_panel := PanelContainer.new()
-	lcd_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#0f172a"), Color("#334155"), 10, 2, 10))
+	lcd_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#3a2430"), Color("#6b4a3f"), 10, 2, 10))
 	lcd_lbl = Label.new()
 	lcd_lbl.add_theme_color_override("font_color", Color("#4ade80"))
-	lcd_lbl.add_theme_font_size_override("font_size", 13)
+	UiStyle.set_font(lcd_lbl, 13)
 	lcd_panel.add_child(lcd_lbl)
 	bv.add_child(lcd_panel)
 
@@ -168,8 +181,10 @@ func _refresh_ui() -> void:
 	var price: int = int(current_head["price"])
 	var tip: int = maxi(500, int(round(price * 0.05)))
 
-	header_lbl.text = "● POS LIVE  |  💳 계산대 스캐너 (%d명 대기 중)" % GameState.checkout_queue.size()
-	customer_lbl.text = "🧑 %s  (%s)" % [current_head["citizen_name"], "💵 현금 결제" if is_cash else "💳 카드 결제"]
+	header_lbl.text = "계산대 스캐너 (%d명 대기 중)" % GameState.checkout_queue.size()
+	UiStyle.set_picture(customer_pic, PixelArt.get_character_frames(str(current_head["citizen_id"])).get_frame_texture("idle_down", 0), 2)
+	UiStyle.set_picture(item_pic, PixelArt.get_item_texture(str(item["brand_id"])), 4)
+	customer_lbl.text = "%s  (%s)" % [current_head["citizen_name"], "현금 결제" if is_cash else "카드 결제"]
 
 	item_panel.add_theme_stylebox_override(
 		"panel",
@@ -184,7 +199,7 @@ func _refresh_ui() -> void:
 	]
 
 	scan_btn.disabled = scanned
-	scan_btn.text = "✅ 삐빅! 바코드 스캔 완료" if scanned else "🔦 바코드 스캔하기 (클릭 또는 Space)"
+	scan_btn.text = "삐빅! 바코드 스캔 완료" if scanned else "바코드 스캔하기 (클릭 또는 Space)"
 	UiStyle.style_button(scan_btn, Color("#e7dfd1") if scanned else Color("#0284c7"), Color("#1c1917") if scanned else Color.WHITE, Color.TRANSPARENT, 13)
 
 	if is_cash:
@@ -202,7 +217,7 @@ func _refresh_ui() -> void:
 
 	if not is_cash:
 		var card_b := Button.new()
-		card_b.text = "💳 카드 단말기 승인 (+₩%s)" % GameState.format_won(price + tip)
+		card_b.text = "카드 단말기 승인 (+₩%s)" % GameState.format_won(price + tip)
 		card_b.disabled = not scanned
 		UiStyle.style_button(card_b, Color("#16a34a"), Color.WHITE, Color("#15803d"), 14)
 		card_b.pressed.connect(do_complete_payment)
@@ -216,7 +231,7 @@ func _refresh_ui() -> void:
 			var b := Button.new()
 			b.text = "+₩%s" % GameState.format_won(val)
 			b.disabled = not scanned
-			UiStyle.style_button(b, Color.WHITE, Color("#1c1917"), Color("#cbd5e1"), 12)
+			UiStyle.style_button(b, Color.WHITE, Color("#1c1917"), Color("#a86f45"), 12)
 			var add_v: int = val
 			b.pressed.connect(func():
 				given_change += add_v
@@ -244,7 +259,7 @@ func _refresh_ui() -> void:
 
 		var done_b := Button.new()
 		var exact := (given_change == required_change)
-		done_b.text = "💵 거스름돈 지급 및 결제 완료 (+₩%s)" % GameState.format_won(price + tip) if exact else "거스름돈 ₩%s을 맞춰주세요" % GameState.format_won(required_change)
+		done_b.text = "거스름돈 지급 및 결제 완료 (+₩%s)" % GameState.format_won(price + tip) if exact else "거스름돈 ₩%s을 맞춰주세요" % GameState.format_won(required_change)
 		done_b.disabled = (not scanned) or (not exact)
 		UiStyle.style_button(done_b, Color("#16a34a") if exact else Color("#78716c"), Color.WHITE, Color.TRANSPARENT, 13)
 		done_b.pressed.connect(do_complete_payment)

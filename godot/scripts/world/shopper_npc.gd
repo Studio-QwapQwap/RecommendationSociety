@@ -1,18 +1,9 @@
 extends CharacterBody2D
 class_name ShopperNpc
 ## In-World Shopper State Machine:
-## ENTERING -> TO_SHELF -> BROWSING -> TO_COUNTER -> WAITING_CHECKOUT -> PAYING -> EXITING
+## ENTERING -> (ADMIRING) -> TO_SHELF -> BROWSING -> TO_COUNTER -> WAITING_CHECKOUT -> PAYING -> EXITING -> LEAVING
 
-enum Phase { ENTERING, TO_SHELF, BROWSING, TO_COUNTER, WAITING_CHECKOUT, PAYING, EXITING }
-
-const ARCHETYPE_COLORS := {
-	"ai_devotee": Color("#0284c7"),
-	"trend_chaser": Color("#6366f1"),
-	"rational": Color("#475569"),
-	"taste_driven": Color("#d96b43"),
-	"regular": Color("#d97706"),
-	"explorer": Color("#558038"),
-}
+enum Phase { ENTERING, ADMIRING, TO_SHELF, BROWSING, TO_COUNTER, WAITING_CHECKOUT, PAYING, EXITING, LEAVING }
 
 var event_data: Dictionary = {}
 var phase: Phase = Phase.ENTERING
@@ -22,11 +13,17 @@ var door_pos: Vector2 = Vector2(320, 145)
 var sidewalk_y: float = 98.0
 var exit_x: float = -24.0
 var timer: float = 0.0
+var second_shelf_pos := Vector2.INF # where they go after putting the first product back
+var decor_pos := Vector2.INF # decoration to stop at on the way in
+var find_path: Callable # ShopWorld.find_path: routes around the furniture as it is placed today
+var path: PackedVector2Array = []
+var path_goal := Vector2.INF
 var facing: String = "down"
 
 var sprite: AnimatedSprite2D
-var box_sprite: Sprite2D
-var bubble_lbl: Label
+var item_sprite: Sprite2D
+var bubble: Sprite2D
+var waited: float = 0.0
 
 
 func setup(ev: Dictionary, target_shelf: Vector2, target_counter: Vector2, door: Vector2, start_left: bool) -> void:
@@ -38,34 +35,38 @@ func setup(ev: Dictionary, target_shelf: Vector2, target_counter: Vector2, door:
 	position = Vector2(-18.0 if start_left else 658.0, sidewalk_y)
 
 
-func _ready() -> void:
-	var arch: String = str(event_data.get("archetype", "rational"))
-	var is_reg: bool = bool(event_data.get("is_regular", false))
-	var has_ai: bool = (arch == "ai_devotee" or arch == "trend_chaser")
-	var shirt: Color = ARCHETYPE_COLORS.get(arch, Color("#475569"))
+## The consulted customer is already standing in the shop.
+func start_inside(pos: Vector2, buys: bool) -> void:
+	position = pos
+	phase = Phase.TO_SHELF if buys else Phase.EXITING
 
+
+func _ready() -> void:
 	sprite = AnimatedSprite2D.new()
-	sprite.sprite_frames = PixelArt.build_character_sprite_frames("npc_" + arch, shirt, false, has_ai, is_reg)
-	sprite.position = Vector2(0, -10)
+	sprite.sprite_frames = PixelArt.get_character_frames(str(event_data["citizen_id"]))
+	sprite.position = PixelArt.CHAR_OFFSET
 	sprite.play("walk_right")
 	add_child(sprite)
 
-	box_sprite = Sprite2D.new()
-	box_sprite.texture = PixelArt.get_delivery_box_texture()
-	box_sprite.scale = Vector2(0.55, 0.55)
-	box_sprite.position = Vector2(8, -9)
-	box_sprite.visible = false
-	add_child(box_sprite)
+	item_sprite = Sprite2D.new()
+	if event_data["kind"] == "buy":
+		item_sprite.texture = PixelArt.get_item_texture(str(event_data["item_id"]).split("-", true, 1)[1])
+	item_sprite.position = Vector2(0, -7)
+	item_sprite.visible = false
+	add_child(item_sprite)
 
-	bubble_lbl = Label.new()
-	bubble_lbl.text = str(event_data.get("bubble", ""))
-	bubble_lbl.add_theme_font_size_override("font_size", 7)
-	bubble_lbl.add_theme_color_override("font_color", Color("#1c1917"))
-	bubble_lbl.add_theme_color_override("font_outline_color", Color("#ffffff"))
-	bubble_lbl.add_theme_constant_override("outline_size", 2)
-	bubble_lbl.position = Vector2(-28, -32)
-	bubble_lbl.visible = false
-	add_child(bubble_lbl)
+	bubble = Sprite2D.new()
+	bubble.position = Vector2(0, -38)
+	bubble.visible = false
+	add_child(bubble)
+
+
+func _say(content: String) -> void:
+	bubble.texture = PixelArt.get_bubble_texture(content)
+	if not bubble.visible:
+		bubble.visible = true
+		bubble.scale = Vector2(0.4, 0.4)
+		create_tween().tween_property(bubble, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:
@@ -81,37 +82,89 @@ func _process(delta: float) -> void:
 	match phase:
 		Phase.ENTERING:
 			if _move_toward(Vector2(door_pos.x, door_pos.y + 12.0), spd * delta):
-				phase = Phase.TO_SHELF
+				phase = Phase.TO_SHELF if decor_pos == Vector2.INF else Phase.ADMIRING
+				timer = 1.0 / float(GameState.sim_speed)
+		Phase.ADMIRING:
+			if _walk_to(decor_pos, spd * delta):
+				sprite.play("idle_up")
+				_say("emote_heart")
+				timer -= delta
+				if timer <= 0.0:
+					bubble.visible = false
+					phase = Phase.TO_SHELF
 		Phase.TO_SHELF:
-			if _move_toward(shelf_pos, spd * delta):
+			if _walk_to(shelf_pos, spd * delta):
 				phase = Phase.BROWSING
-				timer = 0.65 / float(GameState.sim_speed)
+				var hesitates: bool = int(event_data.get("ask_place", 1)) != 1 # their AI did not put it first
+				timer = (1.8 if hesitates else 1.1) / float(GameState.sim_speed)
+				var looking_at := str(event_data["put_back_id"] if second_shelf_pos != Vector2.INF else event_data["item_id"])
+				_say("emote_dots" if hesitates else "item_" + looking_at.split("-", true, 1)[1])
 				sprite.play("idle_up")
 		Phase.BROWSING:
 			timer -= delta
 			if timer <= 0.0:
-				box_sprite.visible = true
-				phase = Phase.TO_COUNTER
+				if second_shelf_pos != Vector2.INF:
+					GameState.note_put_back(event_data)
+					_say("emote_sad")
+					shelf_pos = second_shelf_pos
+					second_shelf_pos = Vector2.INF
+					phase = Phase.TO_SHELF
+				elif event_data["kind"] == "too_expensive":
+					GameState.leave_over_price(event_data)
+					_say("emote_sad")
+					phase = Phase.EXITING
+				else:
+					item_sprite.visible = true
+					bubble.visible = false
+					phase = Phase.TO_COUNTER
 		Phase.TO_COUNTER:
-			if _move_toward(counter_pos, spd * delta):
+			if _walk_to(counter_pos, spd * delta):
 				phase = Phase.WAITING_CHECKOUT
 				sprite.play("idle_down")
 				GameState.enqueue_customer_at_counter(event_data)
 		Phase.WAITING_CHECKOUT:
+			var slot := GameState.checkout_queue.find(event_data)
+			if slot >= 0:
+				# Line up beside the counter
+				if _walk_to(counter_pos + Vector2(-15.0 * slot, 0.0), spd * delta):
+					sprite.play("idle_down")
+			waited += delta
+			if waited > 5.0 and not bubble.visible:
+				_say("emote_dots")
 			if GameState.completed_checkout_ids.has(event_data["id"]):
+				if event_data.get("sold_out", false):
+					item_sprite.visible = false
 				phase = Phase.PAYING
-				timer = 0.45
-				bubble_lbl.visible = true
+				timer = 0.9
+				bubble.visible = false
+				if event_data.get("sold_out", false):
+					_say("emote_sad")
+				else:
+					_say("emote_heart" if event_data.get("is_regular", false) or event_data.get("from_hidden_pick", false) else "emote_note")
 		Phase.PAYING:
 			timer -= delta
 			if timer <= 0.0:
 				phase = Phase.EXITING
+				bubble.visible = false
 		Phase.EXITING:
-			if absf(position.y - sidewalk_y) > 4.0:
+			if _walk_to(Vector2(door_pos.x, door_pos.y + 12.0), spd * delta):
+				phase = Phase.LEAVING
+		Phase.LEAVING:
+			if absf(position.y - sidewalk_y) > 1.0:
 				_move_toward(Vector2(door_pos.x, sidewalk_y), spd * delta)
-			else:
-				if _move_toward(Vector2(exit_x, sidewalk_y), spd * delta):
-					queue_free()
+			elif _move_toward(Vector2(exit_x, sidewalk_y), spd * delta):
+				queue_free()
+
+
+func _walk_to(goal: Vector2, step: float) -> bool:
+	if goal != path_goal:
+		path_goal = goal
+		path = find_path.call(position, goal)
+	if path.is_empty():
+		return true
+	if _move_toward(path[0], step):
+		path.remove_at(0)
+	return path.is_empty()
 
 
 func _move_toward(target: Vector2, step: float) -> bool:

@@ -2,6 +2,7 @@ extends Node
 ## GenRank Dynamic Market Provider (Godot 4.7)
 ## - Chronological weekly history (1 real week = 1 game day)
 ## - Deterministic TEST_SNAPSHOT with distinct Day 1 vs Day 2 #1 trends
+## - Measured weeks shipped with the game (res://data/genrank_audio.json, built by scripts/build-godot-genrank.mjs)
 ## - Optional LIVE sync via existing Cloudflare Workers proxy (http://127.0.0.1:8787/api/market)
 ## - Zero API keys ever stored in Godot client
 
@@ -28,6 +29,124 @@ const AI_SURFACES := [
 	{"id": "naver_aitab", "name": "네이버 AI탭"},
 	{"id": "google_aio", "name": "구글 AI 개요"},
 ]
+
+
+var _measured: Dictionary = {}
+
+
+## Real weekly answers. Only audio has them so far.
+func measured() -> Dictionary:
+	if _measured.is_empty():
+		_measured = (load("res://data/genrank_audio.json") as JSON).data
+	return _measured
+
+
+func has_measured(sector_id: String) -> bool:
+	return sector_id == "electronics"
+
+
+## One real counterpart per product, drawn once per playthrough: {brand_id: {"entities": [...], "questions": [...]}}.
+## A real product is never used twice; empty questions means every question.
+func draw_mapping(rng: RandomNumberGenerator) -> Dictionary:
+	var used := {}
+	var out := {}
+	for p in measured()["products"]:
+		var pool: Array = []
+		for group in p["candidates"]:
+			var free: Array = group.filter(func(e): return not used.has(e))
+			if not free.is_empty():
+				pool.append(free)
+		var pick: Array = pool[rng.randi() % pool.size()]
+		for e in pick:
+			used[e] = true
+		out[p["brand_id"]] = {"entities": pick, "questions": p["questions"]}
+	return out
+
+
+## The products one AI named that week, best first (at most five).
+func answer(week: String, question: String, ai: String) -> Array:
+	return measured()["answers"].get(week, {}).get(question, {}).get(ai, [])
+
+
+## Weekly standing of the shop's products, worked out from the real answers: an answer counts by its AI's weight,
+## divided by the place it gives the product. This is the game's own figure, not a GenRank score.
+func build_measured_snapshot(mapping: Dictionary) -> Dictionary:
+	var history_weeks: Array = []
+	var prev_scores := {}
+	var prev_major := ""
+	for w in measured()["weeks"]:
+		var week := str(w["week_start"])
+		var ver := str(w["methodology_version"])
+		var is_break := prev_major != "" and ver.get_slice(".", 0) != prev_major
+		prev_major = ver.get_slice(".", 0)
+		var entries: Array = []
+		var scores := {}
+		for brand_id in mapping:
+			var m: Dictionary = mapping[brand_id]
+			var score := 0.0
+			var firsts := 0
+			var named := 0
+			for q in measured()["questions"]:
+				if not m["questions"].is_empty() and not m["questions"].has(q["slug"]):
+					continue
+				for ai in w["weights"]:
+					var ids := answer(week, q["slug"], ai)
+					for i in range(ids.size()):
+						if m["entities"].has(ids[i]):
+							score += float(w["weights"][ai]) / float(i + 1)
+							named += 1
+							firsts += 1 if i == 0 else 0
+							break
+			scores[brand_id] = score
+			if named > 0:
+				entries.append({"entity_id": "real:" + str(brand_id), "score": score, "firsts": firsts, "named": named})
+		entries.sort_custom(func(a, b): return a["score"] > b["score"])
+		for i in range(entries.size()):
+			var e: Dictionary = entries[i]
+			var before := float(prev_scores.get(str(e["entity_id"]).trim_prefix("real:"), 0.0))
+			e["rank"] = i + 1
+			e["ai_visibility"] = clampf(pow(float(e["score"]) / float(entries[0]["score"]), 0.72), 0.1, 1.0)
+			# Scores from different methodologies are not compared
+			e["trend_momentum"] = 0.0 if prev_scores.is_empty() or is_break else clampf((float(e["score"]) - before) / maxf(before, 0.1), -1.0, 1.0)
+		prev_scores = scores
+		history_weeks.append({
+			"week_start": week,
+			"methodology_version": "v" + ver,
+			"is_major_break": is_break,
+			"entries": entries,
+		})
+	return {
+		"source_key": "",
+		"status": "MEASURED",
+		"attribution": "GenRank.com",
+		"week_start": history_weeks[0]["week_start"],
+		"methodology_version": history_weeks[0]["methodology_version"],
+		"entries": history_weeks[0]["entries"],
+		"history_weeks": history_weeks,
+	}
+
+
+## Which AI each of n citizens asks, in proportion to the AIs' latest weights.
+func share_out_ais(n: int, rng: RandomNumberGenerator) -> Array:
+	var weights: Dictionary = measured()["weeks"][-1]["weights"]
+	var total := 0.0
+	for s in AI_SURFACES:
+		total += float(weights[s["id"]])
+	var out: Array = []
+	var offset := rng.randf()
+	for i in range(n):
+		var at := (float(i) + offset) / float(n) * total
+		for s in AI_SURFACES:
+			at -= float(weights[s["id"]])
+			if at < 0.0 or s == AI_SURFACES[-1]:
+				out.append(s)
+				break
+	for i in range(n - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var t = out[i]
+		out[i] = out[j]
+		out[j] = t
+	return out
 
 
 func build_test_snapshot(source_key: String) -> Dictionary:

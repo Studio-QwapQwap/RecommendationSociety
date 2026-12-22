@@ -1,0 +1,63 @@
+/**
+ * Packs the public GenRank audio data for the Godot game.
+ *
+ *   node scripts/build-godot-genrank.mjs
+ *
+ * In:  data/genrank/audio/audio_weekly.json, data/genrank/audio/product_mapping_draft.json
+ * Out: godot/data/genrank_audio.json
+ * Each AI answer keeps its first five products as ids. Real product names stay out: the shop never shows them.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
+const weekly = read('data/genrank/audio/audio_weekly.json');
+const mapping = read('data/genrank/audio/product_mapping_draft.json');
+
+const SCAN = 5;
+// Only the AIs measured in every week; Copilot and Google AI Mode stopped at the end of November.
+const AIS = { chatgpt: 'chatgpt', naver_briefing: 'naver_briefing', claude: 'claude', gemini: 'gemini', naver_ai_tab: 'naver_aitab', google_overview: 'google_aio' };
+const BRANDS = { cloudpod: 'rb-3', callbud: 'au-call', mute_zone: 'au-quiet', thrift_bean: 'au-bean' };
+
+// Customers ask only the questions our products are paired with; the other two were not part of the mapping.
+const homes = new Set(mapping.products.map((p) => p.question_home));
+const answers = {};
+for (const a of weekly.answers) {
+  if (!AIS[a.ai] || !homes.has(a.question)) continue;
+  const products = [...a.picks]
+    .sort((x, y) => x.rank - y.rank)
+    .map((p) => p.entity)
+    .filter((id) => weekly.entities[id]?.type === 'product')
+    .slice(0, SCAN);
+  ((answers[a.week] ??= {})[a.question] ??= {})[AIS[a.ai]] = products;
+}
+
+const products = mapping.products
+  .filter((p) => !p.untracked)
+  .map((p) => {
+    if (!BRANDS[p.key]) throw new Error(`No game product for ${p.key}`);
+    return {
+      brand_id: BRANDS[p.key],
+      questions: p.questions === 'all' ? [] : p.questions,
+      candidates: p.candidates.map((group) => group.map((e) => e.entity)),
+    };
+  });
+
+const out = {
+  source: weekly.source,
+  retrieved: weekly.retrieved,
+  mapping_status: mapping.status,
+  questions: weekly.questions.filter((q) => homes.has(q.slug)).map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page })),
+  weeks: weekly.weeks.map((w) => ({
+    week_start: w.week_start,
+    methodology_version: w.methodology_version,
+    weights: Object.fromEntries(Object.entries(AIS).map(([src, id]) => [id, w.weights[src]])),
+  })),
+  products,
+  answers,
+};
+fs.mkdirSync(path.join(ROOT, 'godot/data'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_audio.json'), JSON.stringify(out) + '\n');
+console.log(`${out.weeks.length} weeks, ${products.length} products`);

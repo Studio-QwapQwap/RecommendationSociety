@@ -1,0 +1,533 @@
+"""Builds every sprite in assets/sprites. Run: python art_src/build_sprites.py
+Props go through the pixel-dot-art skill (.agents/skills/pixel-dot-art): one palette, top-left light,
+tinted outlines, no stray pixels. Characters, products, icons and tiles are placed pixel by pixel here.
+"""
+import json, os, subprocess, sys, tempfile
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'assets', 'sprites')
+DOT = os.path.join(HERE, '..', '..', '.agents', 'skills', 'pixel-dot-art', 'scripts', 'dot.py')
+
+PAL = {
+    'ink': '#3a2430',
+    'w0': '#5c3226', 'w1': '#8f5230', 'w2': '#c07f45', 'w3': '#e3ae6b', 'w4': '#f7d9a0',
+    'r0': '#7a2438', 'r1': '#b8373f', 'r2': '#e2604a', 'r3': '#f79a6b',
+    'g0': '#1f4a3d', 'g1': '#2f7a45', 'g2': '#5cae4b', 'g3': '#a4d65e',
+    'b0': '#223a6b', 'b1': '#2f66ad', 'b2': '#4a9fdf', 'b3': '#8fd7f2',
+    's0': '#5a5a78', 's1': '#8f93ad', 's2': '#c5cbd8', 's3': '#eef0ea', 's4': '#ffffff',
+    'y1': '#d98b2b', 'y2': '#f7c53b', 'y3': '#fff0a0',
+    'p1': '#c4587f', 'p2': '#f08aa8', 'v1': '#6b4a9e', 'v2': '#a47bd0',
+    'k1': '#e39a72', 'k2': '#f9cfa3', 'k3': '#ffe6c7',
+}
+RAMP = {
+    'w': ['ink', 'w0', 'w1', 'w2', 'w3', 'w4'], 'r': ['ink', 'r0', 'r1', 'r2', 'r3', 'w4'],
+    'g': ['ink', 'g0', 'g1', 'g2', 'g3', 'y3'], 'b': ['ink', 'b0', 'b1', 'b2', 'b3', 's4'],
+    's': ['ink', 's0', 's1', 's2', 's3', 's4'], 'y': ['w0', 'w1', 'y1', 'y2', 'y3', 's4'],
+    'v': ['ink', 'b0', 'v1', 'v2', 'p2', 's4'], 'k': ['w0', 'w1', 'k1', 'k2', 'k3', 's4'],
+}
+
+
+def rgba(name):
+    h = PAL[name][1:]
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+# --- pixel grids -------------------------------------------------------------
+KEY = {'#': 'ink', 'w': 's4', 'W': 's3', 'l': 's2', 'm': 's1', 'd': 's0',
+       'r': 'r2', 'R': 'r1', 'o': 'r3', 'y': 'y2', 'Y': 'y1', 'c': 'y3', 'g': 'g2', 'G': 'g1', 'e': 'g3',
+       'b': 'b2', 'B': 'b1', 'N': 'b0', 's': 'b3', 't': 'w2', 'T': 'w1', 'D': 'w0', 'n': 'w3', 'a': 'w4',
+       'p': 'p2', 'P': 'p1', 'v': 'v2', 'V': 'v1', 'k': 'k2', 'K': 'k1'}
+
+
+def grid(rows):
+    w = max(len(r) for r in rows)
+    im = Image.new('RGBA', (w, len(rows)))
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c not in '. ':
+                im.putpixel((x, y), rgba(KEY[c]))
+    return im
+
+
+def outline(im, col='ink'):
+    """1px outline drawn outside the silhouette (4-neighbour, so corners stay clean)."""
+    w, h = im.size
+    src = im.copy()
+    for y in range(h):
+        for x in range(w):
+            if src.getpixel((x, y))[3] == 0 and any(
+                0 <= x + dx < w and 0 <= y + dy < h and src.getpixel((x + dx, y + dy))[3] == 255
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                im.putpixel((x, y), rgba(col))
+    return im
+
+
+PRODUCTS = {  # 10x10, one per brand id
+    'rb-1': ['....##....', '...#dd#...', '..######..', '.#ww#wll#.', '.#ww#wll#.', '.#wbbwll#.', '.#wwwwll#.', '.#wwwlll#.', '..#wlll#..', '...####...'],
+    'rb-2': ['..####....', '.#wlm#....', '.#lmd#....', '.#wlm#....', '.#lmd#....', '#.####.#..', '#..##..#..', '.######...', '...##.....', '.######...'],
+    'rb-3': ['..........', '.########.', '#wwwwwwll#', '#wwwwwwll#', '##########', '#WbWWbWll#', '#WWWWWWll#', '#WWWWWlll#', '.########.', '..........'],
+    'rb-4': ['..........', '##########', '#mlmlmlml#', '#dddddddd#', '#lblmlrlm#', '#dddddddd#', '#mwwwwwwl#', '#dddddddd#', '##########', '..........'],
+    'au-call': ['..........', '.####.....', '#dmmd#....', '#dmmmd#...', '#ddmmd#...', '.#dddd##..', '..###bb##.', '....#BbbB#', '.....####.', '..........'],
+    'au-quiet': ['..######..', '.#vvvvvV#.', '#v######V#', '#v#....#V#', '##......##', '#vV#..#vV#', '#vV#..#vV#', '#vV#..#vV#', '.##....##.', '..........'],
+    'au-bean': ['..........', '..........', '.###..###.', '#eeg##eeg#', '#eggG#eggG', '#ggG##ggG#', '.##G#.##G#', '..##...##.', '..........', '..........'],
+    'au-wire': ['..........', '.##....##.', '#yY#..#yY#', '#YY#..#YY#', '.##....##.', '.#......#.', '..#....#..', '...#..#...', '....##....', '....##....'],
+    'au-tip': ['..........', '...####...', '..#pppP#..', '..#pppP#..', '...#pP#...', '..#pppP#..', '.#ppppPP#.', '.#pppPPP#.', '..######..', '..........'],
+    'ck-1': ['..........', '......##..', '....##tt#.', '...#ntttT#', '..#nntttT#', '..#ntttT#.', '..#tttT#..', '.##TT##...', '#ww##.....', '.##.......'],
+    'ck-2': ['..........', '......##..', '....##rr#.', '...#orrrR#', '..#oorgrR#', '..#orrrR#.', '..#rgrR#..', '.##RR##...', '#ww##.....', '.##.......'],
+    'ck-3': ['..........', '..##......', '.#yy##....', '#cyyyy##..', '#yyyyyyY#.', '.#YyyyYYY#', '..##YYYY#.', '....####..', '..........', '..........'],
+    'ck-4': ['..........', '......##..', '....##TT#.', '...#tTTTD#', '..#ttTaTD#', '..#tTTTD#.', '..#TaTD#..', '.##DD##...', '#ww##.....', '.##.......'],
+    'cf-1': ['.....##...', '....#r#...', '.#######..', '#wwwwwll#.', '.#TTTTD#..', '.#yyyyY#..', '.#yyyyY#..', '.#TTTTD#..', '.#TTTD#...', '..####....'],
+    'cf-2': ['..........', '..####....', '.#wwww#...', '#wwwwwl#..', '#######...', '#naant###.', '#naant#.#.', '#nnntt###.', '.#ttt#....', '..###.....'],
+    'cf-3': ['...##.....', '..#DD#....', '..#ll#....', '..#TT#....', '.#TTTD#...', '.#aaan#...', '.#aaan#...', '.#TTTD#...', '.#TTDD#...', '..####....'],
+    'cf-4': ['..........', '.#######..', '.#aaaan#..', '..#nnt#...', '...#t#....', '..#sss#...', '.#sTTTs##.', '.#TTTTD#.#', '.#TTTDD##.', '..#####...'],
+    'sm-1': ['..........', '..........', '.########.', '#eeeeeegg#', '#G#G#G#Gg#', '#eggggggG#', '#eggggggG#', '#ggggggGG#', '.########.', '..........'],
+    'sm-2': ['..........', '..#####...', '.#ssbbB#..', '#sb###bB#.', '#s#...#B#.', '#b#...#B#.', '#bb###BB##', '.#bbBBBww#', '..#######.', '..........'],
+    'sm-3': ['...####...', '..#dddd#..', '.########.', '.#ppppPP#.', '.#ppppPP#.', '..#wwwl#..', '..#pppP#..', '..#pppP#..', '..#pPPP#..', '...####...'],
+    'sm-4': ['..#...#...', '.#w#.#w#..', '.#w#.#w#..', '.#e#.#o#..', '.#n#.#n#..', '.#n#.#n#..', '##########', '#rrrrrrRR#', '#ryyrrrRR#', '.########.'],
+}
+
+ICONS = {
+    'coin': ['...####...', '..#yyyy#..', '.#ycyyyY#.', '#ycy##yyY#', '#yyy#yyyY#', '#yyyy#yyY#', '#yyy##yYY#', '.#yyyyYY#.', '..#YYYY#..', '...####...'],
+    'sun': ['....#.....', '.#..#..#..', '..####....', '..#yyy#...', '###ycyy###', '..#yyyy#..', '..#yyy#...', '..####.#..', '.#..#.....', '....#.....'],
+    'rain': ['..........', '...###....', '..#www##..', '.#wwwwll#.', '#wwwwwlll#', '.########.', '..b..b..b.', '.b..b..b..', '..b..b..b.', '..........'],
+    'star': ['....##....', '....##....', '...#yy#...', '####yy####', '#cyyyyyyY#', '.#yyyyyY#.', '..#yyyY#..', '..#yyyY#..', '.#yY##YY#.', '.###..###.'],
+    'heart': ['..........', '.###..###.', '#ppr##rrR#', '#prrrrrrR#', '#rrrrrrRR#', '.#rrrrRR#.', '..#rrRR#..', '...#RR#...', '....##....', '..........'],
+    'antenna': ['#..#..#..#', '#.#.##.#.#', '#.#.##.#.#', '#..#bb#..#', '....##....', '...#ss#...', '...#bb#...', '..#sbbB#..', '..#bbBB#..', '.########.'],
+    'hammer': ['..........', '..######..', '.#llllmm#.', '#wlllmmmd#', '.###tt###.', '...#nt#...', '...#nt#...', '...#nT#...', '...#tT#...', '...####...'],
+    'pc': ['.########.', '#wwwwwwll#', '#wsbbbbBl#', '#wbsbbbBl#', '#wbbsbbBl#', '#wBBBBBBl#', '#llllllmm#', '.########.', '..#mmdd#..', '.########.'],
+    'door': ['.#######..', '.#nnnnT#..', '.#nssnT#..', '.#nssnT#..', '.#nnnnT#..', '.#nnyyT#..', '.#nnyyT#..', '.#nnnnT#..', '.#nnnnT#..', '##########'],
+    'home': ['....##....', '...#rr#...', '..#rrrr#..', '.#orrrrR#.', '#########.', '.#aaaaan#.', '.#aa##bn#.', '.#aaTTbn#.', '.#aaTTan#.', '.########.'],
+    'sound': ['....#.....', '...##..#..', '####w#..#.', '#lww#.#.#.', '#lwww#.#.#', '#lwww#.#.#', '#lww#.#.#.', '####w#..#.', '...##..#..', '....#.....'],
+    'mute': ['....#.....', '...##.....', '####w#r..r', '#lwww#rr.r', '#lwww#.rr.', '#lwww#.rr.', '#lwww#rr.r', '####w#r..r', '...##.....', '....#.....'],
+    'speed': ['..........', '#....#....', '##...##...', '#y#..#y#..', '#yy#.#yy#.', '#yY#.#yY#.', '#Y#..#Y#..', '##...##...', '#....#....', '..........'],
+    'broom': ['.......##.', '......#n#.', '.....#n#..', '....#n#...', '..##r#....', '.#yyr#....', '#yyyy#....', '#yYyY#....', '#Y#Y#.....', '.#.#......'],
+}
+
+EMOTES = {  # drawn inside a speech bubble
+    'heart': ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
+    'dots': ['.......', '.......', '#.#.#..', '#.#.#..', '.......', '.......'],
+    'sad': ['.#...#.', '.#...#.', '.b.....', '.b###..', '.#...#.', '.......'],
+    'ask': ['..BBB..', '.B...B.', '....BB.', '...B...', '.......', '...B...'],
+    'note': ['...###.', '...#.#.', '...#.#.', '.###.##', '.##.###', '.......'],
+}
+
+# --- characters --------------------------------------------------------------
+SKIN = [('k1', 'k2', 'k3'), ('w2', 'k1', 'k2')]
+HAIR = {'black': ('ink', 's0'), 'brown': ('w0', 'w1'), 'chest': ('w1', 'w2'), 'blond': ('y1', 'y2'),
+        'red': ('r0', 'r1'), 'grey': ('s1', 's2'), 'navy': ('b0', 'b1'), 'violet': ('v1', 'v2')}
+TOP = {'red': ('r1', 'r2', 'r3'), 'blue': ('b1', 'b2', 'b3'), 'green': ('g1', 'g2', 'g3'), 'yellow': ('y1', 'y2', 'y3'),
+       'white': ('s2', 's3', 's4'), 'violet': ('v1', 'v2', 'p2'), 'pink': ('p1', 'p2', 'k3'), 'navy': ('ink', 'b0', 'b1'),
+       'wood': ('w1', 'w2', 'w3'), 'grey': ('s0', 's1', 's2')}
+FW, FH = 24, 30
+
+
+def character(d, f, look):
+    """d: down/up/left/right, f: 0 stand, 1/2 step. Two-and-a-half heads tall, feet on row 28."""
+    im = Image.new('RGBA', (FW, FH))
+    dr = ImageDraw.Draw(im)
+    side = d in ('left', 'right')
+    sk = SKIN[look.get('skin', 0)]
+    hd, hm = HAIR[look['hair']]
+    td, tm, tl = TOP[look['top']]
+    pd, pm = look.get('pants', ('b0', 'b1'))
+    bob = 1 if f else 0
+    R = lambda x0, y0, x1, y1, c: dr.rectangle([x0, y0, x1, y1], fill=rgba(c)) if x1 >= x0 and y1 >= y0 else None
+
+    # legs: the lifted foot is shorter
+    l_up, r_up = (2 if f == 1 else 0), (2 if f == 2 else 0)
+    if side:
+        a, b = {0: (0, 0), 1: (-2, 2), 2: (2, -2)}[f]
+        R(11 + b, 24, 13 + b, 27, pd); R(11 + b, 27, 14 + b, 27, 'ink')
+        R(10 + a, 24, 12 + a, 27, pm); R(10 + a, 27, 13 + a, 27, 'w0')
+    else:
+        R(8, 24, 10, 27 - l_up, pm); R(8, 27 - l_up, 10, 27 - l_up, 'w0')
+        R(13, 24, 15, 27 - r_up, pd); R(13, 27 - r_up, 15, 27 - r_up, 'w0')
+
+    # torso
+    y = 16 + bob
+    if side:
+        R(8, y, 14, y + 8, tm); R(8, y, 10, y + 6, td); R(12, y, 14, y + 1, tl)
+        if look.get('skirt'):
+            R(7, y + 6, 15, y + 9, pm)
+        if look.get('apron'):
+            R(12, y + 1, 14, y + 8, 's3'); R(9, y + 4, 11, y + 4, 's2')
+        ax = {0: 0, 1: 2, 2: -2}[f]
+        R(10 + ax, y + 2, 12 + ax, y + 5, td); R(10 + ax, y + 6, 12 + ax, y + 7, sk[1])
+    else:
+        R(7, y, 16, y + 8, tm); R(7, y, 9, y + 2, tl); R(14, y + 3, 16, y + 8, td)
+        if look.get('skirt'):
+            R(6, y + 6, 17, y + 9, pm); R(14, y + 6, 17, y + 9, pd)
+        if look.get('apron') and d == 'down':
+            R(9, y + 1, 14, y + 8, 's3'); R(13, y + 2, 14, y + 8, 's2'); R(9, y, 9, y + 1, 's3'); R(14, y, 14, y + 1, 's2')
+            R(10, y + 5, 12, y + 6, 'r2')
+        elif look.get('apron'):
+            R(7, y + 4, 16, y + 4, 's3'); R(11, y + 4, 12, y + 7, 's2')
+        elif look.get('stripe'):
+            R(7, y + 3, 16, y + 3, look['stripe']); R(7, y + 6, 16, y + 6, look['stripe'])
+        elif look.get('open') and d == 'down':
+            R(11, y, 12, y + 8, look['open'])
+        la, ra = (1 if f == 1 else 0), (1 if f == 2 else 0)
+        R(5, y + 1 - la, 6, y + 5 - la, tm); R(5, y + 6 - la, 6, y + 7 - la, sk[1])
+        R(17, y + 1 - ra, 18, y + 5 - ra, td); R(17, y + 6 - ra, 18, y + 7 - ra, sk[0])
+
+    # head: 14 wide, rounded corners
+    y = 3 + bob
+    x0, x1 = (5, 18)
+    R(x0 + 1, y, x1 - 1, y + 12, sk[1]); R(x0, y + 2, x1, y + 10, sk[1])
+    R(x0 + 1, y + 11, x1 - 1, y + 12, sk[0]); R(x1, y + 6, x1, y + 10, sk[0])
+    style = look['style']
+    if d == 'up':
+        R(x0 + 1, y, x1 - 1, y + 10, hm); R(x0, y + 2, x1, y + 9, hm)
+        R(x0 + 3, y + 1, x0 + 7, y + 2, hm if hm != 's0' else 's0'); R(x0 + 2, y + 9, x1 - 2, y + 10, hd); R(x1 - 1, y + 4, x1, y + 9, hd)
+    elif d == 'down':
+        R(x0 + 1, y, x1 - 1, y + 3, hm); R(x0, y + 2, x1, y + 4, hm)
+        R(x0, y + 5, x0, y + 7, hm); R(x1, y + 4, x1, y + 7, hd)
+        if style in ('short', 'spiky'):
+            for i in range(x0 + 1, x1, 3):
+                R(i, y + 4, i + 1, y + 5, hm)
+        elif style == 'part':
+            R(x0 + 1, y + 4, x0 + 3, y + 6, hm); R(x0 + 4, y + 4, x0 + 6, y + 5, hm); R(x1 - 2, y + 4, x1 - 1, y + 5, hd)
+        else:
+            R(x0 + 1, y + 4, x1 - 1, y + 5, hm); R(x0 + 1, y + 5, x1 - 1, y + 5, hd)
+        # face
+        for ex in (x0 + 3, x1 - 4):
+            R(ex, y + 7, ex + 1, y + 9, 'ink'); R(ex, y + 7, ex, y + 7, 's4')
+        R(x0 + 1, y + 10, x0 + 2, y + 10, 'p2'); R(x1 - 2, y + 10, x1 - 1, y + 10, 'p2')
+        R(11, y + 11, 12, y + 11, 'r1')
+        if look.get('glasses'):
+            for ex in (x0 + 2, x1 - 5):
+                dr.rectangle([ex, y + 6, ex + 3, y + 10], outline=rgba('s0'))
+            R(x0 + 6, y + 7, x1 - 6, y + 7, 's0')
+        if look.get('beard'):
+            R(x0 + 2, y + 11, x1 - 2, y + 12, hm); R(11, y + 11, 12, y + 11, 'r1')
+    else:  # drawn facing right
+        R(x0 + 1, y, x1 - 1, y + 3, hm); R(x0, y + 2, x1 - 1, y + 4, hm); R(x0, y + 4, x0 + 6, y + 8, hm)
+        R(x0 + 1, y + 9, x0 + 4, y + 9, hd); R(x0, y + 6, x0 + 1, y + 8, hd)
+        R(x1 - 4, y + 4, x1 - 1, y + 4 + (1 if style != 'part' else 0), hm)
+        R(x0 + 7, y + 8, x0 + 7, y + 9, sk[0])
+        R(x1 - 3, y + 7, x1 - 2, y + 9, 'ink'); R(x1 - 3, y + 7, x1 - 3, y + 7, 's4')
+        R(x1 - 4, y + 10, x1 - 3, y + 10, 'p2')
+        if look.get('glasses'):
+            dr.rectangle([x1 - 4, y + 6, x1 - 1, y + 10], outline=rgba('s0')); R(x0 + 7, y + 7, x1 - 5, y + 7, 's0')
+        if look.get('beard'):
+            R(x0 + 7, y + 11, x1 - 1, y + 12, hm)
+    # hair extras
+    if style == 'spiky':
+        for i in (6, 9, 12, 15):
+            R(i, y - 1, i + 1, y - 1, hm)
+        R(10, y - 2, 11, y - 2, hm)
+    if style == 'bob' or style == 'long':
+        n = 11 if style == 'bob' else 16
+        if side:
+            R(x0, y + 5, x0 + 4, y + n, hm); R(x0, y + n - 2, x0 + 4, y + n, hd)
+        elif d == 'down':
+            R(x0 - 1, y + 4, x0, y + n, hm); R(x1, y + 4, x1 + 1, y + n, hd)
+        else:
+            R(x0 - 1, y + 4, x1 + 1, y + n, hm); R(x0 + 1, y + n - 1, x1 + 1, y + n, hd)
+    if style == 'bun':
+        R(9, y - 2, 14, y - 1, hm); R(13, y - 1, 14, y - 1, hd)
+    if style == 'tail':
+        if side:
+            R(x0 - 3, y + 4, x0 - 1, y + 11, hm); R(x0 - 3, y + 9, x0 - 2, y + 12, hd)
+        elif d == 'up':
+            R(10, y + 4, 13, y + 14, hd); R(10, y + 4, 11, y + 12, hm)
+        else:
+            R(x1 + 1, y + 4, x1 + 2, y + 10, hd)
+    if style == 'cap':
+        cd, cm, cl = TOP[look.get('cap', 'red')]
+        R(x0 + 1, y - 1, x1 - 1, y + 3, cm); R(x0, y + 1, x1, y + 3, cm); R(x0 + 2, y, x0 + 5, y + 1, cl); R(x0, y + 3, x1, y + 3, cd)
+        if side:
+            R(x1, y + 3, x1 + 3, y + 4, cd)
+        elif d == 'down':
+            R(x0 + 1, y + 4, x1 - 1, y + 5, cd)
+    if look.get('phone') and d != 'up':
+        px, py = (15, 22) if side else (17, 21)
+        R(px, py + bob, px + 2, py + 4 + bob, 'b0'); R(px, py + 1 + bob, px + 1, py + 3 + bob, 'b3')
+    im = outline(im)
+    if d == 'left':
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    base = Image.new('RGBA', (FW, FH))
+    ImageDraw.Draw(base).ellipse([5, 26, 18, 29], fill=(58, 36, 48, 70))
+    base.alpha_composite(im)
+    return base
+
+
+LOOKS = {
+    'player': dict(hair='brown', style='spiky', top='red', apron=True),
+    'cit-0': dict(hair='black', style='short', top='blue', phone=True, stripe='s4'),
+    'cit-1': dict(hair='grey', style='part', top='navy', glasses=True, open='s3', pants=('ink', 's0')),
+    'cit-2': dict(hair='chest', style='tail', top='yellow', skirt=True, pants=('g0', 'g1')),
+    'cit-3': dict(hair='violet', style='bob', top='pink', phone=True, skirt=True, pants=('v1', 'v2')),
+    'cit-4': dict(hair='brown', style='cap', cap='green', top='wood', beard=True, pants=('w0', 'w1')),
+    'cit-5': dict(hair='red', style='bun', top='green', skirt=True, pants=('w1', 'w2')),
+    'cit-6': dict(hair='blond', style='long', top='violet', phone=True, pants=('s0', 's1')),
+    'cit-7': dict(hair='navy', style='part', top='white', glasses=True, open='r2', pants=('s0', 's1')),
+    'cit-8': dict(hair='black', style='bob', top='red', skirt=True, pants=('ink', 's0')),
+    'cit-9': dict(hair='chest', style='cap', cap='blue', top='yellow', phone=True, stripe='y1'),
+    'cit-10': dict(hair='grey', style='bun', top='violet', skirt=True, pants=('v1', 'v1'), glasses=True),
+    'cit-11': dict(hair='blond', style='spiky', top='green', open='s4', skin=1, pants=('w0', 'w1')),
+    'staff-cashier': dict(hair='brown', style='tail', top='blue', apron=True),
+    'staff-stocker': dict(hair='black', style='cap', cap='yellow', top='grey', apron=True),
+}
+
+
+def characters():
+    for name, look in LOOKS.items():
+        sheet = Image.new('RGBA', (FW * 3, FH * 4))
+        for row, d in enumerate(('down', 'up', 'left', 'right')):
+            for f in range(3):
+                sheet.paste(character(d, f, look), (f * FW, row * FH))
+        sheet.save(os.path.join(OUT, 'char_%s.png' % name))
+
+
+# --- props through the pixel-dot-art skill -------------------------------------
+def rect(m, x, y, w, h, **k):
+    return dict(type='rect', material=m, ramp=RAMP[m[0]] if m != 'ink' else RAMP['w'], x=x, y=y, w=w, h=h, **{'texture': 'none', 'dither': False, 'group': k.pop('g', m), **k})
+
+
+def ell(m, cx, cy, rx, ry, **k):
+    return dict(type='ellipse', material=m, ramp=RAMP[m[0]], cx=cx, cy=cy, rx=rx, ry=ry, **{'texture': 'none', 'dither': False, 'group': k.pop('g', m), **k})
+
+
+def poly(m, pts, **k):
+    return dict(type='polygon', material=m, ramp=RAMP[m[0]], points=pts, **{'texture': 'none', 'dither': False, 'group': k.pop('g', m), **k})
+
+
+def px(x, y, rows):
+    used = {c for r in rows for c in r if c not in '. '}
+    return dict(type='pixels', x=x, y=y, rows=rows, legend={c: KEY[c] for c in used})
+
+
+TOPF = dict(form='flat', tilt=[0, -0.8])
+FRONT = dict(form='flat')
+
+def side(n, face='w3', top='w4', inner='w1'):
+    """A shelf n tiles long seen end-on, products in a column."""
+    h = n * 16 + 10
+    return ((18, h), [rect(face, 1, h - 16, 16, 15, g='face', tone=0), rect(top, 1, 1, 16, h - 15, g='top', tone=0), rect(inner, 3, 3, 12, h - 19, g='in', tone=-1)])
+
+
+PROPS = {
+    # 60x34, two tiers with room for five 10px products each
+    'shelf_unit': ((60, 34), [
+        rect('w3', 1, 1, 58, 32, g='body', tone=-1), rect('w4', 1, 1, 58, 4, g='top', tone=0),
+        rect('w1', 4, 6, 52, 11, g='in1', tone=-1), rect('w1', 4, 19, 52, 11, g='in2', tone=-1),
+        rect('w4', 3, 16, 54, 2, g='l1', tone=0), rect('w4', 3, 30, 54, 2, g='l2', tone=0)]),
+    'shelf_unit_side': side(4),
+    'shelf_wall': ((46, 46), [
+        rect('w2', 1, 1, 44, 44, g='body', tone=-1), rect('w3', 1, 1, 44, 4, g='top', tone=0),
+        *[rect('w1', 3, 6 + 13 * i, 40, 11, g='in%d' % i, tone=-1) for i in range(3)], *[rect('w3', 2, 16 + 13 * i, 42, 2, g='l%d' % i, tone=0) for i in range(3)]]),
+    'shelf_wall_side': side(3, 'w2', 'w3'),
+    'shelf_low': ((30, 22), [
+        rect('w2', 3, 14, 4, 7, g='a', tone=0), rect('w2', 23, 14, 4, 7, g='b', tone=0), rect('g2', 2, 12, 26, 5, g='cloth', tone=0), rect('w4', 1, 9, 28, 4, g='top', tone=0)]),
+    'shelf_low_side': side(2, 'g2', 'w4', 'w3'),
+    'shelf_double': ((46, 52), [
+        rect('w2', 1, 1, 44, 50, g='body', tone=0), rect('w4', 1, 1, 44, 25, g='deck', tone=0), rect('w3', 3, 3, 40, 21, g='back', tone=-1),
+        rect('w1', 3, 27, 40, 10, g='in1', tone=-1), rect('w1', 3, 39, 40, 10, g='in2', tone=-1),
+        rect('w4', 2, 37, 42, 2, g='l1', tone=0), rect('w4', 2, 48, 42, 2, g='l2', tone=0)]),
+    'shelf_double_side': ((30, 60), [
+        rect('w2', 1, 44, 28, 15, g='face', tone=0), rect('w4', 1, 1, 28, 45, g='top', tone=0), rect('w1', 2, 3, 12, 41, g='in1', tone=-1), rect('w1', 16, 3, 12, 41, g='in2', tone=-1)]),
+    'shelf_round': ((32, 36), [
+        rect('r1', 3, 14, 26, 20, g='skirt', form='cylinder'), ell('w3', 16, 13, 15, 12, g='rim'), ell('w4', 16, 12, 13, 10, g='top', form='flat')]),
+    'shelf_glass': ((30, 28), [
+        rect('w1', 1, 16, 28, 11, g='base', tone=0), rect('s3', 1, 1, 28, 16, g='frame', tone=0), rect('b3', 3, 3, 24, 13, g='glass', tone=0), px(5, 21, ['yyyyyyyyyyyyyyyyyyyy'])]),
+    'shelf_glass_side': side(2, 'w1', 's3', 'b3'),
+    'shelf_window': ((30, 26), [
+        rect('r2', 1, 9, 15, 16, g='s1', tone=0), rect('r3', 1, 9, 15, 3, g='t1', tone=0), rect('r2', 14, 9, 15, 16, g='s2', tone=0), rect('r3', 14, 9, 15, 3, g='t2', tone=0), px(3, 20, ['y..y..y..y..y..y..y..y..y'])]),
+    'shelf_window_side': side(2, 'r2', 'r3', 'r1'),
+    'shelf_hook': ((16, 32), [
+        rect('w3', 1, 1, 14, 27, g='board', tone=0), rect('w1', 2, 3, 12, 23, g='in', tone=-1), rect('s1', 4, 27, 8, 4, g='foot', tone=0)]),
+    'listening_stand': ((30, 34), [
+        rect('w2', 3, 20, 24, 13, g='base', tone=0), rect('w4', 1, 16, 28, 5, g='top', tone=0),
+        rect('s0', 10, 1, 10, 12, g='mon', tone=0), rect('b2', 12, 3, 6, 7, g='scr', tone=0), rect('s0', 14, 12, 2, 5, g='neck', tone=0),
+        px(2, 7, ['.####.', '#....#', '#....#', 'rr..rr', 'rr..rr', 'rr..rr', '..##..', '..##..', '..##..']), px(22, 7, ['.####.', '#....#', '#....#', 'yy..yy', 'yy..yy', 'yy..yy', '..##..', '..##..', '..##..'])]),
+    'counter': ((60, 40), [
+        rect('r2', 2, 15, 56, 23, g='front', tone=0), rect('r1', 2, 33, 56, 5, g='kick', tone=-1),
+        rect('w4', 1, 10, 58, 7, g='top', tone=0),
+        px(8, 21, ['c.....c.....c.....c.....c.....c.....c.....c']), px(8, 27, ['...c.....c.....c.....c.....c.....c.....c']),
+        rect('s3', 7, 1, 19, 11, g='pos', tone=0), px(9, 3, ['NNNNNNNNNNNNNNN', 'NssssssNNNggggN', 'NNNNNNNNNNNNNNN', 'NsssNNNNNNggggN', 'NNNNNNNNNNNNNNN', 'NNNNNNNNNNNNNNN']),
+        rect('s1', 36, 8, 13, 5, g='scan', tone=0), px(38, 10, ['rrrrrrrrr'])]),
+    'pc_desk': ((60, 42), [
+        rect('w2', 3, 20, 54, 20, g='front', tone=0), rect('w1', 7, 25, 15, 15, g='hole', tone=-1),
+        rect('w3', 1, 15, 58, 7, g='top', tone=1), rect('w3', 38, 26, 16, 5, g='d1', tone=0), rect('w3', 38, 33, 16, 5, g='d2', tone=0),
+        px(44, 28, ['DDDD']), px(44, 35, ['DDDD']),
+        rect('s3', 18, 0, 25, 16, g='mon', tone=0), rect('b1', 20, 2, 21, 11, g='scr', tone=0),
+        px(22, 4, ['sssssss....yyyy', '...............', 'sssss.....yyyyy', '...............', 'sssssss..yyyyyy']),
+        rect('s2', 18, 17, 20, 3, g='kb', tone=1), ell('r2', 50, 14, 3, 3.5, g='mug')]),
+    'box': ((18, 18), [
+        poly('w3', [[1, 5], [4, 1], [14, 1], [17, 5]], g='lid', form='flat', tone=1),
+        rect('w3', 1, 5, 16, 12, g='box', tone=0), px(7, 2, ['cccc', 'cccc', 'cccc', 'aaaa', 'aaaa', 'aaaa', 'aaaa']), px(3, 12, ['D.D.', 'DDD.'])]),
+    'monstera_plant': ((30, 40), [
+        poly('r2', [[7, 25], [23, 25], [21, 38], [9, 38]], g='pot', form='cylinder'), rect('r3', 6, 23, 18, 4, g='rim', tone=0),
+        ell('g1', 15, 17, 7, 7, g='l0'), ell('g2', 7, 16, 6, 5, g='l1', rot=-25), ell('g2', 23, 16, 6, 5, g='l2', rot=25),
+        ell('g2', 9, 8, 6, 5, g='l3', rot=20), ell('g2', 21, 8, 6, 5, g='l4', rot=-20), ell('g3', 15, 12, 5, 7, g='l5')]),
+    'chalk_aboard': ((28, 34), [
+        poly('w2', [[4, 1], [24, 1], [27, 33], [1, 33]], g='f', form='flat', tone=0), poly('g0', [[7, 4], [21, 4], [23, 27], [5, 27]], g='b', form='flat', tone=0),
+        px(9, 8, ['cccccccccc', '..........', '..wwwwww..', '..........', '..pp..pp..', '..pppppp..', '...pppp...', '....pp....', '..........', '.wwwwwwww.'])]),
+    'ai_holo_stand': ((28, 40), [
+        rect('s1', 5, 32, 18, 7, g='base', r=1), rect('s3', 8, 29, 12, 4, g='b2', tone=0),
+        rect('b1', 3, 2, 22, 25, g='scr', r=2, tone=0), rect('b0', 5, 4, 18, 21, g='scr2', tone=0),
+        px(8, 7, ['....ss....', '...ssss...', '..ss..ss..', '..........', '....ss....', '....ss....', '..........', '.ssssssss.', '..........', '.sssss....', '..........', '.sssssss..'])]),
+    'neon_lamp': ((24, 42), [
+        ell('s0', 12, 39, 7, 2, g='base'), rect('s1', 11, 16, 3, 23, g='pole', tone=-1),
+        poly('y2', [[7, 2], [17, 2], [22, 17], [2, 17]], g='shade', form='cylinder'), px(5, 14, ['cccccccccccc'])]),
+    'warm_rug': ((60, 34), [
+        rect('r2', 1, 1, 58, 32, g='a', tone=-1, r=2), rect('w4', 4, 4, 52, 26, g='b', tone=0, r=1, line=False), rect('r2', 7, 7, 46, 20, g='c', tone=0, line=False),
+        px(13, 11, ['....a........a........a........a....', '...aaa......aaa......aaa......aaa...', '..aaaaa....aaaaa....aaaaa....aaaaa..', '...aaa......aaa......aaa......aaa...', '....a........a........a........a....', '.....................................', '....a........a........a........a....', '...aaa......aaa......aaa......aaa...', '..aaaaa....aaaaa....aaaaa....aaaaa..', '...aaa......aaa......aaa......aaa...', '....a........a........a........a....'])]),
+    # fixed scenery
+    'fridge': ((26, 50), [
+        rect('s3', 1, 1, 24, 48, g='f', tone=0), rect('b2', 4, 9, 18, 34, g='glass', tone=0), rect('r2', 3, 3, 20, 4, g='sign', tone=0),
+        px(5, 11, ['rr.yy.gg.rr.yy', 'rr.yy.gg.rr.yy', 'rr.yy.gg.rr.yy', 'rr.yy.gg.rr.yy', 'wwwwwwwwwwwwwwww', '..............', 'gg.pp.rr.gg.pp', 'gg.pp.rr.gg.pp', 'gg.pp.rr.gg.pp', 'gg.pp.rr.gg.pp', 'wwwwwwwwwwwwwwww', '..............', 'yy.rr.pp.yy.rr', 'yy.rr.pp.yy.rr', 'yy.rr.pp.yy.rr', 'yy.rr.pp.yy.rr', 'wwwwwwwwwwwwwwww'])]),
+    'crates': ((28, 40), [
+        rect('w2', 3, 4, 20, 16, g='c1', tone=0), px(5, 8, ['DDDDDDDDDDDDDDDD', '................', '................', '................', 'DDDDDDDDDDDDDDDD']),
+        rect('w3', 1, 20, 26, 19, g='c2', tone=0), px(4, 25, ['TTTTTTTTTTTTTTTTTTTT', '....................', '....................', '....................', '....................', 'TTTTTTTTTTTTTTTTTTTT'])]),
+    'window': ((44, 22), [
+        rect('w2', 1, 1, 42, 20, g='f', tone=0), rect('b3', 4, 4, 17, 13, g='g1', tone=0), rect('b3', 23, 4, 17, 13, g='g2', tone=0),
+        px(6, 6, ['....ww', '...ww.', '..ww..', '.ww...']), px(25, 6, ['....ww', '...ww.', '..ww..', '.ww...'])]),
+    'wall_shelf': ((44, 20), [
+        rect('w3', 1, 14, 42, 4, g='b', tone=0),
+        ell('g2', 7, 6, 5, 5, g='p1'), rect('r2', 4, 9, 7, 5, g='p2', tone=0), rect('b2', 14, 4, 5, 10, g='k1', tone=0), rect('y2', 19, 6, 4, 8, g='k2', tone=0), rect('r2', 23, 3, 5, 11, g='k3', tone=0),
+        rect('s3', 31, 6, 9, 8, g='m', tone=0), px(33, 8, ['p..p', 'pppp', '.pp.'])]),
+    'clock': ((16, 16), [ell('w2', 8, 8, 7, 7, g='r'), ell('s3', 8, 8, 5, 5, g='f', form='flat', line=False), px(8, 5, ['#..', '#..', '#..', '###'])]),
+    'poster': ((18, 22), [rect('s3', 1, 1, 16, 20, g='p', tone=1), px(3, 3, ['rrrrrrrrrrrr', 'rrrrrrrrrrrr', '............', '...yyyyyy...', '..yy#yy#yy..', '..yyyyyyyy..', '..yy####yy..', '...yyyyyy...', '............', '.BBBBBBBBBB.', '............', '.BBBBBB.....'])]),
+    'tree': ((38, 50), [
+        rect('w1', 16, 34, 6, 14, g='t', form='cylinder'), ell('g1', 19, 24, 15, 11, g='c', contrast=.8), ell('g2', 12, 17, 9, 9, g='c', contrast=.8), ell('g2', 26, 17, 9, 9, g='c', contrast=.8), ell('g2', 19, 11, 10, 9, g='c', contrast=.8),
+        px(10, 12, ['ee...', '.ee..']), px(22, 8, ['ee.', '.e.']), px(25, 21, ['ee.', '.e.'])]),
+    'street_lamp': ((14, 48), [rect('s0', 6, 12, 3, 34, g='p', tone=0), rect('s0', 3, 44, 9, 3, g='b', tone=0), rect('y3', 3, 3, 9, 9, g='l', tone=0), rect('s0', 2, 1, 11, 3, g='h', tone=0)]),
+}
+
+
+def props():
+    with tempfile.TemporaryDirectory() as tmp:
+        pal = os.path.join(tmp, 'recsoc.json')
+        json.dump(dict(id='recsoc', name='recsoc', colors=[dict(name=k, hex=v) for k, v in PAL.items()], ramps={}), open(pal, 'w'))
+        for name, (size, shapes) in PROPS.items():
+            sc = os.path.join(tmp, name + '.json')
+            json.dump(dict(name=name, size=list(size), palette=pal, shapes=shapes), open(sc, 'w'))
+            r = subprocess.run([sys.executable, DOT, 'render', sc, '--out', tmp], capture_output=True, text=True, encoding='utf-8', errors='replace', env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'PYTHONDONTWRITEBYTECODE': '1'})
+            if r.returncode:
+                sys.exit('%s: %s' % (name, r.stderr or r.stdout))
+            Image.open(os.path.join(tmp, name + '.png')).convert('RGBA').save(os.path.join(OUT, 'prop_%s.png' % name))
+
+
+# --- buildings and tiles ---------------------------------------------------------
+def building(name, w, wall, roof, awning, floors=1):
+    h = 62
+    im = Image.new('RGBA', (w, h))
+    d = ImageDraw.Draw(im)
+    R = lambda x0, y0, x1, y1, c: d.rectangle([x0, y0, x1, y1], fill=rgba(c))
+    R(0, 6, w - 1, h - 1, 'ink'); R(1, 7, w - 2, h - 2, wall[1]); R(1, 7, 3, h - 2, wall[2]); R(w - 4, 7, w - 2, h - 2, wall[0])
+    for yy in range(14, h - 24, 6):
+        for xx in range(5 + (yy // 6 % 2) * 7, w - 8, 14):
+            R(xx, yy, xx + 4, yy, wall[0])
+    R(0, 2, w - 1, 9, 'ink'); R(1, 3, w - 2, 5, roof[2]); R(1, 6, w - 2, 8, roof[1])
+    for xx in range(8, w - 14, 22):  # upstairs windows
+        R(xx, 14, xx + 12, 25, 'ink'); R(xx + 1, 15, xx + 11, 24, 'b2'); R(xx + 1, 15, xx + 5, 18, 'b3'); R(xx + 6, 15, xx + 6, 24, 's3'); R(xx - 1, 26, xx + 13, 27, 's3')
+    # striped awning
+    for i, xx in enumerate(range(3, w - 3, 6)):
+        c = awning if i % 2 == 0 else ('s2', 's3', 's4')
+        x1 = min(xx + 5, w - 4)
+        R(xx, 32, x1, 37, c[1]); R(xx, 32, x1, 33, c[2]); R(xx, 38, x1, 39, c[0])
+    d.line([2, 31, w - 3, 31], fill=rgba('ink')); d.line([3, 40, w - 4, 40], fill=rgba('ink'))
+    # shop window + door
+    R(6, 42, w - 26, h - 5, 'ink'); R(7, 43, w - 27, h - 6, 'b2'); R(7, 43, w // 2 - 8, 47, 'b3')
+    for i, xx in enumerate(range(10, w - 34, 9)):
+        c = ('r2', 'y2', 'g2', 'p2')[i % 4]
+        R(xx, h - 12, xx + 5, h - 6, c); R(xx, h - 12, xx + 5, h - 11, 's4')
+    R(w - 21, 42, w - 8, h - 2, 'ink'); R(w - 20, 43, w - 9, h - 2, 'w1'); R(w - 18, 45, w - 11, 52, 'b3'); R(w - 11, 54, w - 11, 55, 'y2')
+    im.save(os.path.join(OUT, 'bld_%s.png' % name))
+
+
+def tile(name, base, fn, size=32):
+    im = Image.new('RGBA', (size, size), rgba(base) if isinstance(base, str) else base)
+    fn(ImageDraw.Draw(im))
+    im.save(os.path.join(OUT, 'tile_%s.png' % name))
+
+
+def hx(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def tiles():
+    def checker(a, b, hi, lo):
+        def f(d):
+            for i in range(2):
+                for j in range(2):
+                    x, y = i * 16, j * 16
+                    d.rectangle([x, y, x + 15, y + 15], fill=hx(a if (i + j) % 2 == 0 else b))
+                    d.line([x, y, x + 14, y], fill=hx(hi)); d.line([x, y, x, y + 14], fill=hx(hi))
+                    d.line([x, y + 15, x + 15, y + 15], fill=hx(lo)); d.line([x + 15, y, x + 15, y + 15], fill=hx(lo))
+        return f
+
+    def planks(d):
+        cols = ['#d99d60', '#dca166', '#d69a5c', '#daa064']
+        for r in range(4):
+            y = r * 8
+            d.rectangle([0, y, 31, y + 7], fill=hx(cols[r])); d.line([0, y, 31, y], fill=hx('#e4ad6f')); d.line([0, y + 7, 31, y + 7], fill=hx('#c4864a'))
+            sx = (r * 13 + 5) % 32
+            d.line([sx, y + 1, sx, y + 6], fill=hx('#c4864a')); d.line([(sx + 9) % 32, y + 3, (sx + 9) % 32 + 5, y + 3], fill=hx('#d29152')); d.line([(sx + 19) % 32, y + 5, (sx + 19) % 32 + 4, y + 5], fill=hx('#d29152'))
+
+    tile('warm_oak', 'w3', planks)
+    tile('terrazzo_cream', 'w4', checker('#f6e6c8', '#efd9b4', '#fff4dd', '#dcc094'))
+    tile('cyber_cyan', 'b3', checker('#bfe6f2', '#a3d6ea', '#e2f7fb', '#7fbbd6'))
+    tile('vintage_checker', 'w4', checker('#f7ead0', '#d9705a', '#fbf3e2', '#b8553f'))
+
+    def paving(d):
+        for r in range(2):
+            for c in range(3):
+                x, y = c * 12 - r * 6, r * 9
+                d.rectangle([x, y, x + 10, y + 7], fill=hx('#d9c7ae')); d.line([x, y, x + 10, y], fill=hx('#ecdfca'))
+    tile('sidewalk', hx('#b8a48c'), paving, 36)
+    im = Image.open(os.path.join(OUT, 'tile_sidewalk.png')).crop((0, 0, 24, 18)); im.save(os.path.join(OUT, 'tile_sidewalk.png'))
+
+    def road(d):
+        d.rectangle([0, 0, 31, 1], fill=hx('#5b5b70')); d.rectangle([6, 9, 21, 10], fill=hx('#f3ecd2'))
+        for x, y in ((3, 5), (17, 15), (27, 6), (11, 17), (24, 13)):
+            d.point((x, y), fill=hx('#6c6c82'))
+    tile('road', hx('#7b7b90'), road)
+
+    def wall(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#f3dfae'))
+        for x in range(0, 32, 8):
+            d.rectangle([x, 0, x + 3, 31], fill=hx('#f9eac4'))
+        d.rectangle([0, 0, 31, 1], fill=hx('#c99f63'))
+        d.rectangle([0, 20, 31, 27], fill=rgba('w2')); d.rectangle([0, 20, 31, 21], fill=rgba('w4')); d.rectangle([0, 27, 31, 27], fill=rgba('w0'))
+        for x in range(0, 32, 16):
+            d.line([x, 22, x, 26], fill=rgba('w1'))
+    tile('wall', 'w4', wall)
+
+    im = Image.new('RGBA', (24, 14))  # own shop awning
+    d = ImageDraw.Draw(im)
+    for i, c in enumerate((('r1', 'r2', 'r3'), ('s2', 's3', 's4'))):
+        x = i * 12
+        d.rectangle([x, 0, x + 11, 9], fill=rgba(c[1])); d.rectangle([x, 0, x + 11, 2], fill=rgba(c[2]))
+        d.rectangle([x + 1, 10, x + 10, 11], fill=rgba(c[1])); d.rectangle([x + 3, 12, x + 8, 12], fill=rgba(c[0])); d.rectangle([x + 1, 9, x + 10, 9], fill=rgba(c[0]))
+    im.save(os.path.join(OUT, 'tile_awning.png'))
+
+
+def bubble():
+    im = Image.new('RGBA', (18, 19))
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 0, 16, 14], fill=rgba('ink')); d.rectangle([0, 1, 17, 13], fill=rgba('ink')); d.rectangle([1, 1, 16, 13], fill=rgba('s4'))
+    d.polygon([(6, 14), (11, 14), (8, 17)], fill=rgba('ink')); d.rectangle([7, 13, 10, 14], fill=rgba('s4')); d.point((8, 15), fill=rgba('s4')); d.point((9, 15), fill=rgba('s4'))
+    im.save(os.path.join(OUT, 'bubble.png'))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for k, r in PRODUCTS.items():
+        grid(r).save(os.path.join(OUT, 'item_%s.png' % k))
+    for k, r in ICONS.items():
+        grid(r).save(os.path.join(OUT, 'icon_%s.png' % k))
+    for k, r in EMOTES.items():
+        grid(r).save(os.path.join(OUT, 'emote_%s.png' % k))
+    characters(); tiles(); bubble(); props()
+    building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
+    building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
+    building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))
+    building('books', 76, ('g1', 'g2', 'g3'), ('w0', 'w1', 'w2'), ('y1', 'y2', 'y3'))
+
+
+if __name__ == '__main__':
+    main()

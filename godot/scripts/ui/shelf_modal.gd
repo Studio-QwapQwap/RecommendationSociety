@@ -1,0 +1,86 @@
+extends Control
+class_name ShelfModal
+## Choosing which products stand on one shelf.
+
+var shelf: Dictionary = {}
+var title_lbl: Label
+var picture: TextureRect
+var rows: VBoxContainer
+
+
+func _ready() -> void:
+	visible = false
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.06, 0.09, 0.16, 0.4)
+	add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(520, 0)
+	card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 8, 4, 16))
+	center.add_child(card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	card.add_child(v)
+	title_lbl = Label.new()
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_color_override("font_color", Color("#3a2430"))
+	UiStyle.set_font(title_lbl, 18)
+	v.add_child(title_lbl)
+	var pic_box := CenterContainer.new()
+	picture = UiStyle.make_picture(PixelArt.get_furniture_texture("shelf_unit", 0), 3)
+	pic_box.add_child(picture)
+	v.add_child(pic_box)
+	rows = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	v.add_child(rows)
+	var done := Button.new()
+	done.text = "진열 마치기 [ESC]"
+	UiStyle.style_button(done, Color("#d96b43"), Color.WHITE, Color("#b8522d"), 14)
+	done.pressed.connect(func(): visible = false)
+	v.add_child(done)
+
+
+func open_modal(for_shelf: Dictionary) -> void:
+	shelf = for_shelf
+	visible = true
+	SoundFx.play_click()
+	refresh()
+
+
+func refresh() -> void:
+	title_lbl.text = "%s  %d/%d칸" % [FurnitureCatalog.find(str(shelf["def_id"]))["name_ko"], shelf["items"].size(), GameState.shelf_slots(shelf)]
+	var goods := []
+	for id in shelf["items"]:
+		var it := GameState.find_item(str(id))
+		goods.append([it["brand_id"], int(it["stock"])])
+	UiStyle.set_picture(picture, PixelArt.get_shelf_texture(str(shelf["def_id"]), 0, goods), 3)
+	for ch in rows.get_children():
+		ch.queue_free()
+	for it in GameState.data["items"]:
+		var id := str(it["id"])
+		var on: bool = shelf["items"].has(id)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		h.add_child(UiStyle.make_picture(PixelArt.get_item_texture(str(it["brand_id"])), 3))
+		var l := Label.new()
+		var elsewhere: bool = GameState.shelves_with_item(id).any(func(o): return o != shelf)
+		l.text = "%s\n재고 %d개%s" % [it["name_ko"], int(it["stock"]), "" if on or elsewhere else " · 진열하지 않으면 팔리지 않습니다"]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_color_override("font_color", Color("#3a2430"))
+		UiStyle.set_font(l, 12)
+		h.add_child(l)
+		var b := Button.new()
+		b.text = "빼기" if on else "올리기"
+		b.tooltip_text = "%s %s" % [it["name_ko"], b.text]
+		b.custom_minimum_size = Vector2(84, 0)
+		UiStyle.style_button(b, Color("#efe7d8") if on else Color("#5cae4b"), Color("#3a2430") if on else Color.WHITE, Color("#a86f45"), 13)
+		b.pressed.connect(func():
+			GameState.toggle_shelf_item(shelf, id)
+			refresh()
+		)
+		h.add_child(b)
+		rows.add_child(h)

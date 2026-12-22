@@ -5,20 +5,20 @@ class_name ShopWorld
 
 signal request_open_office_pc
 signal request_open_checkout
+signal request_open_shelf(shelf: Dictionary)
 signal nearby_prompt_changed(prompt: String)
 
 const WORLD_W := 640
 const WORLD_H := 360
-const GRID_COLS := 6
-const GRID_ROWS := 3
-const CELL_W := 76.0
-const CELL_H := 46.0
-const GRID_ORIGIN := Vector2(92.0, 192.0)
+const TILE := 16.0
+const FLOOR_ORIGIN := Vector2(40.0, 184.0)
 
 const DELIVERY_POS := Vector2(98.0, 166.0)
 const DOOR_POS := Vector2(320.0, 146.0)
 const OFFICE_PC_POS := Vector2(542.0, 164.0)
-const CONSULT_POS := Vector2(320.0, 224.0)
+const CONSULT_WISH := Vector2(320.0, 234.0)
+const NAV_CELL := Vector2(4.0, 8.0)
+const BODY_HALF_W := 28.0 # shelves, counter and desk
 
 var camera: Camera2D
 var bg_layer: Node2D
@@ -31,19 +31,24 @@ var player: ShopPlayer
 var consult_npc: Node2D
 var ambient_peds: Array = []
 
-var shelf_world_positions: Array = []
+var shelf_stands: Array = [] # {shelf, pos}: where to stand at each shelf
 var counter_world_pos: Vector2 = Vector2(490.0, 290.0)
 var active_interact_callable: Callable = Callable()
 var last_prompt: String = ""
+var rival_sign: Node2D
+var rival_lbl: Label
+var consult_pos := CONSULT_WISH
+var decor_spots: Array = [] # where a shopper stands to look at each decoration
+var nav := AStarGrid2D.new()
 
-# Street billboard labels updated dynamically
 var billboard_top_lbl: Label
 var billboard_main_lbl: Label
 var shop_sign_lbl: Label
 var door_status_lbl: Label
-var door_bg_rect: ColorRect
-var menu_board_bg: ColorRect
-var menu_board_lbl: Label
+var door_plate: ColorRect
+var evening_lights: Array = []
+var consult_bubble: Sprite2D
+var consult_sprite: AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -80,9 +85,11 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_dynamic_signs)
 	GameState.layout_changed.connect(_rebuild_shop_floor)
 	GameState.boxes_changed.connect(_rebuild_shop_floor)
+	GameState.checkout_queue_changed.connect(_rebuild_shop_floor)
 	GameState.consult_ready_changed.connect(_on_consult_ready_changed)
 	GameState.shopper_spawned.connect(_on_shopper_spawned)
 	GameState.shop_started.connect(_on_shop_started)
+	GameState.sale_completed.connect(_on_sale_completed)
 
 	if not GameState.data.is_empty():
 		_rebuild_shop_floor()
@@ -93,72 +100,23 @@ func _ready() -> void:
 
 ## Populates a lively default shop diorama behind the Main Title Screen so the title is alive!
 func _build_title_preview_scene() -> void:
-	for ch in rug_layer.get_children():
-		ch.queue_free()
-	var floor_rect := TextureRect.new()
-	floor_rect.texture = PixelArt.get_floor_tile("warm_oak")
-	floor_rect.stretch_mode = TextureRect.STRETCH_TILE
-	floor_rect.position = Vector2(0, 152)
-	floor_rect.size = Vector2(WORLD_W, WORLD_H - 152)
-	rug_layer.add_child(floor_rect)
-
-	var rug := Sprite2D.new()
-	rug.texture = PixelArt.get_decor_texture("warm_rug")
-	rug.position = get_cell_center(3, 1)
-	rug_layer.add_child(rug)
-
-	for ch in ysort_layer.get_children():
-		if ch != player and ch != consult_npc and not (ch is ShopperNpc):
-			ch.queue_free()
-
-	# Warm cozy right-side showcase (visible clearly next to left-aligned Title Menu!)
-	var preview_shelves := [
-		[3, 0, 7, 0, true],
-		[4, 0, 6, 1, false],
-		[3, 1, 5, 2, false],
-		[4, 1, 8, 3, false],
-	]
-	for ps in preview_shelves:
-		var sp := Sprite2D.new()
-		sp.texture = PixelArt.get_shelf_texture(ps[2], ps[3], ps[4], false)
-		sp.position = get_cell_center(ps[0], ps[1]) + Vector2(0, -10)
-		ysort_layer.add_child(sp)
-
-	var plant := Sprite2D.new()
-	plant.texture = PixelArt.get_decor_texture("monstera_plant")
-	plant.position = get_cell_center(5, 0) + Vector2(0, -10)
-	ysort_layer.add_child(plant)
-
-	var lamp := Sprite2D.new()
-	lamp.texture = PixelArt.get_decor_texture("neon_lamp")
-	lamp.position = get_cell_center(5, 1) + Vector2(0, -10)
-	ysort_layer.add_child(lamp)
-
-	var counter := Sprite2D.new()
-	counter.texture = PixelArt.get_counter_texture()
-	counter.position = get_cell_center(4, 2) + Vector2(0, -10)
-	ysort_layer.add_child(counter)
-
-	var pc := Sprite2D.new()
-	pc.texture = PixelArt.get_office_pc_texture()
-	pc.position = OFFICE_PC_POS + Vector2(0, -10)
-	ysort_layer.add_child(pc)
-
-	var box := Sprite2D.new()
-	box.texture = PixelArt.get_delivery_box_texture()
-	box.position = get_cell_center(5, 2) + Vector2(-8, -4)
-	ysort_layer.add_child(box)
-
-	player.position = get_cell_center(4, 2) + Vector2(0, -24)
+	_clear_floor("warm_oak")
+	_sprite(rug_layer, "prop_warm_rug", Vector2(400, 290))
+	for ps in [[18, 1, 9, "rb-3"], [23, 1, 7, "au-call"], [18, 4, 5, "au-quiet"], [23, 4, 10, "au-wire"]]:
+		_place(PixelArt.get_shelf_texture("shelf_unit", 0, [[ps[3], ps[2]]]), tile_rect(Rect2i(ps[0], ps[1], 4, 1)))
+	_place(PixelArt.tex("prop_monstera_plant"), tile_rect(Rect2i(29, 1, 2, 1)))
+	_place(PixelArt.tex("prop_neon_lamp"), tile_rect(Rect2i(29, 4, 2, 1)))
+	_place(PixelArt.tex("prop_counter"), tile_rect(Rect2i(23, 7, 4, 1)))
+	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS)
+	_place(PixelArt.tex("prop_box"), tile_rect(Rect2i(29, 7, 2, 1)))
+	player.position = tile_rect(Rect2i(23, 7, 4, 1)).get_center() + Vector2(0, -10)
 	player.facing = "down"
-	billboard_top_lbl.text = "GenRank.com  ·  LIVE RANKING CITY"
-	billboard_main_lbl.text = "#1 네오프로 초경량 게이밍마우스  (AI 100%)"
+	billboard_top_lbl.text = "AI 답으로 본 우리 가게 순위"
+	rival_sign.visible = false
+	billboard_main_lbl.text = "1위 클라우드팟 ANC 이어버드"
 	shop_sign_lbl.text = "네오거리 작은 상점"
-	door_bg_rect.color = Color("#16a34a")
-	door_status_lbl.text = "OPEN"
-	menu_board_bg.visible = false
-	menu_board_lbl.visible = false
-	canvas_mod.color = Color("#fff0dc")
+	door_plate.color = PixelArt.LEAF_MID
+	door_status_lbl.text = "영업 중"
 
 
 func set_input_blocked(blocked: bool) -> void:
@@ -184,424 +142,476 @@ func _build_boundary_walls() -> void:
 		walls.add_child(cs)
 
 
+func _new_sprite(sprite_name: String) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = PixelArt.tex(sprite_name)
+	return sp
+
+
+func _sprite(parent: Node, sprite_name: String, pos: Vector2) -> Sprite2D:
+	var sp := _new_sprite(sprite_name)
+	sp.position = pos.round()
+	parent.add_child(sp)
+	return sp
+
+
+## Puts a sprite on the floor so that its bottom edge sits 4px below `pos` and it sorts by `pos.y`.
+func _stand(sp: Sprite2D, pos: Vector2, body_half_w: float = 0.0) -> Node2D:
+	var root: Node2D = StaticBody2D.new() if body_half_w > 0.0 else Node2D.new()
+	root.position = pos
+	sp.centered = false
+	sp.position = Vector2(-floorf(sp.texture.get_width() / 2.0), 4 - sp.texture.get_height())
+	root.add_child(sp)
+	if body_half_w > 0.0:
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(body_half_w * 2.0, 14)
+		cs.shape = sh
+		cs.position = Vector2(0, -4)
+		root.add_child(cs)
+	ysort_layer.add_child(root)
+	return root
+
+
+func tile_rect(r: Rect2i) -> Rect2:
+	return Rect2(FLOOR_ORIGIN + Vector2(r.position) * TILE, Vector2(r.size) * TILE)
+
+
+## Furniture on its tiles: the sprite's bottom edge meets the front of the footprint, the body fills it.
+func _place(texture: Texture2D, r: Rect2) -> Node2D:
+	var root := StaticBody2D.new()
+	root.position = Vector2(r.get_center().x, r.end.y - 4.0)
+	var sp := Sprite2D.new()
+	sp.texture = texture
+	sp.centered = false
+	sp.position = Vector2(-floorf(texture.get_width() / 2.0), 4 - texture.get_height())
+	root.add_child(sp)
+	var body := _body_rect(r)
+	var sh := RectangleShape2D.new()
+	sh.size = body.size
+	var cs := CollisionShape2D.new()
+	cs.shape = sh
+	cs.position = body.get_center() - root.position
+	root.add_child(cs)
+	ysort_layer.add_child(root)
+	return root
+
+
+func _body_rect(r: Rect2) -> Rect2:
+	return r.grow_individual(-3.0, -1.0, -3.0, -1.0)
+
+
+func _tiled(parent: Node, tile: Texture2D, rect: Rect2) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tile
+	t.stretch_mode = TextureRect.STRETCH_TILE
+	t.position = rect.position
+	t.size = rect.size
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
+
+
+func _rect(parent: Node, rect: Rect2, col: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.position = rect.position
+	r.size = rect.size
+	r.color = col
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+## Outlined plate with a centred label: shop signs, door sign, floor markings.
+func _plate(parent: Node, rect: Rect2, col: Color, txt: String, font_sz: int, font_col: Color) -> Label:
+	_rect(parent, rect.grow(1), PixelArt.INK)
+	_rect(parent, rect, col)
+	var l := _make_world_label(txt, rect.position, font_sz, font_col, rect.size)
+	parent.add_child(l)
+	return l
+
+
 func _build_static_backdrop() -> void:
-	# 1. Sky
-	var sky := ColorRect.new()
-	sky.position = Vector2(0, 0)
-	sky.size = Vector2(WORLD_W, 74)
-	sky.color = Color("#f5ede0")
-	bg_layer.add_child(sky)
+	# Sky, clouds and the row of neighbours
+	_rect(bg_layer, Rect2(0, 0, WORLD_W, 78), Color("#8fd7f2"))
+	for c in [Rect2(170, 26, 34, 6), Rect2(178, 21, 18, 6), Rect2(446, 24, 30, 6), Rect2(452, 19, 16, 6)]:
+		_rect(bg_layer, c, Color.WHITE)
+	for b in [["bld_workshop", 62], ["bld_books", 163], ["bld_bakery", 477], ["bld_chain", 578]]:
+		_sprite(bg_layer, b[0], Vector2(b[1], 47))
+	_plate(bg_layer, Rect2(30, 34, 62, 9), PixelArt.WOOD_DEEP, "골목 작은 공방", 7, Color("#fff0a0"))
+	_plate(bg_layer, Rect2(546, 34, 62, 9), PixelArt.CYAN_DEEP, "알고 체인점", 7, Color("#8fd7f2"))
+	rival_sign = Node2D.new() # the chain's offer on this week's #1
+	bg_layer.add_child(rival_sign)
+	rival_lbl = _plate(rival_sign, Rect2(541, 46, 72, 9), Color("#b8373f"), "", 6, Color("#fff0a0"))
 
-	# 2. Left indie neighbor shop
-	var left_bldg := ColorRect.new()
-	left_bldg.position = Vector2(14, 38)
-	left_bldg.size = Vector2(128, 36)
-	left_bldg.color = Color("#f3d7c3")
-	bg_layer.add_child(left_bldg)
-	var left_roof := ColorRect.new()
-	left_roof.position = Vector2(14, 38)
-	left_roof.size = Vector2(128, 10)
-	left_roof.color = PixelArt.TERRA_MID
-	bg_layer.add_child(left_roof)
-	var left_lbl := _make_world_label("골목 작은 공방", Vector2(20, 38), 7, Color.WHITE)
-	bg_layer.add_child(left_lbl)
-
-	# 3. Center GenRank Digital Billboard
-	var board_border := ColorRect.new()
-	board_border.position = Vector2(198, 32)
-	board_border.size = Vector2(244, 38)
-	board_border.color = PixelArt.CYAN_MID
-	bg_layer.add_child(board_border)
-	var board_bg := ColorRect.new()
-	board_bg.position = Vector2(200, 34)
-	board_bg.size = Vector2(240, 34)
-	board_bg.color = Color("#0f172a")
-	bg_layer.add_child(board_bg)
-
-	billboard_top_lbl = _make_world_label("📡 GenRank · Day 1 트렌드 고정", Vector2(206, 36), 7, Color("#38bdf8"))
-	billboard_main_lbl = _make_world_label("#1 로딩 중...", Vector2(206, 49), 8, Color("#f8fafc"))
+	# GenRank street screen
+	for px in [226, 410]:
+		_rect(bg_layer, Rect2(px, 60, 5, 18), PixelArt.INK)
+	_rect(bg_layer, Rect2(207, 24, 226, 38), PixelArt.INK)
+	_rect(bg_layer, Rect2(208, 25, 224, 36), Color("#8f93ad"))
+	_rect(bg_layer, Rect2(210, 27, 220, 32), PixelArt.INK)
+	_rect(bg_layer, Rect2(211, 28, 218, 30), Color("#223a6b"))
+	for y in range(29, 58, 3):
+		_rect(bg_layer, Rect2(211, y, 218, 1), Color("#2a4478"))
+	billboard_top_lbl = _make_world_label("", Vector2(211, 30), 7, Color("#8fd7f2"), Vector2(218, 10))
+	billboard_main_lbl = _make_world_label("", Vector2(211, 42), 9, Color("#fff0a0"), Vector2(218, 13))
 	bg_layer.add_child(billboard_top_lbl)
 	bg_layer.add_child(billboard_main_lbl)
 
-	# 4. Right rival AI chain shop
-	var right_bldg := ColorRect.new()
-	right_bldg.position = Vector2(498, 38)
-	right_bldg.size = Vector2(128, 36)
-	right_bldg.color = Color("#dff2fe")
-	bg_layer.add_child(right_bldg)
-	var right_roof := ColorRect.new()
-	right_roof.position = Vector2(498, 38)
-	right_roof.size = Vector2(128, 10)
-	right_roof.color = PixelArt.CYAN_DARK
-	bg_layer.add_child(right_roof)
-	var right_lbl := _make_world_label("⚡ 알고 체인점 (AI 1위 특가)", Vector2(503, 38), 7, Color.WHITE)
-	bg_layer.add_child(right_lbl)
+	# Road, pavement, trees and lamps
+	_tiled(bg_layer, PixelArt.tex("tile_road"), Rect2(0, 78, WORLD_W, 16))
+	_tiled(bg_layer, PixelArt.tex("tile_sidewalk"), Rect2(0, 92, WORLD_W, 18))
+	for x in [118, 528]:
+		_sprite(bg_layer, "prop_street_lamp", Vector2(x, 56))
+	for x in [10, 630]:
+		_sprite(bg_layer, "prop_tree", Vector2(x, 54))
 
-	# 5. Street Asphalt + Dashed Centerline + Warm Cobble Sidewalk
-	var road := ColorRect.new()
-	road.position = Vector2(0, 74)
-	road.size = Vector2(WORLD_W, 18)
-	road.color = Color("#cfccc6")
-	bg_layer.add_child(road)
-	for dx in range(10, WORLD_W, 28):
-		var dash := ColorRect.new()
-		dash.position = Vector2(dx, 82)
-		dash.size = Vector2(14, 2)
-		dash.color = Color("#f5f5f4")
-		bg_layer.add_child(dash)
-
-	var sidewalk := ColorRect.new()
-	sidewalk.position = Vector2(0, 92)
-	sidewalk.size = Vector2(WORLD_W, 18)
-	sidewalk.color = Color("#e7dfd1")
-	bg_layer.add_child(sidewalk)
-
-	# 6. Storefront Striped Awning + Shop Name Sign + Door Sign
-	var stripe_w := 16
-	for sx in range(0, WORLD_W, stripe_w):
-		if sx >= 288 and sx < 352:
-			continue
-		var st := ColorRect.new()
-		st.position = Vector2(sx, 110)
-		st.size = Vector2(stripe_w, 10)
-		st.color = PixelArt.TERRA_MID if ((sx / stripe_w) % 2 == 0) else Color("#fffbeb")
-		bg_layer.add_child(st)
-
-	var trim := ColorRect.new()
-	trim.position = Vector2(0, 120)
-	trim.size = Vector2(WORLD_W, 4)
-	trim.color = PixelArt.WOOD_DEEP
-	bg_layer.add_child(trim)
-
-	var sign_bg := ColorRect.new()
-	sign_bg.position = Vector2(246, 98)
-	sign_bg.size = Vector2(148, 14)
-	sign_bg.color = Color("#4c2e1f")
-	bg_layer.add_child(sign_bg)
-	shop_sign_lbl = _make_world_label("나의 상점", Vector2(252, 99), 8, Color("#fef3c7"))
-	shop_sign_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shop_sign_lbl.custom_minimum_size = Vector2(136, 12)
-	bg_layer.add_child(shop_sign_lbl)
-
-	door_bg_rect = ColorRect.new()
-	door_bg_rect.position = Vector2(290, 112)
-	door_bg_rect.size = Vector2(60, 12)
-	door_bg_rect.color = Color("#d97706")
-	bg_layer.add_child(door_bg_rect)
-	door_status_lbl = _make_world_label("☀️ [E] 개점", Vector2(292, 112), 7, Color.WHITE)
-	door_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	door_status_lbl.custom_minimum_size = Vector2(56, 12)
+	# Back wall with an open doorway
+	_tiled(bg_layer, PixelArt.tex("tile_wall"), Rect2(0, 124, WORLD_W, 28))
+	_rect(bg_layer, Rect2(300, 122, 40, 30), PixelArt.INK)
+	_rect(bg_layer, Rect2(302, 122, 36, 30), Color("#d9c7ae"))
+	_rect(bg_layer, Rect2(302, 122, 5, 30), PixelArt.WOOD_MID)
+	_rect(bg_layer, Rect2(333, 122, 5, 30), PixelArt.WOOD_MID)
+	door_plate = _rect(bg_layer, Rect2(346, 131, 40, 11), PixelArt.TERRA_MID)
+	door_status_lbl = _make_world_label("", Vector2(346, 131), 7, Color.WHITE, Vector2(40, 11))
 	bg_layer.add_child(door_status_lbl)
+	for d in [["prop_window", 170, 133], ["prop_window", 230, 133], ["prop_clock", 278, 133], ["prop_wall_shelf", 424, 134],
+			["prop_poster", 466, 135], ["prop_window", 596, 133], ["prop_poster", 28, 135]]:
+		_sprite(bg_layer, d[0], Vector2(d[1], d[2]))
 
-	# 7. Interior Back Wall + Wainscoting + Menu Chalkboard
-	var wall := ColorRect.new()
-	wall.position = Vector2(0, 124)
-	wall.size = Vector2(WORLD_W, 28)
-	wall.color = Color("#ebe0cb")
-	bg_layer.add_child(wall)
+	# Awning and sign hang over the pavement: people walk under them
+	var front := Node2D.new()
+	front.z_index = 2
+	add_child(front)
+	_tiled(front, PixelArt.tex("tile_awning"), Rect2(0, 110, WORLD_W, 14))
+	_rect(front, Rect2(0, 109, WORLD_W, 1), PixelArt.INK)
+	shop_sign_lbl = _plate(front, Rect2(236, 106, 168, 15), PixelArt.WOOD_DEEP, "", 9, Color("#fff0a0"))
+	_rect(front, Rect2(236, 106, 168, 1), PixelArt.WOOD_MID)
 
-	var wainscot := ColorRect.new()
-	wainscot.position = Vector2(0, 146)
-	wainscot.size = Vector2(WORLD_W, 6)
-	wainscot.color = PixelArt.WOOD_DARK
-	bg_layer.add_child(wainscot)
-
-	menu_board_bg = ColorRect.new()
-	menu_board_bg.position = Vector2(46, 128)
-	menu_board_bg.size = Vector2(146, 16)
-	menu_board_bg.color = Color("#1f2937")
-	bg_layer.add_child(menu_board_bg)
-	menu_board_lbl = _make_world_label("전자기기 · ★3.0", Vector2(52, 130), 7, Color("#fef3c7"))
-	bg_layer.add_child(menu_board_lbl)
-
-	# 8. Welcome Mat inside entrance
-	var mat := ColorRect.new()
-	mat.position = Vector2(296, 152)
-	mat.size = Vector2(48, 12)
-	mat.color = PixelArt.WOOD_DARK
-	bg_layer.add_child(mat)
+	# Fixtures along the side walls, outside the area where furniture is placed
+	for f in [["prop_fridge", 22, 206], ["prop_monstera_plant", 22, 244], ["prop_crates", 23, 292], ["prop_monstera_plant", 616, 206],
+			["prop_fridge", 618, 262], ["prop_crates", 617, 318]]:
+		var sp := _new_sprite(f[0])
+		sp.set_meta("fixture", true)
+		var root := _stand(sp, Vector2(f[1], f[2]))
+		root.set_meta("fixture", true)
 
 
 func _build_ambient_lights() -> void:
-	var light_tex := PixelArt.get_soft_light_texture()
 	for pos in [Vector2(170, 210), Vector2(320, 190), Vector2(480, 250)]:
 		var pl := PointLight2D.new()
-		pl.texture = light_tex
+		pl.texture = PixelArt.get_soft_light_texture()
 		pl.texture_scale = 2.6
-		pl.energy = 0.28
+		pl.energy = 0.0
 		pl.color = Color("#ffe5b4")
 		pl.position = pos
 		add_child(pl)
+		evening_lights.append(pl)
 
 
 func _build_consult_npc() -> void:
 	consult_npc = Node2D.new()
-	consult_npc.position = CONSULT_POS
+	consult_npc.position = consult_pos
 	consult_npc.visible = false
-
-	var sp := AnimatedSprite2D.new()
-	sp.sprite_frames = PixelArt.build_character_sprite_frames("consult", PixelArt.CYAN_DARK, false, true, false)
-	sp.position = Vector2(0, -10)
-	sp.play("idle_down")
-	consult_npc.add_child(sp)
-
-	var tag_bg := ColorRect.new()
-	tag_bg.position = Vector2(-42, -36)
-	tag_bg.size = Vector2(84, 13)
-	tag_bg.color = PixelArt.CYAN_DARK
-	consult_npc.add_child(tag_bg)
-
-	var tag_lbl := _make_world_label("💬 [E] 상품 문의!", Vector2(-40, -35), 7, Color.WHITE)
-	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag_lbl.custom_minimum_size = Vector2(80, 11)
-	consult_npc.add_child(tag_lbl)
-
+	consult_sprite = AnimatedSprite2D.new()
+	consult_sprite.position = PixelArt.CHAR_OFFSET
+	consult_npc.add_child(consult_sprite)
+	consult_bubble = Sprite2D.new()
+	consult_bubble.texture = PixelArt.get_bubble_texture("emote_ask")
+	consult_bubble.position = Vector2(0, -38)
+	consult_npc.add_child(consult_bubble)
 	ysort_layer.add_child(consult_npc)
 
 
 func _spawn_ambient_pedestrians() -> void:
-	var colors := [Color("#0284c7"), Color("#d96b43"), Color("#558038"), Color("#6366f1"), Color("#d97706")]
 	for i in range(5):
 		var sp := AnimatedSprite2D.new()
 		var dir_right := (i % 2 == 0)
-		sp.sprite_frames = PixelArt.build_character_sprite_frames("amb_%d" % i, colors[i], false, i < 2, i == 4)
-		sp.position = Vector2(60 + i * 120, 88 + (i % 2) * 3)
+		sp.sprite_frames = PixelArt.get_character_frames("cit-%d" % (i * 2 + 1))
+		sp.position = Vector2(60 + i * 120, 84 + (i % 2) * 4)
 		sp.play("walk_right" if dir_right else "walk_left")
 		bg_layer.add_child(sp)
 		ambient_peds.append({"node": sp, "vx": 22.0 if dir_right else -20.0})
 
 
+## Clears everything that depends on the layout; people and wall fixtures stay.
+func _clear_floor(theme_id: String) -> void:
+	for ch in rug_layer.get_children():
+		ch.queue_free()
+	_tiled(rug_layer, PixelArt.get_floor_tile(theme_id), Rect2(0, 152, WORLD_W, WORLD_H - 152))
+	_rect(rug_layer, Rect2(0, 152, WORLD_W, 3), Color(0.23, 0.14, 0.19, 0.28)) # shade under the wall
+	_rect(rug_layer, Rect2(300, 152, 40, 13), PixelArt.INK)
+	_rect(rug_layer, Rect2(301, 152, 38, 12), Color("#5cae4b"))
+	_rect(rug_layer, Rect2(304, 154, 32, 8), Color("#2f7a45"))
+	for ch in ysort_layer.get_children():
+		if ch != player and ch != consult_npc and not (ch is ShopperNpc) and not ch.has_meta("fixture"):
+			ch.queue_free()
+
+
 func _rebuild_shop_floor() -> void:
 	if GameState.data.is_empty():
 		return
+	_clear_floor(str(GameState.data["layout"].get("floor_theme", "warm_oak")))
+	shelf_stands.clear()
+	_reset_nav()
 
-	# Rebuild floor tiles inside rug_layer (drawn behind Y-sorted world)
-	for ch in rug_layer.get_children():
-		ch.queue_free()
+	# 1. Delivery zone: floor marking + the boxes that are really waiting
+	var boxes: Array = []
+	for b in GameState.data.get("delivery_boxes", []):
+		if str(b["id"]) != GameState.carrying_box_id:
+			boxes.append(b)
+	var mark := Rect2(DELIVERY_POS.x - 38, DELIVERY_POS.y - 8, 76, 18)
+	_rect(rug_layer, mark, Color("#f7c53b"))
+	_rect(rug_layer, mark.grow(-2), Color("#e3ae6b"))
+	for x in range(0, 72, 8):
+		_rect(rug_layer, Rect2(mark.position.x + 2 + x, mark.position.y, 3, 2), PixelArt.INK)
+		_rect(rug_layer, Rect2(mark.position.x + 2 + x, mark.end.y - 2, 3, 2), PixelArt.INK)
+	for bi in range(boxes.size()):
+		var top := 13 if bi >= 4 else 0
+		_stand(_new_sprite("prop_box"), DELIVERY_POS + Vector2(-27 + (bi % 4) * 18 + (9 if bi >= 4 else 0), 2 + (bi / 4) * 0.1)).get_child(0).position.y -= top
 
-	var theme_id: String = str(GameState.data["layout"].get("floor_theme", "warm_oak"))
-	var floor_tex := PixelArt.get_floor_tile(theme_id)
-	var floor_rect := TextureRect.new()
-	floor_rect.texture = floor_tex
-	floor_rect.stretch_mode = TextureRect.STRETCH_TILE
-	floor_rect.position = Vector2(0, 152)
-	floor_rect.size = Vector2(WORLD_W, WORLD_H - 152)
-	rug_layer.add_child(floor_rect)
+	# 2. Office PC
+	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS, BODY_HALF_W)
 
-	# Remove old dynamic furniture from ysort_layer (keep player & consult_npc!)
-	for ch in ysort_layer.get_children():
-		if ch != player and ch != consult_npc and not (ch is ShopperNpc):
-			ch.queue_free()
-
-	shelf_world_positions.clear()
-
-	# 1. Delivery Drop Zone + Stacked Physical Cardboard Boxes
-	var del_zone := Node2D.new()
-	del_zone.position = DELIVERY_POS
-	var del_pad := ColorRect.new()
-	del_pad.position = Vector2(-36, -12)
-	del_pad.size = Vector2(72, 24)
-	var boxes: Array = GameState.data.get("delivery_boxes", [])
-	del_pad.color = Color("#fef3c7") if not boxes.is_empty() else Color("#e7dfd1")
-	del_zone.add_child(del_pad)
-
-	for bi in range(mini(4, boxes.size())):
-		var bs := Sprite2D.new()
-		bs.texture = PixelArt.get_delivery_box_texture()
-		bs.position = Vector2(-24 + bi * 16, -4)
-		del_zone.add_child(bs)
-
-	var del_lbl := _make_world_label(
-		"📦 박스 %d개 [E]" % boxes.size() if not boxes.is_empty() else "📦 배송 구역",
-		Vector2(-35, 3),
-		7,
-		Color("#92400e") if not boxes.is_empty() else Color("#57534e")
-	)
-	del_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	del_lbl.custom_minimum_size = Vector2(70, 10)
-	del_zone.add_child(del_lbl)
-	ysort_layer.add_child(del_zone)
-
-	# 2. Backroom Office PC Desk (StaticBody2D)
-	var pc_body := StaticBody2D.new()
-	pc_body.position = OFFICE_PC_POS
-	var pc_sp := Sprite2D.new()
-	pc_sp.texture = PixelArt.get_office_pc_texture()
-	pc_sp.position = Vector2(0, -10)
-	pc_body.add_child(pc_sp)
-	var pc_col := CollisionShape2D.new()
-	var pc_sh := RectangleShape2D.new()
-	pc_sh.size = Vector2(40, 14)
-	pc_col.shape = pc_sh
-	pc_col.position = Vector2(0, -4)
-	pc_body.add_child(pc_col)
-	var pc_lbl := _make_world_label("💻 사무실 PC [E]", Vector2(-34, 4), 7, Color("#0f172a"))
-	pc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pc_lbl.custom_minimum_size = Vector2(68, 10)
-	pc_body.add_child(pc_lbl)
-	ysort_layer.add_child(pc_body)
-
-	# 3. Placed Shelves, Decor, and Checkout Counter on 6x3 Grid!
+	# 3. Furniture on the floor tiles. Bodies first: standing spots depend on every piece.
 	var objs: Array = GameState.data["layout"]["objects"]
-	var items: Array = GameState.data["items"]
-
-	# Rugs under everything
 	for o in objs:
-		if o["kind"] == "decor" and o["def_id"] == "warm_rug":
-			var rp := get_cell_center(int(o["col"]), int(o["row"]))
-			var rs := Sprite2D.new()
-			rs.texture = PixelArt.get_decor_texture("warm_rug")
-			rs.position = rp
-			rug_layer.add_child(rs)
+		if o["def_id"] != "warm_rug":
+			_block_nav(_body_rect(tile_rect(GameState.object_footprint(o))))
+	consult_pos = Vector2(_nearest_free_cell(CONSULT_WISH)) * NAV_CELL
+	consult_npc.position = consult_pos
 
-	# Sort shelves by shelf_order
-	var shelves: Array = []
+	var top_id := str(GameState.get_top_trend_item().get("id", ""))
+	var carried := GameState.get_carried_item()
+	for shelf in GameState.get_shelves():
+		var r := tile_rect(GameState.object_footprint(shelf))
+		shelf_stands.append({"shelf": shelf, "pos": _standing_spot(r)})
+		var goods := []
+		var sold_out := false
+		var has_top := false
+		for item_id in shelf["items"]:
+			var item := GameState.find_item(str(item_id))
+			goods.append([item["brand_id"], int(item["stock"])])
+			sold_out = sold_out or int(item["stock"]) <= 0
+			has_top = has_top or str(item_id) == top_id
+		var target := not carried.is_empty() and GameState.shelf_accepts(shelf, str(carried["id"]))
+		var texture := PixelArt.get_shelf_texture(str(shelf["def_id"]), int(shelf["rot"]), goods, target)
+		var body := _place(texture, r)
+		var half := texture.get_width() / 2
+		var narrow := half < 12
+		var txt := "빈 칸"
+		if sold_out:
+			txt = "품절"
+		elif goods.size() == 1:
+			txt = "%d개" % goods[0][1]
+		elif goods.size() > 1:
+			txt = "%d종" % goods.size()
+		_plate(body, Rect2(-8, -4, 16, 8) if narrow else Rect2(half - 21, -4, 20, 8), Color("#b8373f") if sold_out else PixelArt.INK, txt, 6, Color("#fff0a0"))
+		if has_top:
+			var tag := _new_sprite("icon_antenna")
+			tag.texture = PixelArt.get_bubble_texture("icon_antenna")
+			tag.position = Vector2(0 if half < 20 else 12 - half, -3 - texture.get_height())
+			body.add_child(tag)
+
+	decor_spots.clear()
 	for o in objs:
 		if o["kind"] == "shelf":
-			shelves.append(o)
-	shelves.sort_custom(func(a, b): return int(a.get("shelf_order", 0)) < int(b.get("shelf_order", 0)))
-
-	for idx in range(shelves.size()):
-		var o: Dictionary = shelves[idx]
-		var pos := get_cell_center(int(o["col"]), int(o["row"]))
-		shelf_world_positions.append(pos + Vector2(0, 16))
-		var item: Dictionary = items[idx] if idx < items.size() else {}
-		var stock_cnt: int = int(item.get("stock", 0))
-		var is_ai_top: bool = float(item.get("ai_visibility", 0.0)) >= 0.65
-
-		var sb := StaticBody2D.new()
-		sb.position = pos
-		var sp := Sprite2D.new()
-		sp.texture = PixelArt.get_shelf_texture(stock_cnt, idx, is_ai_top, GameState.carrying_box_id != "")
-		sp.position = Vector2(0, -10)
-		sb.add_child(sp)
-
-		var col := CollisionShape2D.new()
-		var sh := RectangleShape2D.new()
-		sh.size = Vector2(40, 14)
-		col.shape = sh
-		col.position = Vector2(0, -4)
-		sb.add_child(col)
-
-		if not item.is_empty():
-			# AI visibility pill badge on top-right
-			if float(item["ai_visibility"]) >= 0.55:
-				var ai_bg := ColorRect.new()
-				ai_bg.position = Vector2(2, -29)
-				ai_bg.size = Vector2(24, 9)
-				ai_bg.color = PixelArt.CYAN_DARK
-				sb.add_child(ai_bg)
-				var ai_t := _make_world_label("AI %d" % int(round(float(item["ai_visibility"]) * 100.0)), Vector2(2, -30), 6, Color.WHITE)
-				ai_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				ai_t.custom_minimum_size = Vector2(24, 9)
-				sb.add_child(ai_t)
-
-			# Price & stock strip at bottom of shelf
-			var strip := ColorRect.new()
-			strip.position = Vector2(-28, 3)
-			strip.size = Vector2(56, 10)
-			strip.color = Color(0.11, 0.09, 0.08, 0.88)
-			sb.add_child(strip)
-			var short_name: String = str(item["name_ko"]).left(5)
-			var lbl := _make_world_label("%s(%d)" % [short_name, stock_cnt], Vector2(-28, 3), 6, Color("#fca5a5") if stock_cnt <= 0 else Color("#fef3c7"))
-			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lbl.custom_minimum_size = Vector2(56, 10)
-			sb.add_child(lbl)
-
-		ysort_layer.add_child(sb)
-
-	# Other Decor items
-	for o in objs:
-		if o["kind"] == "decor" and o["def_id"] != "warm_rug":
-			var dp := get_cell_center(int(o["col"]), int(o["row"]))
-			var ds := Sprite2D.new()
-			ds.texture = PixelArt.get_decor_texture(str(o["def_id"]))
-			ds.position = dp + Vector2(0, -10)
-			ysort_layer.add_child(ds)
-
-	# Checkout Counter
-	for o in objs:
+			continue
+		var r := tile_rect(GameState.object_footprint(o))
+		var texture := PixelArt.get_furniture_texture(str(o["def_id"]), int(o["rot"]))
+		if o["def_id"] == "warm_rug":
+			var rug := Sprite2D.new()
+			rug.texture = texture
+			rug.position = r.get_center()
+			rug_layer.add_child(rug)
+			continue
+		_place(texture, r)
 		if o["kind"] == "counter":
-			var cp := get_cell_center(int(o["col"]), int(o["row"]))
-			counter_world_pos = cp + Vector2(0, -14)
-			var cb := StaticBody2D.new()
-			cb.position = cp
-			var csp := Sprite2D.new()
-			csp.texture = PixelArt.get_counter_texture()
-			csp.position = Vector2(0, -10)
-			cb.add_child(csp)
-			var ccol := CollisionShape2D.new()
-			var csh := RectangleShape2D.new()
-			csh.size = Vector2(40, 14)
-			ccol.shape = csh
-			ccol.position = Vector2(0, -4)
-			cb.add_child(ccol)
+			counter_world_pos = Vector2(r.get_center().x, r.position.y - 4.0)
+		else:
+			decor_spots.append(_standing_spot(r))
 
-			var waiting := GameState.checkout_queue.size()
-			var clbl_text := "💳 계산대 (%d명!)" % waiting if waiting > 0 else "💳 계산대 [E]"
-			var cbg := ColorRect.new()
-			cbg.position = Vector2(-28, 3)
-			cbg.size = Vector2(56, 10)
-			cbg.color = Color("#16a34a") if waiting > 0 else Color("#4c2e1f")
-			cb.add_child(cbg)
-			var clbl := _make_world_label(clbl_text, Vector2(-28, 3), 6, Color.WHITE)
-			clbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			clbl.custom_minimum_size = Vector2(56, 10)
-			cb.add_child(clbl)
-			ysort_layer.add_child(cb)
+
+## In front of a piece if there is room, otherwise behind it or beside it.
+func _standing_spot(r: Rect2) -> Vector2:
+	var c := r.get_center()
+	for p in [Vector2(c.x, r.end.y + 8.0), Vector2(c.x, r.position.y - 8.0), Vector2(r.position.x - 8.0, c.y), Vector2(r.end.x + 8.0, c.y)]:
+		var cell := Vector2i((p / NAV_CELL).round())
+		if nav.region.has_point(cell) and not nav.is_point_solid(cell) and not nav.get_id_path(_nearest_free_cell(DOOR_POS), cell).is_empty():
+			return Vector2(cell) * NAV_CELL
+	return Vector2(c.x, r.end.y + 8.0)
+
+
+func _on_sale_completed(gain: int) -> void:
+	var pop := Node2D.new()
+	pop.position = counter_world_pos + Vector2(0, -26)
+	pop.z_index = 5
+	var coin := _new_sprite("icon_coin")
+	coin.position = Vector2(-26, 0)
+	pop.add_child(coin)
+	var l := _make_world_label("+₩%s" % GameState.format_won(gain), Vector2(-18, -7), 9, Color("#fff0a0"))
+	l.add_theme_color_override("font_outline_color", PixelArt.INK)
+	l.add_theme_constant_override("outline_size", 8)
+	pop.add_child(l)
+	fx_layer.add_child(pop)
+	var tw := create_tween()
+	tw.tween_property(pop, "position:y", pop.position.y - 16.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(pop, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(pop.queue_free)
+
+
+# === WALKABLE GRID (rebuilt from the furniture actually placed) ===
+func _reset_nav() -> void:
+	nav.region = Rect2i(12, 20, 137, 23)
+	nav.cell_size = NAV_CELL
+	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.update()
+	nav.fill_solid_region(nav.region, false)
+	_block_nav(Rect2(OFFICE_PC_POS.x - BODY_HALF_W, OFFICE_PC_POS.y - 11.0, BODY_HALF_W * 2.0, 14.0))
+
+
+## Marks the feet positions that would overlap a furniture body as blocked.
+func _block_nav(body: Rect2) -> void:
+	var r := body.grow_individual(6.5, 2.0, 6.5, 8.0)
+	var a := Vector2i((r.position / NAV_CELL).ceil())
+	var b := Vector2i((r.end / NAV_CELL).floor())
+	nav.fill_solid_region(Rect2i(a, b - a + Vector2i.ONE).intersection(nav.region))
+
+
+func _nearest_free_cell(p: Vector2) -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_d := INF
+	for x in range(nav.region.position.x, nav.region.end.x):
+		for y in range(nav.region.position.y, nav.region.end.y):
+			var c := Vector2i(x, y)
+			var d := p.distance_squared_to(Vector2(c) * NAV_CELL)
+			if d < best_d and not nav.is_point_solid(c):
+				best_d = d
+				best = c
+	return best
+
+
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var pts := nav.get_point_path(_nearest_free_cell(from), _nearest_free_cell(to))
+	if pts.size() > 1:
+		pts.remove_at(0)
+	# Finish on the exact spot unless it lies inside furniture
+	if not pts.is_empty() and pts[-1].distance_to(to) < NAV_CELL.y:
+		pts[-1] = to
+	return pts
+
+
+## Nearest shelf the given test accepts ({} when there is none).
+func _nearest_shelf(from: Vector2, accepts: Callable) -> Dictionary:
+	var best := {}
+	for s in shelf_stands:
+		if accepts.call(s["shelf"]) and (best.is_empty() or from.distance_to(s["pos"]) < from.distance_to(best["pos"])):
+			best = s
+	return best
+
+
+## Where the carried box should go: a shelf already showing the product, otherwise a free slot.
+func _carried_shelf() -> Dictionary:
+	var id := str(GameState.get_carried_item().get("id", ""))
+	var home := _nearest_shelf(player.position, func(o): return o["items"].has(id))
+	return home if not home.is_empty() else _nearest_shelf(player.position, func(o): return GameState.shelf_accepts(o, id))
+
+
+func _carried_shelf_pos() -> Vector2:
+	return _carried_shelf().get("pos", player.position)
+
+
+## HUD shortcuts and clicks never act at a distance: the shopkeeper walks over first.
+func walk_and_do(spot: String) -> void:
+	if player.input_blocked:
+		return
+	if GameState.build_mode != "none":
+		GameState.set_build_mode("none")
+	var goal := Vector2.ZERO
+	var act := Callable()
+	match spot:
+		"pc":
+			goal = OFFICE_PC_POS + Vector2(-12, 20)
+			act = func(): request_open_office_pc.emit()
+		"box":
+			goal = DELIVERY_POS + Vector2(12, 14)
+			act = func(): GameState.pickup_delivery_box()
+		"shelf":
+			var to := _carried_shelf()
+			if to.is_empty():
+				GameState.toast_emitted.emit("빈 진열 칸이 없습니다. 매대를 더 놓거나 진열 상품을 빼 주세요.")
+				return
+			goal = to["pos"]
+			act = func(): GameState.stock_carried_box(to["shelf"])
+		"door":
+			goal = DOOR_POS + Vector2(0, 22)
+			act = func(): GameState.open_business_day()
+		"consult":
+			goal = consult_pos + Vector2(0, 14)
+			act = func():
+				if GameState.consult_ready:
+					GameState.trigger_consult()
+		"counter":
+			goal = counter_world_pos + Vector2(0, 28)
+			act = func(): request_open_checkout.emit()
+	player.follow_path(find_path(player.position, goal), act)
 
 
 func _refresh_dynamic_signs() -> void:
 	if GameState.data.is_empty():
 		return
 	var top := GameState.get_top_trend_item()
-	var status_tag := "LIVE" if str(GameState.data["snapshot"].get("status", "")) == "LIVE" else "TEST"
-	billboard_top_lbl.text = "📡 GenRank (%s · %s) · Day %d 트렌드 고정" % [GameState.data["active_edition_week"], status_tag, int(GameState.data["day"])]
+	var week := str(GameState.data["active_edition_week"])
+	billboard_top_lbl.text = "AI 답으로 본 우리 가게 순위  %s 주차" % week if GameState.is_measured_shop() else "GenRank 추천 순위  %s 주차%s" % [week, "" if GameState.data_label() == "실제 데이터" else "  (테스트 데이터)"]
 	if not top.is_empty():
-		billboard_main_lbl.text = "#1 %s (AI %d%%)" % [top["name_ko"], int(round(float(top["ai_visibility"]) * 100.0))]
-
+		billboard_main_lbl.text = "1위 %s" % top["name_ko"]
+	var rival := int(top.get("rival_price", 0))
+	rival_sign.visible = rival > 0
+	rival_lbl.text = "%s %s원" % [GameState.short_name(top), GameState.format_won(rival)]
 	shop_sign_lbl.text = str(GameState.data["shop_name"])
-	door_bg_rect.color = Color("#16a34a") if GameState.is_open else Color("#d97706")
-	door_status_lbl.text = "🟢 OPEN" if GameState.is_open else "☀️ [E] 개점"
-	var sec: Dictionary = GameState.SECTORS.get(GameState.data["sector_id"], GameState.SECTORS["electronics"])
-	menu_board_bg.visible = true
-	menu_board_lbl.visible = true
-	menu_board_lbl.text = "%s · ★%.1f" % [sec["name_ko"], float(GameState.data["reputation"])]
+	door_plate.color = PixelArt.LEAF_MID if GameState.is_open else PixelArt.TERRA_MID
+	door_status_lbl.text = "영업 중" if GameState.is_open else "준비 중"
 
 
 func _on_shop_started() -> void:
 	if player:
 		player.position = Vector2(320.0, 168.0)
 		player.facing = "down"
-		player.has_move_target = false
+		player.stop()
+	for ch in ysort_layer.get_children():
+		if ch is ShopperNpc:
+			ch.queue_free()
 	_rebuild_shop_floor()
 	_refresh_dynamic_signs()
 
 
 func _on_consult_ready_changed(is_ready: bool) -> void:
-	consult_npc.visible = is_ready
+	consult_sprite.sprite_frames = PixelArt.get_character_frames(str(GameState.get_consult_citizen()["id"]))
+	consult_sprite.play("idle_down")
+	consult_npc.visible = is_ready or not GameState.active_consult.is_empty()
+
+
+func _stand_for(ev: Dictionary, item_id: String) -> Vector2:
+	var stands := shelf_stands.filter(func(s): return s["shelf"]["items"].has(item_id))
+	return stands[absi(str(ev["id"]).hash()) % stands.size()]["pos"] if not stands.is_empty() else counter_world_pos
 
 
 func _on_shopper_spawned(ev: Dictionary) -> void:
 	var npc := ShopperNpc.new()
-	var s_idx: int = int(ev.get("shelf_idx", 0))
-	var target_shelf: Vector2 = shelf_world_positions[s_idx % shelf_world_positions.size()] if not shelf_world_positions.is_empty() else Vector2(220, 240)
+	var target_shelf := _stand_for(ev, str(ev.get("item_id", "")))
+	if str(ev.get("put_back_id", "")) != "":
+		npc.second_shelf_pos = target_shelf
+		target_shelf = _stand_for(ev, str(ev["put_back_id"]))
 	npc.setup(ev, target_shelf, counter_world_pos, DOOR_POS, (randi() % 2 == 0))
+	npc.find_path = find_path
+	# Every other shopper stops to look at a decoration first
+	var pick := absi(str(ev["id"]).hash())
+	if not decor_spots.is_empty() and pick % 2 == 0:
+		npc.decor_pos = decor_spots[(pick / 2) % decor_spots.size()]
+	if ev.get("from_consult", false):
+		npc.start_inside(consult_pos, ev["kind"] == "buy")
 	ysort_layer.add_child(npc)
-
-
-func get_cell_center(col: int, row: int) -> Vector2:
-	return Vector2(
-		GRID_ORIGIN.x + (float(col) + 0.5) * CELL_W,
-		GRID_ORIGIN.y + (float(row) + 0.5) * CELL_H
-	)
-
-
-func world_to_viewport_rect(col: int, row: int) -> Rect2:
-	# Exact 2x integer camera mapping from 640x360 world to 1280x720 CanvasLayer
-	var x := (GRID_ORIGIN.x + float(col) * CELL_W) * 2.0
-	var y := (GRID_ORIGIN.y + float(row) * CELL_H) * 2.0
-	return Rect2(x + 4.0, y + 4.0, CELL_W * 2.0 - 8.0, CELL_H * 2.0 - 8.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -615,19 +625,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		var world_click := get_global_mouse_position()
 		if world_click.y >= 146.0 and world_click.y <= 345.0:
 			# Direct click shortcuts on key zones!
-			if consult_npc.visible and world_click.distance_to(CONSULT_POS) < 28.0:
-				GameState.trigger_consult()
+			if consult_npc.visible and world_click.distance_to(consult_pos) < 28.0:
+				walk_and_do("consult")
 			elif not GameState.checkout_queue.is_empty() and world_click.distance_to(counter_world_pos + Vector2(0, 14)) < 36.0:
-				request_open_checkout.emit()
+				walk_and_do("counter")
 			elif not GameState.is_open and world_click.distance_to(OFFICE_PC_POS) < 32.0:
-				request_open_office_pc.emit()
+				walk_and_do("pc")
 			elif not GameState.is_open and not GameState.data.get("delivery_boxes", []).is_empty() and world_click.distance_to(DELIVERY_POS) < 36.0:
-				GameState.pickup_delivery_box()
+				walk_and_do("box")
 			else:
-				player.set_click_target(world_click)
+				player.follow_path(find_path(player.position, world_click))
 
 
 func _process(delta: float) -> void:
+	consult_bubble.position.y = -38.0 + (2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4 else 0.0)
 	# Ambient street walkers
 	for p in ambient_peds:
 		var n: AnimatedSprite2D = p["node"]
@@ -650,6 +661,9 @@ func _process(delta: float) -> void:
 		canvas_mod.color = Color.WHITE.lerp(Color("#ffd1a4") if GameState.clock_hour < 19.5 else Color("#aebcd6"), t * 0.45)
 	else:
 		canvas_mod.color = Color.WHITE
+	var night := clampf((GameState.clock_hour - 17.0) / 4.0, 0.0, 1.0) if GameState.is_open else 0.0
+	for pl in evening_lights:
+		pl.energy = 0.3 * night
 
 	# Contextual [E] Proximity Interaction Detection
 	_update_proximity_prompt()
@@ -661,32 +675,37 @@ func _update_proximity_prompt() -> void:
 
 	if player and not player.input_blocked and GameState.build_mode == "none" and not GameState.data.is_empty():
 		var pp := player.global_position
-		if consult_npc.visible and pp.distance_to(CONSULT_POS) < 42.0:
-			next_prompt = "[E] 💬 손님 상담하기 (상품 추천 대화)"
+		if consult_npc.visible and pp.distance_to(consult_pos) < 42.0:
+			next_prompt = "[E] 손님 상담하기 (상품 추천 대화)"
 			next_cb = func(): GameState.trigger_consult()
 		elif not GameState.checkout_queue.is_empty() and pp.distance_to(counter_world_pos) < 52.0:
-			next_prompt = "[E] 💳 바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
+			next_prompt = "[E] 바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
 			next_cb = func(): request_open_checkout.emit()
 		elif GameState.carrying_box_id != "":
-			var near_shelf := false
-			for sp in shelf_world_positions:
-				if pp.distance_to(sp) < 46.0:
-					near_shelf = true
-					break
-			if near_shelf:
-				next_prompt = "[E] 📦 들고 있는 박스 선반에 진열하기"
-				next_cb = func(): GameState.stock_carried_box()
+			var item_name := str(GameState.get_carried_item().get("name_ko", ""))
+			var carried_id := str(GameState.get_carried_item().get("id", ""))
+			var near := _nearest_shelf(pp, func(o): return GameState.shelf_accepts(o, carried_id))
+			if not near.is_empty() and pp.distance_to(near["pos"]) < 34.0:
+				next_prompt = "[E] 「%s」 진열하기" % item_name
+				next_cb = func(): GameState.stock_carried_box(near["shelf"])
 			else:
-				next_prompt = "📦 박스를 들고 있습니다 — 선반 근처로 이동해 [E]를 누르세요!"
+				next_prompt = "「%s」 박스 — 초록 테두리 진열대로 옮기세요!" % item_name
 		elif not GameState.is_open and not GameState.data.get("delivery_boxes", []).is_empty() and pp.distance_to(DELIVERY_POS) < 46.0:
-			next_prompt = "[E] 📦 배송 박스 들기 (%d개 대기)" % GameState.data["delivery_boxes"].size()
+			next_prompt = "[E] 배송 박스 들기 (%d개 대기)" % GameState.data["delivery_boxes"].size()
 			next_cb = func(): GameState.pickup_delivery_box()
 		elif not GameState.is_open and pp.distance_to(OFFICE_PC_POS) < 46.0:
-			next_prompt = "[E] 💻 사무실 PC 열기 (발주·가격·시장·직원)"
+			next_prompt = "[E] 사무실 PC 열기 (발주·가격·시장·직원)"
 			next_cb = func(): request_open_office_pc.emit()
 		elif not GameState.is_open and pp.distance_to(DOOR_POS) < 38.0:
-			next_prompt = "[E] ☀️ 가게 문 열고 영업 시작!"
+			next_prompt = "[E] 가게 문 열고 영업 시작!"
 			next_cb = func(): GameState.open_business_day()
+
+		elif not GameState.is_open:
+			var near := _nearest_shelf(pp, func(_o): return true)
+			if not near.is_empty() and pp.distance_to(near["pos"]) < 22.0:
+				var shelf: Dictionary = near["shelf"]
+				next_prompt = "[E] %s 진열 상품 고르기 (%d/%d칸)" % [FurnitureCatalog.find(str(shelf["def_id"]))["name_ko"], shelf["items"].size(), GameState.shelf_slots(shelf)]
+				next_cb = func(): request_open_shelf.emit(shelf)
 
 	active_interact_callable = next_cb
 	if next_prompt != last_prompt:
@@ -694,10 +713,18 @@ func _update_proximity_prompt() -> void:
 		nearby_prompt_changed.emit(next_prompt)
 
 
-func _make_world_label(txt: String, pos: Vector2, font_sz: int, col: Color) -> Label:
+## World text is laid out at 2x and scaled down, so under the 2x camera it lands 1:1 on screen pixels.
+func _make_world_label(txt: String, pos: Vector2, font_sz: int, col: Color, box: Vector2 = Vector2.ZERO) -> Label:
 	var l := Label.new()
 	l.text = txt
 	l.position = pos
-	l.add_theme_font_size_override("font_size", font_sz)
+	l.scale = Vector2(0.5, 0.5)
+	UiStyle.set_font(l, font_sz * 2)
 	l.add_theme_color_override("font_color", col)
+	if box != Vector2.ZERO:
+		l.size = box * 2.0
+		l.custom_minimum_size = box * 2.0
+		l.clip_text = true
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l

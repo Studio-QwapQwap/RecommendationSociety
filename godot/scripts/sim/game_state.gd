@@ -1,7 +1,7 @@
 extends Node
 ## Core Tycoon Game State & Deterministic Simulation Engine (Godot 4.7 + GDScript)
 ## Enforces:
-## - Interior layout (6x3 floor grid: move / place / remove shelves & decor)
+## - Interior layout (free floor tiles: move / place / remove shelves & decor)
 ## - Physical wholesale delivery boxes -> pickup -> stock onto shelf
 ## - Live 09:00-21:00 open hours with Consulting Customer & Manual Barcode POS Checkout
 ## - Immediate stock decrement & cash increment upon checkout
@@ -19,6 +19,7 @@ signal checkout_queue_changed
 signal day_opened
 signal day_closed(receipt: Dictionary)
 signal shopper_spawned(ev: Dictionary)
+signal sale_completed(gain: int)
 
 const SAVE_PATH := "user://recsoc_godot_save_v1.json"
 
@@ -31,10 +32,20 @@ const SECTORS := {
 		"daily_rent": 140000,
 		"daily_staff": 45000,
 		"brands": [
-			{"id": "rb-1", "name_ko": "네오프로 초경량 게이밍마우스", "mapped_rank": 1, "wholesale": 51000, "price": 78000, "quality": 0.72, "pos": "ai_top"},
-			{"id": "rb-2", "name_ko": "스트림마스터 USB 방송마이크", "mapped_rank": 2, "wholesale": 64000, "price": 96000, "quality": 0.78, "pos": "ai_mid"},
-			{"id": "rb-3", "name_ko": "클라우드팟 ANC 이어버드", "mapped_rank": 3, "wholesale": 55000, "price": 84000, "quality": 0.74, "pos": "ai_mid"},
-			{"id": "rb-4", "name_ko": "공방 커스텀 저소음 기계식키보드", "mapped_rank": -1, "wholesale": 54000, "price": 82000, "quality": 0.92, "pos": "hidden_local"},
+			# First audio range. fans: who comes for it; look: what anyone sees; secret: learned by unpacking or advising;
+			# need: what a customer says when this product is the right answer. mapped_rank -1 = not measured by GenRank.
+			{"id": "rb-3", "name_ko": "클라우드팟 ANC 이어버드", "short": "클라우드팟", "mapped_rank": 1, "wholesale": 55000, "price": 84000, "quality": 0.74, "pos": "ai_top", "fans": ["ai_devotee", "trend_chaser"],
+				"look": "모두가 이름을 아는 하얀 이어폰", "secret": "귀가 작은 손님에게는 자꾸 빠진다. 귀도장을 함께 권하면 해결된다.", "need": "친구들이 다 쓰는 걸 저도 한번 써 보고 싶어요."},
+			{"id": "au-call", "name_ko": "또박또박 콜버드", "short": "콜버드", "mapped_rank": 2, "wholesale": 66000, "price": 98000, "quality": 0.80, "pos": "ai_mid", "fans": ["rational"],
+				"look": "두툼하고 수수해서 인기가 없다", "secret": "콜센터 직원들이 만든 회사다. 시끄러운 거리에서도 목소리가 또렷하다.", "need": "밖에서 회의 전화를 자주 해요. 제 목소리가 잘 들려야 해요."},
+			{"id": "au-quiet", "name_ko": "무음지대 헤드폰", "short": "무음지대", "mapped_rank": 3, "wholesale": 132000, "price": 189000, "quality": 0.78, "pos": "ai_mid", "fans": ["trend_chaser", "rational"],
+				"look": "쓰는 순간 가게 소리가 사라진다", "secret": "묵직해서 오래 쓰면 목이 아프다. 긴 시간 쓸 손님에게는 먼저 말해 줘야 한다.", "need": "시험 전에 한 시간씩만 조용히 집중하고 싶어요."},
+			{"id": "au-bean", "name_ko": "알뜰콩 블루투스 이어폰", "short": "알뜰콩", "mapped_rank": 4, "wholesale": 24000, "price": 39000, "quality": 0.66, "pos": "ai_mid", "fans": ["rational"],
+				"look": "값이 싸고 콩처럼 작다", "secret": "배터리가 빨리 닳는다. 짧게 쓰는 학생에게는 충분하다.", "need": "학교 오가는 길에 잠깐 들을 거라 비싼 건 필요 없어요."},
+			{"id": "au-wire", "name_ko": "한가닥 유선 이어폰", "short": "한가닥", "mapped_rank": -1, "wholesale": 9000, "price": 19000, "quality": 0.90, "pos": "hidden_local", "fans": ["taste_driven", "explorer"],
+				"look": "먼지 쌓인 옛날 물건 같다", "secret": "문을 닫은 음향 공장의 기술자가 혼자 만든다. 소리는 여섯 중 가장 좋다.", "need": "선이 있어도 괜찮아요. 소리만 정말 좋으면 돼요."},
+			{"id": "au-tip", "name_ko": "귀도장 맞춤 이어팁", "short": "귀도장", "mapped_rank": -1, "wholesale": 4000, "price": 12000, "quality": 0.88, "pos": "hidden_local", "fans": ["regular"],
+				"look": "작은 고무 조각", "secret": "귀 모양을 본떠 만든다. 새 이어폰을 사러 온 손님이 이것만 사고 웃으며 나가기도 한다.", "need": "사실 쓰던 이어폰이 자꾸 빠져서 새로 사려던 거예요."},
 		],
 	},
 	"chicken": {
@@ -88,14 +99,9 @@ const FLOOR_THEMES := [
 	{"id": "vintage_checker", "name_ko": "빈티지 체크 타일", "cost": 200000},
 ]
 
-const DECOR_CATALOG := [
-	{"id": "shelf_unit", "name_ko": "추가 진열 매대", "kind": "shelf", "cost": 240000, "desc": "매장 바닥에 새 매대 1칸 추가"},
-	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "cost": 95000, "desc": "단골 만족도·쾌적도 상승"},
-	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "cost": 120000, "desc": "숨은 로컬 상품 주목도 상승"},
-	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "cost": 160000, "desc": "AI 추천 유입 강화"},
-	{"id": "warm_rug", "name_ko": "포근한 패브릭 러그", "kind": "decor", "cost": 110000, "desc": "따뜻한 매장 분위기"},
-	{"id": "neon_lamp", "name_ko": "무드 플로어 스탠드", "kind": "decor", "cost": 140000, "desc": "저녁 시간대 매장 매력 상승"},
-]
+# Floor tiles (16x16 world px). Furniture stands on its own footprint anywhere on the floor.
+const FLOOR_COLS := 35
+const FLOOR_ROWS := 10
 
 const CITIZEN_NAMES := ["민수", "지현", "서준", "하윤", "도윤", "수빈", "예진", "현우", "소연", "태현", "유진", "지훈"]
 
@@ -110,15 +116,20 @@ var carrying_box_id: String = ""
 var build_mode: String = "none" # "none" | "move" | "place" | "remove"
 var build_place_def_id: String = ""
 var build_moving_obj_id: String = ""
+var build_rot: int = 0
 
 var day_timeline: Array = []
 var next_event_idx: int = 0
 var checkout_queue: Array = []
 var completed_checkout_ids: Array = []
+var active_visits: Array = [] # shoppers inside the shop who have not paid or left yet
 var active_consult: Dictionary = {}
 var consult_spawned: bool = false
 var consult_ready: bool = false
 var day_revenue: int = 0
+var day_goods_cost: int = 0
+var day_lost_to_rival: int = 0
+var day_lost_to_price: int = 0
 var day_sold_count: int = 0
 var day_ai_sales: int = 0
 var day_organic_sales: int = 0
@@ -138,14 +149,21 @@ func has_save() -> bool:
 
 func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁쾁 전자 테스트점", startup_type: String = "independent", use_test_data: bool = true) -> void:
 	var sec: Dictionary = SECTORS.get(sector_id, SECTORS["electronics"])
-	var snap: Dictionary = GenRankData.build_test_snapshot(sec["genrank_key"])
+	var is_real := not use_test_data and GenRankData.has_measured(str(sec["id"]))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi() if is_real else hash(shop_name.strip_edges())
+	var shop_seed := int(rng.seed)
+	var mapping: Dictionary = GenRankData.draw_mapping(rng) if is_real else {}
+	var snap: Dictionary = GenRankData.build_measured_snapshot(mapping) if is_real else GenRankData.build_test_snapshot(sec["genrank_key"])
 
 	var items: Array = []
 	for b in sec["brands"]:
 		var mapped_rank: int = int(b["mapped_rank"])
 		var mapped_ent_id := ""
 		var ai_vis := 0.03
-		if mapped_rank >= 1 and mapped_rank <= snap["entries"].size():
+		if is_real:
+			mapped_ent_id = "real:" + str(b["id"]) if mapping.has(b["id"]) else ""
+		elif mapped_rank >= 1 and mapped_rank <= snap["entries"].size():
 			var ent: Dictionary = snap["entries"][mapped_rank - 1]
 			mapped_ent_id = str(ent["entity_id"])
 			ai_vis = float(ent["ai_visibility"])
@@ -153,11 +171,16 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 			"id": "%s-%s" % [sector_id, b["id"]],
 			"brand_id": b["id"],
 			"mapped_entity_id": mapped_ent_id,
+			"real_entities": mapping.get(b["id"], {}).get("entities", []), # drawn for this playthrough, never shown in the shop
+			"real_questions": mapping.get(b["id"], {}).get("questions", []),
 			"name_ko": b["name_ko"],
 			"position": b["pos"],
 			"ai_visibility": ai_vis,
 			"trend_momentum": 0.0,
 			"wholesale_cost": int(b["wholesale"]),
+			"wholesale_base": int(b["wholesale"]),
+			"avg_cost": int(b["wholesale"]),
+			"rival_price": 0,
 			"recommended_price": int(b["price"]),
 			"player_price": int(b["price"]),
 			"true_quality": float(b["quality"]),
@@ -167,11 +190,15 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 			"total_sold": 0,
 		})
 
+	var shelf_goods := [[], [], [], []]
+	for i in range(items.size()):
+		shelf_goods[i % shelf_goods.size()].append(items[i]["id"])
 	var citizens: Array = []
 	var archetypes := ["ai_devotee", "rational", "taste_driven", "trend_chaser", "regular", "explorer"]
+	var asked_ais: Array = GenRankData.share_out_ais(CITIZEN_NAMES.size(), rng) if is_real else []
 	for i in range(CITIZEN_NAMES.size()):
 		var arch: String = archetypes[i % archetypes.size()]
-		var ai_surf: Dictionary = GenRankData.AI_SURFACES[i % GenRankData.AI_SURFACES.size()]
+		var ai_surf: Dictionary = asked_ais[i] if is_real else GenRankData.AI_SURFACES[i % GenRankData.AI_SURFACES.size()]
 		citizens.append({
 			"id": "cit-%d" % i,
 			"name": CITIZEN_NAMES[i],
@@ -191,8 +218,9 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 		"shop_name": shop_name.strip_edges() if shop_name.strip_edges() != "" else sec["name_ko"],
 		"startup_type": startup_type,
 		"use_test_data": use_test_data,
+		"seed": shop_seed,
 		"day": 1,
-		"trend_locked_day": 1 if use_test_data else 0,
+		"trend_locked_day": 1 if use_test_data or is_real else 0,
 		"week_cursor": 0,
 		"active_edition_week": snap["week_start"],
 		"active_methodology": snap["methodology_version"],
@@ -210,33 +238,33 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 		"items": items,
 		"citizens": citizens,
 		"layout": {
-			"cols": 6,
-			"rows": 3,
+			"cols": FLOOR_COLS,
+			"rows": FLOOR_ROWS,
 			"floor_theme": "cyber_cyan" if startup_type == "franchise" else "warm_oak",
 			"unlocked_themes": ["warm_oak", "cyber_cyan"] if startup_type == "franchise" else ["warm_oak"],
 			"objects": [
-				{"id": "sh-1", "def_id": "shelf_unit", "kind": "shelf", "col": 0, "row": 0, "shelf_order": 0},
-				{"id": "sh-2", "def_id": "shelf_unit", "kind": "shelf", "col": 1, "row": 0, "shelf_order": 1},
-				{"id": "sh-3", "def_id": "shelf_unit", "kind": "shelf", "col": 2, "row": 0, "shelf_order": 2},
-				{"id": "sh-4", "def_id": "shelf_unit", "kind": "shelf", "col": 0, "row": 1, "shelf_order": 3},
-				{"id": "dec-1", "def_id": "monstera_plant", "kind": "decor", "col": 5, "row": 0},
-				{"id": "counter-main", "def_id": "counter", "kind": "counter", "col": 5, "row": 2},
+				{"id": "sh-1", "def_id": "shelf_unit", "kind": "shelf", "tx": 3, "ty": 1, "rot": 0, "items": shelf_goods[0]},
+				{"id": "sh-2", "def_id": "shelf_unit", "kind": "shelf", "tx": 8, "ty": 1, "rot": 0, "items": shelf_goods[1]},
+				{"id": "sh-3", "def_id": "shelf_unit", "kind": "shelf", "tx": 13, "ty": 1, "rot": 0, "items": shelf_goods[2]},
+				{"id": "sh-4", "def_id": "shelf_unit", "kind": "shelf", "tx": 3, "ty": 4, "rot": 0, "items": shelf_goods[3]},
+				{"id": "dec-1", "def_id": "monstera_plant", "kind": "decor", "tx": 29, "ty": 1, "rot": 0},
+				{"id": "counter-main", "def_id": "counter", "kind": "counter", "tx": 28, "ty": 7, "rot": 0},
 			],
 		},
 		"receipts": [],
 	}
 
 	_apply_historical_week(0)
-	data["trend_locked_day"] = 1 if use_test_data else 0
+	data["trend_locked_day"] = 1 if use_test_data or is_real else 0
 	_reset_live_day_vars()
 	save_game()
 	shop_started.emit()
 	state_changed.emit()
 	layout_changed.emit()
 	boxes_changed.emit()
-	toast_emitted.emit("🏪 \"%s\" 개업! [WASD] 이동 · [E] 상호작용 · [B] 인테리어 배치" % data["shop_name"])
+	toast_emitted.emit("\"%s\" 개업! [WASD] 이동 · [E] 상호작용 · [B] 인테리어 배치" % data["shop_name"])
 
-	if not use_test_data:
+	if not use_test_data and not is_real:
 		GenRankData.fetch_live_snapshot(sec["genrank_key"])
 
 
@@ -254,7 +282,7 @@ func _on_live_snapshot_received(source_key: String, snap: Dictionary) -> void:
 	data["trend_locked_day"] = int(data["day"])
 	save_game()
 	state_changed.emit()
-	toast_emitted.emit("📡 GenRank.com 실데이터 동기화 & Day %d 트렌드 고정 완료!" % int(data["day"]))
+	toast_emitted.emit("GenRank.com 실데이터 동기화 & Day %d 트렌드 고정 완료!" % int(data["day"]))
 
 
 func _apply_historical_week(cursor: int) -> void:
@@ -267,7 +295,7 @@ func _apply_historical_week(cursor: int) -> void:
 	data["week_cursor"] = idx
 	data["active_edition_week"] = hw["week_start"]
 	data["active_methodology"] = hw["methodology_version"]
-	data["methodology_notice"] = "⚠️ GenRank 방법론 개편(%s) — 이전 주차와 단순 비교 주의" % hw["methodology_version"] if hw.get("is_major_break", false) else ""
+	data["methodology_notice"] = "GenRank 방법론 개편(%s) — 이전 주차와 단순 비교 주의" % hw["methodology_version"] if hw.get("is_major_break", false) else ""
 
 	var entries: Array = hw["entries"]
 	for item in data["items"]:
@@ -286,7 +314,79 @@ func _apply_historical_week(cursor: int) -> void:
 			item["ai_visibility"] = float(found["ai_visibility"])
 			item["trend_momentum"] = float(found["trend_momentum"])
 
+	_apply_market_prices()
 	_recompute_meters()
+
+
+## The week's #1 gets dearer to buy, and the neighbour starts selling it below the usual price.
+func _apply_market_prices() -> void:
+	var top := get_top_trend_item()
+	for item in data["items"]:
+		var is_top: bool = item == top and is_measured(item)
+		var base: int = int(item["wholesale_base"])
+		item["wholesale_cost"] = roundi(base * (1.0 + MarketRules.TOP_WHOLESALE_RISE) / 100.0) * 100 if is_top else base
+		item["rival_price"] = roundi(int(item["recommended_price"]) * (1.0 - MarketRules.RIVAL_CUT) / 500.0) * 500 if is_top else 0
+
+
+## Products GenRank does not ask about have no rank at all, which is not the same as a low one.
+func is_measured(item: Dictionary) -> bool:
+	return str(item.get("mapped_entity_id", "")) != ""
+
+
+## Fixed texts of a product ({} for products that are no longer in the catalogue).
+func get_brand(item: Dictionary) -> Dictionary:
+	for b in SECTORS[data["sector_id"]]["brands"]:
+		if b["id"] == item.get("brand_id", ""):
+			return b
+	return {}
+
+
+func is_measured_shop() -> bool:
+	return str(data["snapshot"].get("status", "")) == "MEASURED"
+
+
+func data_label() -> String:
+	return "실제 데이터" if str(data["snapshot"].get("status", "")) in ["MEASURED", "LIVE"] else "테스트 데이터"
+
+
+## This week's standing of a product in the shop's snapshot ({} if no AI named it).
+func week_entry(item: Dictionary) -> Dictionary:
+	var weeks: Array = data["snapshot"]["history_weeks"]
+	for e in weeks[int(data["week_cursor"])]["entries"]:
+		if str(e["entity_id"]) == str(item["mapped_entity_id"]):
+			return e
+	return {}
+
+
+## What this customer's own AI really answered this week, and the first of our products in it.
+## place: 1 = named first, 2 to 5 = named lower, 0 = nothing we have. {} when the shop runs on test data.
+func get_ai_ask(cit: Dictionary, for_sale_only: bool = true) -> Dictionary:
+	if not is_measured_shop():
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(data["seed"]), int(data["day"]), str(cit["id"])])
+	var questions: Array = GenRankData.measured()["questions"]
+	var q: Dictionary = questions[rng.randi() % questions.size()]
+	var ask := {"question": q["text"], "ai_name": cit["preferred_ai_name"], "item_id": "", "place": 0}
+	var ids := GenRankData.answer(str(data["active_edition_week"]), q["slug"], str(cit["preferred_ai"]))
+	for i in range(ids.size()):
+		for item in data["items"]:
+			var asked_here: bool = item["real_questions"].is_empty() or item["real_questions"].has(q["slug"])
+			if asked_here and item["real_entities"].has(ids[i]) and (not for_sale_only or is_for_sale(item)):
+				ask["item_id"] = item["id"]
+				ask["place"] = i + 1
+				return ask
+	return ask
+
+
+func short_name(item: Dictionary) -> String:
+	return str(get_brand(item).get("short", item["name_ko"]))
+
+
+## What the shop knows about a product: its look, and its story once learned.
+func item_story(item: Dictionary) -> String:
+	var b := get_brand(item)
+	return str(b.get("secret" if item.get("story_known", false) else "look", ""))
 
 
 func _recompute_meters() -> void:
@@ -317,6 +417,10 @@ func get_top_trend_item() -> Dictionary:
 func save_game() -> void:
 	if data.is_empty():
 		return
+	if is_open:
+		data["live"] = _capture_live_day()
+	else:
+		data.erase("live")
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -335,15 +439,72 @@ func load_game() -> bool:
 		return false
 	# IMPORTANT: Reloading on the same day preserves locked active_edition_week & item ai_visibility!
 	data = parsed
+	_migrate_layout()
+	_migrate_shelf_items()
+	for item in data["items"]:
+		if not item.has("wholesale_base"): # saves from before market prices: they start with the next day
+			item["wholesale_base"] = item["wholesale_cost"]
+			item["avg_cost"] = item["wholesale_cost"]
+			item["rival_price"] = 0
 	if not data.has("trend_locked_day"):
 		data["trend_locked_day"] = int(data.get("day", 1))
 	_reset_live_day_vars()
+	if data.has("live"):
+		_restore_live_day(data["live"])
 	shop_started.emit()
 	state_changed.emit()
 	layout_changed.emit()
 	boxes_changed.emit()
-	toast_emitted.emit("🏪 \"%s\" Day %d (%s 트렌드 고정) 복귀 완료!" % [data["shop_name"], int(data["day"]), data["active_edition_week"]])
+	consult_ready_changed.emit(consult_ready)
+	# Shoppers who were inside when the game was left walk back in
+	for ev in active_visits:
+		shopper_spawned.emit(ev)
+	toast_emitted.emit("\"%s\" Day %d (%s 트렌드 고정) 복귀 완료!" % [data["shop_name"], int(data["day"]), data["active_edition_week"]])
 	return true
+
+
+## Business hours survive leaving the game, so a day can never be replayed for extra sales.
+func _capture_live_day() -> Dictionary:
+	return {
+		"clock_hour": clock_hour,
+		"day_timeline": day_timeline,
+		"next_event_idx": next_event_idx,
+		"completed_checkout_ids": completed_checkout_ids,
+		"active_visits": active_visits,
+		"consult_spawned": consult_spawned,
+		"consult_ready": consult_ready or not active_consult.is_empty(),
+		"day_revenue": day_revenue,
+		"day_goods_cost": day_goods_cost,
+		"day_lost_to_rival": day_lost_to_rival,
+		"day_lost_to_price": day_lost_to_price,
+		"day_sold_count": day_sold_count,
+		"day_ai_sales": day_ai_sales,
+		"day_organic_sales": day_organic_sales,
+		"day_visitors": day_visitors,
+		"day_reviews": day_reviews,
+		"live_logs": live_logs,
+	}
+
+
+func _restore_live_day(live: Dictionary) -> void:
+	is_open = true
+	clock_hour = float(live["clock_hour"])
+	day_timeline = live["day_timeline"]
+	next_event_idx = int(live["next_event_idx"])
+	completed_checkout_ids = live["completed_checkout_ids"]
+	active_visits = live["active_visits"]
+	consult_spawned = bool(live["consult_spawned"])
+	consult_ready = bool(live["consult_ready"])
+	day_revenue = int(live["day_revenue"])
+	day_goods_cost = int(live.get("day_goods_cost", 0))
+	day_lost_to_rival = int(live.get("day_lost_to_rival", 0))
+	day_lost_to_price = int(live.get("day_lost_to_price", 0))
+	day_sold_count = int(live["day_sold_count"])
+	day_ai_sales = int(live["day_ai_sales"])
+	day_organic_sales = int(live["day_organic_sales"])
+	day_visitors = int(live["day_visitors"])
+	day_reviews = live["day_reviews"]
+	live_logs = live["live_logs"]
 
 
 func _reset_live_day_vars() -> void:
@@ -357,10 +518,14 @@ func _reset_live_day_vars() -> void:
 	next_event_idx = 0
 	checkout_queue = []
 	completed_checkout_ids = []
+	active_visits = []
 	active_consult = {}
 	consult_spawned = false
 	consult_ready = false
 	day_revenue = 0
+	day_goods_cost = 0
+	day_lost_to_rival = 0
+	day_lost_to_price = 0
 	day_sold_count = 0
 	day_ai_sales = 0
 	day_organic_sales = 0
@@ -376,78 +541,285 @@ func set_build_mode(mode: String, def_id: String = "") -> void:
 		return
 	build_mode = mode
 	build_place_def_id = def_id
+	build_rot = 0
 	build_moving_obj_id = ""
 	layout_changed.emit()
 	state_changed.emit()
 
 
+## Saves from the old 6x3 slot layout: same arrangement, expressed in floor tiles.
+func _migrate_layout() -> void:
+	var layout: Dictionary = data["layout"]
+	if int(layout.get("rows", 3)) == FLOOR_ROWS:
+		return
+	for o in layout["objects"]:
+		var c := int(o["col"])
+		var r := int(o["row"])
+		o["tx"] = 3 + c * 5 + (1 if o["kind"] == "decor" and o["def_id"] != "warm_rug" else 0)
+		o["ty"] = 1 + r * 3
+		o["rot"] = 0
+		o.erase("col")
+		o.erase("row")
+	layout["cols"] = FLOOR_COLS
+	layout["rows"] = FLOOR_ROWS
+
+
+static func footprint(def_id: String, tx: int, ty: int, rot: int) -> Rect2i:
+	var size: Vector2i = FurnitureCatalog.find(def_id).get("size", Vector2i(2, 1))
+	if rot % 2 == 1 and FurnitureCatalog.turns(def_id):
+		size = Vector2i(size.y, size.x)
+	return Rect2i(tx, ty, size.x, size.y)
+
+
+static func object_footprint(o: Dictionary) -> Rect2i:
+	return footprint(str(o["def_id"]), int(o["tx"]), int(o["ty"]), int(o["rot"]))
+
+
+func furniture_at(tile: Vector2i) -> Dictionary:
+	var rug := {}
+	for o in data["layout"]["objects"]:
+		if object_footprint(o).has_point(tile):
+			if o["def_id"] != "warm_rug":
+				return o
+			rug = o
+	return rug
+
+
+## Older saves tied shelf N to product N; write that down as the shelf's own list.
+func _migrate_shelf_items() -> void:
+	var shelves := get_shelves()
+	if shelves.is_empty() or shelves.any(func(o): return o.has("items")):
+		return
+	shelves.sort_custom(func(a, b): return int(a.get("shelf_order", 0)) < int(b.get("shelf_order", 0)))
+	for o in shelves:
+		o["items"] = []
+		o.erase("shelf_order")
+	for i in range(data["items"].size()):
+		shelves[i % shelves.size()]["items"].append(data["items"][i]["id"])
+
+
+# === WHAT EACH SHELF DISPLAYS ===
+func get_shelves() -> Array:
+	return data["layout"]["objects"].filter(func(o): return o["kind"] == "shelf")
+
+
+func shelf_slots(shelf: Dictionary) -> int:
+	return int(FurnitureCatalog.find(str(shelf["def_id"])).get("slots", 1))
+
+
+func shelves_with_item(item_id: String) -> Array:
+	return get_shelves().filter(func(o): return o["items"].has(item_id))
+
+
+## Shelves a delivered box can go to: already showing the product, or with a free slot.
+func shelf_accepts(shelf: Dictionary, item_id: String) -> bool:
+	return shelf["items"].has(item_id) or shelf["items"].size() < shelf_slots(shelf)
+
+
+## Customers only buy what stands on a shelf.
+func is_for_sale(item: Dictionary) -> bool:
+	return int(item["stock"]) > 0 and not shelves_with_item(str(item["id"])).is_empty()
+
+
+func toggle_shelf_item(shelf: Dictionary, item_id: String) -> bool:
+	if is_open:
+		return false
+	if shelf["items"].has(item_id):
+		shelf["items"].erase(item_id)
+	elif shelf["items"].size() < shelf_slots(shelf):
+		shelf["items"].append(item_id)
+	else:
+		toast_emitted.emit("진열 칸이 가득 찼습니다. 다른 상품을 먼저 빼 주세요.")
+		return false
+	save_game()
+	SoundFx.play_shelf_stock()
+	layout_changed.emit()
+	state_changed.emit()
+	return true
+
+
+## The object being placed or moved right now ({} when nothing is held).
+func get_build_held() -> Dictionary:
+	if build_mode == "place" and build_place_def_id != "":
+		return {"id": "", "def_id": build_place_def_id, "kind": FurnitureCatalog.find(build_place_def_id).get("kind", "decor")}
+	if build_mode == "move":
+		for o in data["layout"]["objects"]:
+			if str(o["id"]) == build_moving_obj_id:
+				return o
+	return {}
+
+
+## "" when the piece fits there, otherwise the reason to show.
+func placement_error(def_id: String, tx: int, ty: int, rot: int, moving_id: String = "") -> String:
+	var rect := footprint(def_id, tx, ty, rot)
+	if not Rect2i(0, 0, FLOOR_COLS, FLOOR_ROWS).encloses(rect):
+		return "매장 바닥 안쪽에 놓아 주세요."
+	var spot_error := _special_spot_error(def_id, rect)
+	if spot_error != "":
+		return spot_error
+	var solid := {}
+	var must_reach: Array = []
+	for o in data["layout"]["objects"]:
+		if str(o["id"]) == moving_id:
+			continue
+		var r := object_footprint(o)
+		if (o["def_id"] == "warm_rug") == (def_id == "warm_rug") and r.intersects(rect):
+			return "이미 다른 가구가 있는 자리입니다."
+		if o["def_id"] != "warm_rug":
+			_fill_tiles(solid, r)
+			must_reach.append([str(o["def_id"]), r])
+	if def_id == "warm_rug":
+		return ""
+	_fill_tiles(solid, rect)
+	must_reach.append([def_id, rect])
+
+	# Walk the free tiles from the strip along the back wall, where the door is
+	var reached := {}
+	var open: Array[Vector2i] = []
+	for x in range(FLOOR_COLS):
+		reached[Vector2i(x, -1)] = true
+		open.append(Vector2i(x, -1))
+	while not open.is_empty():
+		var t: Vector2i = open.pop_back()
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = t + d
+			if n.x < 0 or n.y < 0 or n.x >= FLOOR_COLS or n.y >= FLOOR_ROWS or reached.has(n) or solid.has(n):
+				continue
+			reached[n] = true
+			open.append(n)
+	for m in must_reach:
+		var r: Rect2i = m[1]
+		if m[0] == "counter":
+			# Customers queue behind it, the shopkeeper serves from the front
+			for x in [r.position.x + 1, r.position.x + 2]:
+				if not reached.has(Vector2i(x, r.position.y - 1)) or not reached.has(Vector2i(x, r.end.y)):
+					return "계산대 앞뒤로 설 자리를 비워 주세요."
+		elif FurnitureCatalog.find(m[0]).get("kind", "") == "shelf" and not _touches(r, reached):
+			return "진열대까지 걸어갈 길이 막힙니다."
+	return ""
+
+
+func _special_spot_error(def_id: String, rect: Rect2i) -> String:
+	match str(FurnitureCatalog.find(def_id).get("place", "")):
+		"wall":
+			var upright := rect.size.y > rect.size.x
+			if not ((not upright and rect.position.y == 0) or (upright and (rect.position.x == 0 or rect.end.x == FLOOR_COLS))):
+				return "벽 선반은 맨 윗줄에 놓거나, 세로로 돌려 양옆 벽에 붙여 주세요."
+		"window":
+			if rect.position.y != 0 or rect.size.y > rect.size.x:
+				return "창가 진열대는 창문 쪽 맨 윗줄에 가로로 놓아 주세요."
+		"counter":
+			for o in data["layout"]["objects"]:
+				if o["kind"] == "counter":
+					var c := object_footprint(o)
+					if rect.position.y != c.position.y or (rect.end.x != c.position.x and rect.position.x != c.end.x):
+						return "걸이는 계산대 바로 옆 칸에 놓아 주세요."
+	return ""
+
+
+func _fill_tiles(into: Dictionary, r: Rect2i) -> void:
+	for x in range(r.position.x, r.end.x):
+		for y in range(r.position.y, r.end.y):
+			into[Vector2i(x, y)] = true
+
+
+## Same standing spots as ShopWorld uses: middle of each side.
+func _touches(r: Rect2i, reached: Dictionary) -> bool:
+	var mid := r.position + r.size / 2
+	return reached.has(Vector2i(mid.x, r.end.y)) or reached.has(Vector2i(mid.x, r.position.y - 1)) \
+		or reached.has(Vector2i(r.position.x - 1, mid.y)) or reached.has(Vector2i(r.end.x, mid.y))
+
+
+## Turns the held piece, or the one under the cursor when nothing is held.
+func rotate_build(tile: Vector2i) -> void:
+	if is_open or build_mode == "none" or build_mode == "remove":
+		return
+	if not get_build_held().is_empty():
+		build_rot = 1 - build_rot
+		SoundFx.play_click()
+		return
+	var o := furniture_at(tile)
+	if o.is_empty():
+		return
+	if o["def_id"] == "counter":
+		toast_emitted.emit("계산대는 돌릴 수 없습니다 (이동만 가능).")
+		return
+	var rot := 1 - int(o["rot"])
+	var err := placement_error(str(o["def_id"]), int(o["tx"]), int(o["ty"]), rot, str(o["id"]))
+	if err != "":
+		toast_emitted.emit(err)
+		return
+	o["rot"] = rot
+	save_game()
+	SoundFx.play_shelf_stock()
+	layout_changed.emit()
+
+
+## With a held piece the tile is its top-left corner; otherwise it is the tile that was clicked.
 func handle_floor_tile_click(col: int, row: int) -> bool:
 	if is_open or build_mode == "none":
 		return false
 	var objs: Array = data["layout"]["objects"]
-	var existing: Dictionary = {}
-	for o in objs:
-		if int(o["col"]) == col and int(o["row"]) == row:
-			existing = o
-			break
+	var existing := furniture_at(Vector2i(col, row))
 
 	if build_mode == "move":
 		if build_moving_obj_id == "":
 			if existing.is_empty():
-				toast_emitted.emit("이동할 매대·가구·계산대를 먼저 선택하세요!")
+				toast_emitted.emit("옮길 가구를 먼저 선택하세요!")
 				return false
 			build_moving_obj_id = str(existing["id"])
+			build_rot = int(existing["rot"])
 			SoundFx.play_click()
 			layout_changed.emit()
-			toast_emitted.emit("이동할 빈 초록 타일을 클릭하세요!")
 			return true
-		if not existing.is_empty():
-			toast_emitted.emit("이미 다른 오브젝트가 있는 자리입니다.")
+		var held := get_build_held()
+		var rot := 0 if held["def_id"] == "counter" else build_rot
+		var err := placement_error(str(held["def_id"]), col, row, rot, build_moving_obj_id)
+		if err != "":
+			toast_emitted.emit(err)
 			return false
-		for o in objs:
-			if str(o["id"]) == build_moving_obj_id:
-				o["col"] = col
-				o["row"] = row
-				break
+		held["tx"] = col
+		held["ty"] = row
+		held["rot"] = rot
 		build_moving_obj_id = ""
 		save_game()
 		SoundFx.play_shelf_stock()
 		layout_changed.emit()
 		state_changed.emit()
-		toast_emitted.emit("✅ 매대/가구 위치 이동 완료! (%d, %d)" % [col + 1, row + 1])
 		return true
 
 	if build_mode == "place" and build_place_def_id != "":
-		if not existing.is_empty():
-			toast_emitted.emit("빈 타일을 선택해 주세요.")
-			return false
-		var def := _get_decor_def(build_place_def_id)
+		var def := FurnitureCatalog.find(build_place_def_id)
 		if def.is_empty():
+			return false
+		var err := placement_error(build_place_def_id, col, row, build_rot)
+		if err != "":
+			toast_emitted.emit(err)
 			return false
 		var cost: int = int(def["cost"])
 		if int(data["cash"]) < cost:
 			toast_emitted.emit("설치 자금(₩%s)이 부족합니다." % format_won(cost))
 			return false
 		data["cash"] = int(data["cash"]) - cost
-		var shelf_count := 0
+		var serial := 1
 		for o in objs:
-			if o["kind"] == "shelf":
-				shelf_count += 1
+			serial = maxi(serial, str(o["id"]).get_slice("#", 1).to_int() + 1)
 		var new_obj := {
-			"id": "%s-%d-%d" % [def["kind"], col, row],
+			"id": "%s#%d" % [def["id"], serial],
 			"def_id": def["id"],
 			"kind": def["kind"],
-			"col": col,
-			"row": row,
+			"tx": col,
+			"ty": row,
+			"rot": build_rot,
 		}
 		if def["kind"] == "shelf":
-			new_obj["shelf_order"] = shelf_count
+			new_obj["items"] = []
 		objs.append(new_obj)
 		save_game()
 		SoundFx.play_shelf_stock()
 		layout_changed.emit()
 		state_changed.emit()
-		toast_emitted.emit("🛠️ %s 설치 완료! (-₩%s)" % [def["name_ko"], format_won(cost)])
+		toast_emitted.emit("%s 설치 완료! (-₩%s)%s" % [def["name_ko"], format_won(cost), " 배치를 마치고 매대 앞에서 [E]로 상품을 고르세요." if def["kind"] == "shelf" else ""])
 		return true
 
 	if build_mode == "remove":
@@ -463,20 +835,24 @@ func handle_floor_tile_click(col: int, row: int) -> bool:
 		if existing["kind"] == "shelf" and shelf_cnt <= 2:
 			toast_emitted.emit("최소 2개 이상의 진열대는 유지해야 합니다.")
 			return false
-		var def := _get_decor_def(str(existing["def_id"]))
+		var def := FurnitureCatalog.find(str(existing["def_id"]))
 		var refund := int(int(def.get("cost", 100000)) * 0.5)
 		objs.erase(existing)
-		var ord_idx := 0
-		for o in objs:
-			if o["kind"] == "shelf":
-				o["shelf_order"] = ord_idx
-				ord_idx += 1
+		# Products that stood only here move to free slots elsewhere
+		var homeless := []
+		for item_id in existing.get("items", []):
+			if shelves_with_item(item_id).is_empty():
+				var free := get_shelves().filter(func(o): return shelf_accepts(o, item_id))
+				if free.is_empty():
+					homeless.append(find_item(item_id)["name_ko"])
+				else:
+					free[0]["items"].append(item_id)
 		data["cash"] = int(data["cash"]) + refund
 		save_game()
 		SoundFx.play_click()
 		layout_changed.emit()
 		state_changed.emit()
-		toast_emitted.emit("🧹 철거 완료 (+₩%s 환급)" % format_won(refund))
+		toast_emitted.emit(("철거 완료 (+₩%s 환급)" % format_won(refund)) + ("" if homeless.is_empty() else " 놓을 칸이 없어 진열에서 빠진 상품: " + ", ".join(homeless)))
 		return true
 
 	return false
@@ -500,19 +876,11 @@ func apply_floor_theme(theme_id: String) -> bool:
 			SoundFx.play_shelf_stock()
 			layout_changed.emit()
 			state_changed.emit()
-			toast_emitted.emit("🎨 바닥 테마 '%s' 적용 완료!" % th["name_ko"])
+			toast_emitted.emit("바닥 테마 '%s' 적용 완료!" % th["name_ko"])
 			return true
 	return false
 
 
-func _get_decor_def(def_id: String) -> Dictionary:
-	for d in DECOR_CATALOG:
-		if d["id"] == def_id:
-			return d
-	return {}
-
-
-# === WHOLESALE ORDER -> PHYSICAL DELIVERY BOX -> STOCK ===
 func order_delivery_box(item_id: String, qty: int) -> bool:
 	if is_open or qty <= 0:
 		return false
@@ -533,13 +901,14 @@ func order_delivery_box(item_id: String, qty: int) -> bool:
 		"item_id": item["id"],
 		"item_name": item["name_ko"],
 		"quantity": qty,
+		"unit_cost": int(item["wholesale_cost"]),
 		"arrived_day": int(data["day"]),
 	})
 	save_game()
 	SoundFx.play_box_pickup()
 	boxes_changed.emit()
 	state_changed.emit()
-	toast_emitted.emit("🚚 \"%s\" %d개 배송 박스 도착! [E]로 들고 선반에 진열하세요." % [item["name_ko"], qty])
+	toast_emitted.emit("\"%s\" %d개 배송 박스 도착! [E]로 들고 선반에 진열하세요." % [item["name_ko"], qty])
 	return true
 
 
@@ -558,11 +927,19 @@ func pickup_delivery_box() -> bool:
 	SoundFx.play_box_pickup()
 	boxes_changed.emit()
 	state_changed.emit()
-	toast_emitted.emit("📦 \"%s\" 박스(%d개) 들기 완료! 선반 앞에서 [E]로 진열하세요." % [b["item_name"], int(b["quantity"])])
+	toast_emitted.emit("\"%s\" 박스(%d개) 들기 완료! 선반 앞에서 [E]로 진열하세요." % [b["item_name"], int(b["quantity"])])
 	return true
 
 
-func stock_carried_box() -> bool:
+func get_carried_item() -> Dictionary:
+	for b in data.get("delivery_boxes", []):
+		if str(b["id"]) == carrying_box_id:
+			return find_item(str(b["item_id"]))
+	return {}
+
+
+## Without a shelf the box goes to the first one that takes it.
+func stock_carried_box(shelf: Dictionary = {}) -> bool:
 	if carrying_box_id == "":
 		return false
 	var boxes: Array = data["delivery_boxes"]
@@ -579,7 +956,24 @@ func stock_carried_box() -> bool:
 	if item.is_empty():
 		carrying_box_id = ""
 		return false
-	item["stock"] = int(item["stock"]) + int(b["quantity"])
+	var item_id := str(item["id"])
+	if shelf.is_empty():
+		var takers := shelves_with_item(item_id)
+		takers.append_array(get_shelves().filter(func(o): return shelf_accepts(o, item_id)))
+		if not takers.is_empty():
+			shelf = takers[0]
+	if shelf.is_empty() or not shelf_accepts(shelf, item_id):
+		toast_emitted.emit("이 매대에는 빈 진열 칸이 없습니다.")
+		return false
+	if not shelf["items"].has(item_id):
+		shelf["items"].append(item_id)
+	var had := int(item["stock"])
+	var got := int(b["quantity"])
+	item["avg_cost"] = roundi((had * float(item["avg_cost"]) + got * float(b.get("unit_cost", item["wholesale_base"]))) / (had + got))
+	item["stock"] = had + got
+	var learned: bool = not item.get("story_known", false) and get_brand(item).has("secret")
+	if learned:
+		item["story_known"] = true
 	boxes.remove_at(target_idx)
 	carrying_box_id = ""
 	save_game()
@@ -587,7 +981,7 @@ func stock_carried_box() -> bool:
 	boxes_changed.emit()
 	layout_changed.emit()
 	state_changed.emit()
-	toast_emitted.emit("✅ \"%s\" +%d개 선반 진열 완료! (현재 재고 %d개)" % [item["name_ko"], int(b["quantity"]), int(item["stock"])])
+	toast_emitted.emit("\"%s\" +%d개 선반 진열 완료! (현재 재고 %d개)" % [item["name_ko"], int(b["quantity"]), int(item["stock"])] + ("\n알게 된 사연: " + item_story(item) if learned else ""))
 	return true
 
 
@@ -626,7 +1020,7 @@ func hire_staff(role: String) -> bool:
 	SoundFx.play_coin()
 	state_changed.emit()
 	layout_changed.emit()
-	toast_emitted.emit("👥 %s 채용 완료!" % ("계산 직원 서연" if role == "cashier" else "진열 직원 준호"))
+	toast_emitted.emit("%s 채용 완료!" % ("계산 직원 서연" if role == "cashier" else "진열 직원 준호"))
 	return true
 
 
@@ -638,26 +1032,32 @@ func open_business_day() -> void:
 	build_moving_obj_id = ""
 	carrying_box_id = ""
 	is_open = true
+	data["trend_locked_day"] = int(data["day"])
 	clock_hour = 9.0
 	next_event_idx = 0
 	checkout_queue = []
 	completed_checkout_ids = []
+	active_visits = []
 	active_consult = {}
 	consult_spawned = false
 	consult_ready = false
 	day_revenue = 0
+	day_goods_cost = 0
+	day_lost_to_rival = 0
+	day_lost_to_price = 0
 	day_sold_count = 0
 	day_ai_sales = 0
 	day_organic_sales = 0
 	day_visitors = 0
 	day_reviews = []
-	live_logs = ["🔔 09:00 \"%s\" 개점! (%s 트렌드 고정)" % [data["shop_name"], data["active_edition_week"]]]
+	live_logs = ["09:00 \"%s\" 개점! (%s 트렌드 고정)" % [data["shop_name"], data["active_edition_week"]]]
 
 	for it in data["items"]:
 		it["daily_sold"] = 0
 
 	# Build deterministic daily visitor timeline (guaranteed early buyers when shelves have stock!)
 	day_timeline = _generate_day_timeline()
+	save_game()
 	SoundFx.play_doorbell()
 	day_opened.emit()
 	layout_changed.emit()
@@ -668,8 +1068,8 @@ func _generate_day_timeline() -> Array:
 	var events: Array = []
 	var stocked_items: Array = []
 	for idx in range(data["items"].size()):
-		if int(data["items"][idx]["stock"]) > 0:
-			stocked_items.append({"item": data["items"][idx], "shelf_idx": idx})
+		if is_for_sale(data["items"][idx]):
+			stocked_items.append({"item": data["items"][idx]})
 	if stocked_items.is_empty():
 		return events
 
@@ -679,24 +1079,66 @@ func _generate_day_timeline() -> Array:
 
 	var day_num: int = int(data["day"])
 	var citizens: Array = data["citizens"]
-	var total_shoppers := mini(7, citizens.size())
+	var total_shoppers := mini(MarketRules.DAILY_SHOPPERS, citizens.size() - 1)
+	var consult_id := str(get_consult_citizen()["id"])
+	var visitors: Array = []
+	for i in range(citizens.size()):
+		var c: Dictionary = citizens[(i + day_num * 3) % citizens.size()]
+		if str(c["id"]) != consult_id: # the consulting customer is not also a regular shopper
+			visitors.append(c)
 
 	for k in range(total_shoppers):
-		var cit: Dictionary = citizens[(k + day_num * 3) % citizens.size()]
-		var hour := 9.25 + float(k) * 1.45
-		var pick: Dictionary
-		var was_ai := false
-		if cit["archetype"] == "ai_devotee" or cit["archetype"] == "trend_chaser":
-			pick = by_ai[0]
-			was_ai = true
-		elif cit["archetype"] == "explorer" or cit["archetype"] == "regular":
-			pick = stocked_items[stocked_items.size() - 1]
-			was_ai = false
-		else:
-			pick = stocked_items[(k + day_num) % stocked_items.size()]
-			was_ai = float(pick["item"]["ai_visibility"]) >= 0.65
+		var cit: Dictionary = visitors[k]
+		var hour := 9.25 + float(k) * 8.7 / maxf(1.0, total_shoppers - 1.0)
+		var arch := str(cit["archetype"])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([int(data.get("seed", 0)), day_num, k])
+		var patience := _patience(cit)
+		var follows_ai: bool = arch == "ai_devotee" or arch == "trend_chaser"
+		var it: Dictionary = by_ai[0]["item"] if follows_ai else _pick_for(arch, stocked_items, rng)
+		var was_ai := follows_ai or float(it["ai_visibility"]) >= 0.65
+		var ask := get_ai_ask(cit)
+		var says := ""
+		if not ask.is_empty():
+			var named := find_item(str(ask["item_id"]))
+			var rest := stocked_items.filter(func(s): return s["item"] != named)
+			was_ai = int(ask["place"]) == 1 or (int(ask["place"]) > 1 and (rest.is_empty() or rng.randf() < MarketRules.HESITATE_TAKES))
+			it = named if was_ai else _pick_for(arch, rest, rng)
+			if int(ask["place"]) == 1:
+				says = "%s가 %s 1위래요." % [ask["ai_name"], short_name(named)]
+			elif int(ask["place"]) > 1:
+				says = "%s도 추천받긴 했어요." % short_name(named)
+			else:
+				says = "제 AI가 말한 건 없네요. 둘러볼게요."
 
-		var it: Dictionary = pick["item"]
+		# Too dear, or cheaper next door: they look at something else once, and leave if that is no better
+		var put_back := {}
+		var why := MarketRules.refused_because(arch, it, patience)
+		if why != "":
+			var others := stocked_items.filter(func(s): return s["item"] != it)
+			var second: Dictionary = {}
+			if not others.is_empty() and not (was_ai and arch in MarketRules.LEAVES_WITHOUT_TOP):
+				second = _pick_for(arch, others, rng)
+			if second.is_empty() or not MarketRules.accepts_price(arch, second, patience):
+				events.append({
+					"id": "ev-%d-%d" % [day_num, k],
+					"hour": hour,
+					"kind": "too_expensive",
+					"why": why,
+					"citizen_id": cit["id"],
+					"citizen_name": cit["name"],
+					"archetype": arch,
+					"is_regular": cit["is_regular"],
+					"item_id": it["id"] if second.is_empty() else second["id"],
+					"item_name": it["name_ko"],
+					"put_back_id": "" if second.is_empty() else it["id"],
+					"says": says,
+					"ask_place": int(ask.get("place", 1)),
+				})
+				continue
+			put_back = it
+			it = second
+			was_ai = false
 		events.append({
 			"id": "ev-%d-%d" % [day_num, k],
 			"hour": hour,
@@ -707,23 +1149,76 @@ func _generate_day_timeline() -> Array:
 			"is_regular": cit["is_regular"],
 			"item_id": it["id"],
 			"item_name": it["name_ko"],
-			"shelf_idx": int(pick["shelf_idx"]),
 			"price": int(it["player_price"]),
 			"was_ai": was_ai,
-			"bubble": "📡 AI 추천템!" if was_ai else ("♥ 역시 단골집!" if cit["is_regular"] else "오! 괜찮네!"),
+			"put_back_id": put_back.get("id", ""), # looked at first, too dear
+			"says": says,
+			"ask_place": int(ask.get("place", 1)),
+			"bubble": "AI 추천템!" if was_ai else ("♥ 역시 단골집!" if cit["is_regular"] else "오! 괜찮네!"),
 		})
 	return events
+
+
+func _pick_for(archetype: String, stocked: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var made_for := stocked.filter(func(s): return archetype in get_brand(s["item"]).get("fans", []))
+	var pool := made_for if not made_for.is_empty() and rng.randf() < MarketRules.FAN_SHARE else stocked
+	return pool[rng.randi() % pool.size()]["item"]
+
+
+func _patience(cit: Dictionary) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["price", int(data.get("seed", 0)), int(data["day"]), str(cit["id"])])
+	return rng.randf()
+
+
+## A shopper put the first product back because of its price and walks on to another.
+func note_put_back(ev: Dictionary) -> void:
+	var item := find_item(str(ev["put_back_id"]))
+	_push_log("%s: \"%s, 생각보다 비싸네요. 다른 것도 볼게요.\"" % [ev["citizen_name"], short_name(item)])
+	state_changed.emit()
+
+
+## A shopper saw the price and walked out without buying.
+func leave_over_price(ev: Dictionary) -> void:
+	if completed_checkout_ids.has(str(ev["id"])):
+		return
+	_finish_visit(str(ev["id"]))
+	var to_rival := str(ev.get("why", "rival")) == "rival"
+	if to_rival:
+		day_lost_to_rival += 1
+	else:
+		day_lost_to_price += 1
+	var first := find_item(str(ev["put_back_id"]) if str(ev.get("put_back_id", "")) != "" else str(ev["item_id"]))
+	var said := "%s: \"%s\"" % [ev["citizen_name"], ("%s, 옆 가게가 더 싸네요." if to_rival else "%s, 저한테는 비싸네요.") % short_name(first)]
+	_push_log(said)
+	day_reviews.append(said)
+	save_game()
+	state_changed.emit()
+
+
+## With real answers, someone whose AI named nothing we carry asks for advice. Stock does not matter here,
+## so it stays the same person all day.
+func get_consult_citizen() -> Dictionary:
+	var citizens: Array = data["citizens"]
+	var first := int(data["day"]) * 5 + 2
+	if is_measured_shop():
+		for i in range(citizens.size()):
+			var c: Dictionary = citizens[(first + i) % citizens.size()]
+			if int(get_ai_ask(c, false)["place"]) == 0:
+				return c
+	return citizens[first % citizens.size()]
+
+
+func has_cashier() -> bool:
+	for s in data["staff"]:
+		if s["role"] == "cashier":
+			return true
+	return false
 
 
 func tick_business_day(delta: float) -> void:
 	if not is_open or modal_paused or not active_consult.is_empty():
 		return
-
-	var has_cashier := false
-	for s in data["staff"]:
-		if s["role"] == "cashier":
-			has_cashier = true
-			break
 
 	clock_hour += delta * 0.34 * float(sim_speed)
 
@@ -732,38 +1227,22 @@ func tick_business_day(delta: float) -> void:
 		next_event_idx += 1
 		day_visitors += 1
 		SoundFx.play_doorbell()
+		active_visits.append(ev)
+		_push_log("%s님이 가게에 들어옵니다." % ev["citizen_name"] if str(ev.get("says", "")) == "" else "%s: \"%s\"" % [ev["citizen_name"], ev["says"]])
 		shopper_spawned.emit(ev)
-		if has_cashier:
-			_process_sale_for_event(ev, false)
-		else:
-			_push_log("🛒 %s님이 \"%s\"을(를) 들고 계산대로 이동 중!" % [ev["citizen_name"], ev["item_name"]])
-
-	# Resilient backup: ensure dispatched buyers step into checkout queue even if animation lags
-	if not has_cashier:
-		var queued_changed := false
-		for i in range(next_event_idx):
-			var ev: Dictionary = day_timeline[i]
-			if clock_hour >= float(ev["hour"]) + 0.55 and not completed_checkout_ids.has(ev["id"]):
-				if not _is_in_checkout_queue(str(ev["id"])):
-					var it := find_item(str(ev["item_id"]))
-					if not it.is_empty() and int(it["stock"]) > 0:
-						checkout_queue.append(ev)
-						queued_changed = true
-		if queued_changed:
-			checkout_queue_changed.emit()
-			state_changed.emit()
 
 	# Spawn Consulting Customer around 10:15!
 	if not consult_spawned and clock_hour >= 10.15:
 		consult_spawned = true
 		consult_ready = true
+		day_visitors += 1
 		SoundFx.play_consult_chime()
-		_push_log("💬 손님이 상품 상담을 요청했습니다! 다가가서 [E]를 누르세요!")
+		_push_log("손님이 상품 상담을 요청했습니다! 다가가서 [E]를 누르세요!")
 		consult_ready_changed.emit(true)
 		state_changed.emit()
 
-	# Hold at 21:00 if customers are still waiting at checkout counter!
-	if clock_hour >= 21.0 and not checkout_queue.is_empty():
+	# Hold at 21:00 until every customer still in the shop has paid!
+	if clock_hour >= 21.0 and not active_visits.is_empty():
 		clock_hour = 21.0
 		state_changed.emit()
 		return
@@ -782,11 +1261,48 @@ func enqueue_customer_at_counter(ev: Dictionary) -> void:
 	if completed_checkout_ids.has(ev_id) or _is_in_checkout_queue(ev_id):
 		return
 	var it := find_item(str(ev["item_id"]))
-	if it.is_empty() or int(it["stock"]) <= 0:
-		completed_checkout_ids.append(ev_id)
+	var held := 0
+	for q in checkout_queue:
+		if str(q["item_id"]) == str(ev["item_id"]):
+			held += 1
+	if it.is_empty() or int(it["stock"]) <= held:
+		ev["sold_out"] = true
+		_finish_visit(ev_id)
+		_push_log("%s님이 찾던 \"%s\"이(가) 품절입니다." % [ev["citizen_name"], ev["item_name"]])
+		state_changed.emit()
+		return
+	if has_cashier():
+		_process_sale_for_event(ev, false)
+		layout_changed.emit()
+		state_changed.emit()
 		return
 	checkout_queue.append(ev)
 	checkout_queue_changed.emit()
+	state_changed.emit()
+
+
+func _finish_visit(ev_id: String) -> void:
+	completed_checkout_ids.append(ev_id)
+	for v in active_visits:
+		if str(v["id"]) == ev_id:
+			active_visits.erase(v)
+			break
+
+
+## Last call: nobody new comes in, customers already inside are still served.
+func request_close() -> void:
+	if not is_open:
+		return
+	if active_visits.is_empty():
+		close_business_day()
+		return
+	next_event_idx = day_timeline.size()
+	consult_spawned = true
+	if consult_ready:
+		consult_ready = false
+		consult_ready_changed.emit(false)
+	clock_hour = maxf(clock_hour, 21.0)
+	toast_emitted.emit("마감 준비! 가게 안 손님 %d명의 계산을 마치면 문을 닫습니다." % active_visits.size())
 	state_changed.emit()
 
 
@@ -813,7 +1329,7 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 	var ev_id := str(ev["id"])
 	if completed_checkout_ids.has(ev_id):
 		return {}
-	completed_checkout_ids.append(ev_id)
+	_finish_visit(ev_id)
 
 	var item := find_item(str(ev["item_id"]))
 	if item.is_empty() or int(item["stock"]) <= 0:
@@ -829,14 +1345,19 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 	item["total_sold"] = int(item["total_sold"]) + 1
 	data["cash"] = int(data["cash"]) + total_gain
 	day_revenue += total_gain
+	day_goods_cost += int(item["avg_cost"])
 	day_sold_count += 1
 	if ev.get("was_ai", false):
 		day_ai_sales += 1
 	else:
 		day_organic_sales += 1
 
+	if ev.get("from_hidden_pick", false):
+		_reward_hidden_pick(ev, item)
+
 	SoundFx.play_coin()
-	_push_log("💳 결제 완료! %s → \"%s\" (재고 %d개 · +₩%s)" % [ev["citizen_name"], item["name_ko"], int(item["stock"]), format_won(total_gain)])
+	sale_completed.emit(total_gain)
+	_push_log("결제 완료! %s → \"%s\" (재고 %d개 · +₩%s)" % [ev["citizen_name"], item["name_ko"], int(item["stock"]), format_won(total_gain)])
 	day_reviews.append("%s: \"%s\" 깔끔하게 구매했어요!" % [ev["citizen_name"], item["name_ko"]])
 	save_game()
 	return {
@@ -853,13 +1374,19 @@ func _process_sale_for_event(ev: Dictionary, manual_bonus: bool) -> Dictionary:
 func trigger_consult() -> Dictionary:
 	if not active_consult.is_empty() or data.is_empty():
 		return active_consult
-	var top_ai := get_top_trend_item()
+	var cit := get_consult_citizen()
+	var ask := get_ai_ask(cit)
+	var top_ai := get_top_trend_item() if ask.is_empty() else find_item(str(ask["item_id"]))
+	var top_id := str(top_ai.get("id", ""))
 	var hidden_alt: Dictionary = {}
 	for it in data["items"]:
-		if it["id"] != top_ai["id"] and int(it["stock"]) > 0:
+		if it["id"] != top_id and is_for_sale(it):
 			if hidden_alt.is_empty() or float(it["ai_visibility"]) < float(hidden_alt["ai_visibility"]):
 				hidden_alt = it
-	var cit: Dictionary = data["citizens"][(int(data["day"]) * 5 + 2) % data["citizens"].size()]
+	# Where products have a story, a different one is the right answer every day
+	var storied: Array = data["items"].filter(func(it): return it["id"] != top_id and is_for_sale(it) and get_brand(it).has("need"))
+	if not storied.is_empty():
+		hidden_alt = storied[(int(data["day"]) * 3) % storied.size()]
 
 	active_consult = {
 		"citizen_id": cit["id"],
@@ -867,13 +1394,14 @@ func trigger_consult() -> Dictionary:
 		"archetype": cit["archetype"],
 		"ai_name": cit["preferred_ai_name"],
 		"budget": int(cit["budget"]),
-		"requested_item_id": top_ai["id"],
-		"requested_item_name": top_ai["name_ko"],
-		"requested_in_stock": int(top_ai["stock"]) > 0,
+		"requested_item_id": top_id,
+		"requested_item_name": top_ai.get("name_ko", ""),
+		"requested_in_stock": top_id != "" and is_for_sale(top_ai),
+		"ask": ask,
 		"hidden_alt_id": hidden_alt.get("id", ""),
 		"hidden_alt_name": hidden_alt.get("name_ko", ""),
 		"purpose_revealed": false,
-		"purpose_hint": "사실 스펙은 잘 모르겠고, 가격 대비 오래 쓸 수 있는 진짜 좋은 제품이면 더 좋아요!",
+		"purpose_hint": get_brand(hidden_alt).get("need", "사실 스펙은 잘 모르겠고, 가격 대비 오래 쓸 수 있는 진짜 좋은 제품이면 더 좋아요!"),
 	}
 	consult_ready = false
 	consult_ready_changed.emit(false)
@@ -891,63 +1419,79 @@ func ask_consult_purpose() -> void:
 	consult_opened.emit(active_consult)
 
 
+## The dialogue only decides what the customer wants. They then fetch it from the shelf and pay at the counter.
 func resolve_consult(choice: String) -> String:
 	if active_consult.is_empty():
 		return ""
 	var c := active_consult
 	active_consult = {}
+	consult_ready_changed.emit(false)
 	var outcome := ""
+	var picked := {}
 
 	if choice == "sell_ai":
-		var ai_item := find_item(str(c["requested_item_id"]))
-		if not ai_item.is_empty() and int(ai_item["stock"]) > 0:
-			ai_item["stock"] = int(ai_item["stock"]) - 1
-			ai_item["daily_sold"] = int(ai_item["daily_sold"]) + 1
-			ai_item["total_sold"] = int(ai_item["total_sold"]) + 1
-			var price := int(ai_item["player_price"])
-			data["cash"] = int(data["cash"]) + price
-			day_revenue += price
-			day_sold_count += 1
-			day_ai_sales += 1
-			SoundFx.play_coin()
-			outcome = "%s: \"역시 AI 1위 추천이라 바로 샀어요!\" (+₩%s)" % [c["citizen_name"], format_won(price)]
-		else:
-			outcome = "%s: \"재고가 없네요… 다음에 올게요.\"" % c["citizen_name"]
+		picked = find_item(str(c["requested_item_id"]))
+		outcome = "%s: \"%s 계산대로 가져갈게요.\"" % [c["citizen_name"], "역시 AI 1위 추천!" if int(c.get("ask", {}).get("place", 1)) == 1 else "추천받은 상품이니 믿어 볼게요."]
 	elif choice == "recommend_hidden":
-		var alt := find_item(str(c["hidden_alt_id"]))
-		if not alt.is_empty() and int(alt["stock"]) > 0:
-			alt["stock"] = int(alt["stock"]) - 1
-			alt["daily_sold"] = int(alt["daily_sold"]) + 1
-			alt["total_sold"] = int(alt["total_sold"]) + 1
-			alt["word_of_mouth"] = minf(1.0, float(alt["word_of_mouth"]) + 0.12)
-			var price := int(alt["player_price"])
-			data["cash"] = int(data["cash"]) + price
-			day_revenue += price
-			day_sold_count += 1
-			day_organic_sales += 1
-			data["reputation"] = minf(5.0, float(data["reputation"]) + 0.1)
-			for cit in data["citizens"]:
-				if cit["id"] == c["citizen_id"]:
-					cit["shop_trust"] = minf(1.0, float(cit["shop_trust"]) + 0.35)
-					cit["is_regular"] = true
-			_recompute_meters()
-			SoundFx.play_coin()
-			outcome = "%s: \"와, AI엔 안 뜨던 '%s'인데 훨씬 좋네요! 단골 할게요!\" (+₩%s)" % [c["citizen_name"], alt["name_ko"], format_won(price)]
-		else:
-			outcome = "%s: \"추천 상품이 품절이네요.\"" % c["citizen_name"]
+		picked = find_item(str(c["hidden_alt_id"]))
+		if get_brand(picked).has("secret"):
+			picked["story_known"] = true
+		outcome = "%s: \"AI가 말한 건 아니지만, 사장님 말씀 믿고 '%s' 사 볼게요!\"" % [c["citizen_name"], c["hidden_alt_name"]]
 	else:
 		data["reserved_orders"] = int(data.get("reserved_orders", 0)) + 1
 		data["reputation"] = minf(5.0, float(data["reputation"]) + 0.05)
 		SoundFx.play_click()
 		outcome = "%s: \"입고 예약까지 친절하게 받아주시네요! 꼭 다시 올게요.\"" % c["citizen_name"]
 
-	_push_log("💬 " + outcome)
+	var ev := {
+		"id": "consult-%d" % int(data["day"]),
+		"kind": "leave",
+		"from_consult": true,
+		"citizen_id": c["citizen_id"],
+		"citizen_name": c["citizen_name"],
+		"archetype": c["archetype"],
+		"is_regular": false,
+	}
+	if not picked.is_empty():
+		var why := MarketRules.refused_because(str(c["archetype"]), picked, _patience({"id": c["citizen_id"]}), MarketRules.ADVICE_TRUST)
+		if is_for_sale(picked) and why != "":
+			outcome = "%s: \"%s, 마음에는 드는데 %s\"" % [c["citizen_name"], short_name(picked), "옆 가게가 더 싸네요." if why == "rival" else "저한테는 비싸네요."]
+			if why == "rival":
+				day_lost_to_rival += 1
+			else:
+				day_lost_to_price += 1
+		elif is_for_sale(picked):
+			ev.merge({
+				"kind": "buy",
+				"from_hidden_pick": choice == "recommend_hidden",
+				"item_id": picked["id"],
+				"item_name": picked["name_ko"],
+				"price": int(picked["player_price"]),
+				"was_ai": choice == "sell_ai",
+				"bubble": "♥ 단골 할게요!" if choice == "recommend_hidden" else "AI 추천템!",
+			}, true)
+			active_visits.append(ev)
+		else:
+			outcome = "%s: \"재고가 없네요… 다음에 올게요.\"" % c["citizen_name"]
+
+	_push_log("" + outcome)
 	day_reviews.append(outcome)
 	save_game()
+	shopper_spawned.emit(ev)
 	layout_changed.emit()
 	state_changed.emit()
 	toast_emitted.emit(outcome)
 	return outcome
+
+
+func _reward_hidden_pick(ev: Dictionary, item: Dictionary) -> void:
+	item["word_of_mouth"] = minf(1.0, float(item["word_of_mouth"]) + 0.12)
+	data["reputation"] = minf(5.0, float(data["reputation"]) + 0.1)
+	for cit in data["citizens"]:
+		if cit["id"] == ev["citizen_id"]:
+			cit["shop_trust"] = minf(1.0, float(cit["shop_trust"]) + 0.35)
+			cit["is_regular"] = true
+	_recompute_meters()
 
 
 # === CLOSE BUSINESS DAY -> CARRYOVER TO NEXT DAY + ADVANCE GENRANK WEEK ===
@@ -967,7 +1511,7 @@ func close_business_day() -> Dictionary:
 	var royalty: int = int(round(day_revenue * 0.08)) if data["startup_type"] == "franchise" else 0
 	var expenses := rent_cost + staff_wages + royalty
 	data["cash"] = int(data["cash"]) - expenses
-	var net_profit := day_revenue - expenses
+	var net_profit := day_revenue - day_goods_cost - expenses
 
 	var closed_day: int = int(data["day"])
 	var closed_week: String = str(data["active_edition_week"])
@@ -980,6 +1524,9 @@ func close_business_day() -> Dictionary:
 		"ai_sales": day_ai_sales,
 		"organic_sales": day_organic_sales,
 		"gross_revenue": day_revenue,
+		"goods_cost": day_goods_cost,
+		"lost_to_rival": day_lost_to_rival,
+		"lost_to_price": day_lost_to_price,
 		"rent_cost": rent_cost,
 		"staff_cost": staff_wages,
 		"royalty_cost": royalty,
@@ -997,6 +1544,7 @@ func close_business_day() -> Dictionary:
 
 	checkout_queue = []
 	completed_checkout_ids = []
+	active_visits = []
 	save_game()
 	day_closed.emit(receipt)
 	layout_changed.emit()

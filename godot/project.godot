@@ -31,7 +31,8 @@ window/stretch/aspect="expand"
 
 [gui]
 
-theme/custom_font="res://assets/fonts/Pretendard-Regular.otf"
+theme/custom_font="res://assets/fonts/Galmuri11.ttf"
+theme/default_font_antialiasing=0
 
 [rendering]
 
