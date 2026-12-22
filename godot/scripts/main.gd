@@ -475,7 +475,7 @@ func _refresh_hud() -> void:
 			UiStyle.style_button(b_ad, Color("#d97706"), Color.WHITE, Color("#b45309"), 13)
 			b_ad.pressed.connect(func(): world.walk_and_do("advise"))
 			quick_actions_v.add_child(b_ad)
-		if not GameState.checkout_queue.is_empty():
+		if not GameState.checkout_queue.is_empty() and not GameState.has_cashier():
 			var b_pos := Button.new()
 			b_pos.text = "바코드 계산대 열기 (%d명 대기)" % GameState.checkout_queue.size()
 			UiStyle.style_button(b_pos, Color("#16a34a"), Color.WHITE, Color("#15803d"), 13)
