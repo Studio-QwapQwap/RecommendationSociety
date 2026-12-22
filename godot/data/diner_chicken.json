@@ -35,6 +35,15 @@
   "clear": 3,
   "toss": 0.5
  },
+ "first_days": {
+  "note": "개업 첫 이틀: 손님이 적고, 닭이 천천히 타고, 손님이 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_teams": 2,
+  "brown": 20,
+  "burnt": 30,
+  "patience": 1.5,
+  "rent": 0.5
+ },
  "fry": {
   "ready": 10,
   "brown": 15,

@@ -169,6 +169,8 @@ func _task_here() -> Dictionary:
 	for t in can:
 		if t["id"] == "shelve" and to_serve: # pressing [E] twice must not put the plate back; a click still does
 			continue
+		if str(t["label"]).contains("덜 익었"): # only a click on the fryer itself takes a raw bird out
+			continue
 		if rects.has(t["at"]) and gap(t["at"], player.position) < REACH:
 			return t
 	return {}
@@ -200,6 +202,35 @@ func actions() -> Array:
 		if out.size() < 3 and t["id"] != "toss" and not out.any(func(o): return o["id"] == t["id"]) and not str(t["label"]).contains("덜 익었"):
 			out.append(t)
 	return out if not out.is_empty() else Diner.tasks(Diner.me).filter(func(t): return t["id"] == "toss")
+
+
+const STEPS := [["order", "주문"], ["coat", "튀김옷"], ["fry", "튀기기"], ["lift", "건지기"], ["sauce", "담기"], ["serve", "서빙"], ["pay", "계산"], ["clear", "치우기"]]
+const STEP_WORDS := {
+	"order": "손님이 손을 들었어요. 식탁으로 가서 주문을 받으세요.",
+	"coat": "주문이 들어왔어요. 손질대에서 닭에 튀김옷을 입히세요.",
+	"fry": "튀김옷 입힌 닭을 튀김기에 넣으세요.",
+	"lift": "닭이 노릇해요! 막대가 초록색일 때 건지세요.",
+	"sauce": "주황색 조리대에서 접시에 담으세요.",
+	"take": "다 된 접시를 들고 나가세요.",
+	"serve": "주문한 손님의 식탁으로 가져다주세요.",
+	"pay": "계산대에서 기다리는 손님의 계산을 도와주세요.",
+	"clear": "빈 접시를 치워야 다음 손님이 앉아요.",
+	"toss": "덜 익었거나 탔어요. 손질대에 버리고 다시 만드세요.",
+	"shelve": "기다리는 손님이 없어요. 접시를 잠깐 내려놓으세요.",
+}
+
+
+## What somebody who has never cooked here should do next: {id, at, words}. {} once the first days are over.
+func guide_step() -> Dictionary:
+	if not Diner.on() or not GameState.is_open or not Diner.first_days():
+		return {}
+	var jobs := actions() if Diner.me["work"].is_empty() else [Diner.me["work"]]
+	if not jobs.is_empty():
+		var id := str(jobs[0]["id"])
+		return {"id": "serve" if id == "take" else id, "at": jobs[0]["at"], "words": STEP_WORDS.get(id, "")}
+	if Diner.fryers.values().any(func(f): return not f.is_empty()):
+		return {"id": "lift", "words": "닭이 익는 중이에요. 막대가 초록색이 되면 건지세요."}
+	return {"id": "", "words": "손님이 먹는 중이에요. 다음 할 일이 곧 생겨요." if not Diner.teams.is_empty() else "문을 열었어요. 손님을 기다리세요."}
 
 
 func walk_and_do(spot: String) -> void:
@@ -315,7 +346,7 @@ func _bar(at: Vector2, w: float, part: float, col: Color) -> void:
 func _draw_gauges() -> void:
 	if not GameState.is_open or not Diner.on():
 		return
-	var fry: Dictionary = Diner.book["fry"]
+	var fry := Diner.fry_times()
 	for id in Diner.fryers:
 		if not rects.has(id):
 			continue
@@ -335,6 +366,15 @@ func _draw_gauges() -> void:
 		var work: Dictionary = pair[0]["work"]
 		if not work.is_empty():
 			_bar(pair[1] + Vector2(0, -42), 22, 1.0 - float(work["left"]) / float(work["total"]), Color("#f7c53b"))
+	# The first days: an arrow over the place where the next step happens
+	var next := guide_step()
+	if next.has("at") and rects.has(next["at"]):
+		var c := Vector2(rects[next["at"]].get_center().x, rects[next["at"]].end.y - (54.0 if _def(next["at"]) == "table_set" else (80.0 if _def(next["at"]) == "kit_fryer" else 62.0))) # above the bubble of a fryer
+		c.y += 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.35 else 0.0
+		for pair in [[1.0, PixelArt.INK], [0.0, Color("#f7c53b")]]:
+			var g: float = pair[0]
+			gauges.draw_rect(Rect2(c + Vector2(-2 - g, -8 - g), Vector2(4 + g * 2, 6 + g)), pair[1])
+			gauges.draw_colored_polygon(PackedVector2Array([c + Vector2(-6 - g * 2, -2 - g), c + Vector2(6 + g * 2, -2 - g), c + Vector2(0, 5 + g * 2)]), pair[1])
 	# What each table is still waiting for
 	for team in Diner.teams:
 		if team["phase"] == "food" and rects.has(team["table"]):
@@ -342,5 +382,5 @@ func _draw_gauges() -> void:
 			gauges.draw_rect(Rect2(c + Vector2(-10, -3), Vector2(20, 14)), PixelArt.INK)
 			gauges.draw_rect(Rect2(c + Vector2(-9, -2), Vector2(18, 12)), Color("#fffdf0"))
 			gauges.draw_texture(PixelArt.tex(Diner.food_art(team["menu"])), c + Vector2(-7, -1))
-			var left := 1.0 - float(team["wait"]) / float(Diner.book["wait"]["leave"])
+			var left := 1.0 - float(team["wait"]) / Diner.patience("leave")
 			gauges.draw_rect(Rect2(c + Vector2(-9, 9), Vector2(roundf(18 * left), 2)), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))

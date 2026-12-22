@@ -1,6 +1,7 @@
 extends Node
 ## Plays the chicken shop for real: walks to every job on screen, day after day, saves and reopens halfway.
-## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook]
+## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook] [--new] [--seed=5]
+## --new: somebody who has never played: slow, and takes any of the jobs on offer, not the most pressing one
 ## (use a separate APPDATA: it overwrites the save)
 
 var main: Node
@@ -8,6 +9,8 @@ var out := ""
 var days := 3
 var react := 0.4 # seconds a person needs to see the next job and press it
 var with_cook := false
+var beginner := false
+var start_seed := 5
 var failures := 0
 var seen := {}
 
@@ -20,13 +23,17 @@ func _ready() -> void:
 			days = int(a.trim_prefix("--days="))
 		elif a.begins_with("--react="):
 			react = float(a.trim_prefix("--react="))
+		elif a == "--new":
+			beginner = true
+		elif a.begins_with("--seed="):
+			start_seed = int(a.trim_prefix("--seed="))
 		elif a == "--cook":
 			with_cook = true
 	main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	add_child(main)
 	await _wait(0.3)
 	var gs := GameState
-	seed(5)
+	seed(start_seed)
 	main.title_screen.start_new_shop_requested.emit("chicken", "쾁쾁 치킨", "independent", false)
 	await _wait(0.3)
 	_check(main.world is DinerWorld, "the restaurant has its own floor")
@@ -34,13 +41,8 @@ func _ready() -> void:
 	for tab in ["food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
 		await _shot("0_" + tab)
-	main.office_pc.open_modal("lab")
-	Diner.kept()["pantry"]["coat_crispy"] = [[1, 10]]
-	main.office_pc.tasters = Diner.try_out("crispy", "none")
-	main.office_pc.refresh()
-	_check(main.office_pc.tasters.size() == 3, "three people taste the new dish")
-	await _shot("0_lab2")
-	_check(Diner.put_on_menu("crispy", "none", "바삭 후라이드", "fried"), "a new dish goes on the menu")
+	if not beginner:
+		await _new_dish()
 	main.office_pc.close_modal()
 	await _wait(0.2)
 	if with_cook:
@@ -50,6 +52,16 @@ func _ready() -> void:
 	_check(gs.data["cash"] > 1000000, "the shop makes money")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
+
+
+func _new_dish() -> void:
+	main.office_pc.open_modal("lab")
+	Diner.kept()["pantry"]["coat_crispy"] = [[1, 10]]
+	main.office_pc.tasters = Diner.try_out("crispy", "none")
+	main.office_pc.refresh()
+	_check(main.office_pc.tasters.size() == 3, "three people taste the new dish")
+	await _shot("0_lab2")
+	_check(Diner.put_on_menu("crispy", "none", "바삭 후라이드", "fried"), "a new dish goes on the menu")
 
 
 func _day(day: int) -> void:
@@ -70,7 +82,7 @@ func _day(day: int) -> void:
 		if main.dialogue_box.visible:
 			await _once("4_suggest")
 			var keys: Array = main.dialogue_box.suggest_keys.keys()
-			main.dialogue_box.suggest_keys[keys[0]].call()
+			main.dialogue_box.suggest_keys[keys[0] if not beginner else keys.pick_random()].call()
 			continue
 		for t in Diner.teams:
 			await _once("5_" + str(t["phase"]))
@@ -93,7 +105,7 @@ func _day(day: int) -> void:
 				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift"])
 			if idle >= react and not jobs.is_empty():
 				idle = 0.0
-				world.do_task(jobs[0])
+				world.do_task(jobs.pick_random() if beginner else jobs[0])
 	_check(not gs.is_open, "day %d comes to an end" % day)
 	if gs.is_open:
 		print("STUCK ", Diner.teams, Diner.tables, Diner.me, Diner.tasks(Diner.me), " paused ", gs.modal_paused, " npcs ", world.ysort_layer.get_children().filter(func(n): return n is DinerGuest).map(func(n): return [n.team["id"], n.lead, n.position, n.phase, n.sitting, n.path_goal]))

@@ -49,6 +49,9 @@ var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
+var guide_panel: PanelContainer # the kitchen steps, in the first days of a restaurant
+var guide_lbl: Label
+var guide_steps := {}
 var ending_screen: EndingScreen
 
 
@@ -133,10 +136,42 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
 	hud_container.visible = not title_screen.visible and not ending_screen.visible
+	_show_guide()
 	_place_chip()
 	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible
 	world.set_input_blocked(any_modal)
 	GameState.modal_paused = any_modal
+
+
+func _show_guide() -> void:
+	var step: Dictionary = world.guide_step() if world is DinerWorld else {}
+	guide_panel.visible = not step.is_empty()
+	var words := str(step.get("words", ""))
+	if UiStyle.portrait:
+		words = words.replace(". ", ".\n").replace("! ", "!\n")
+	if step.is_empty() or guide_lbl.text == words:
+		return
+	guide_lbl.text = words
+	for id in guide_steps:
+		var now: bool = id == step["id"]
+		var box := UiStyle.make_panel(Color("#d96b43") if now else Color("#f3dfb4"), Color("#3a2430") if now else Color("#d9b981"), 3, 1, 3)
+		guide_steps[id].add_theme_stylebox_override("normal", box)
+		guide_steps[id].add_theme_color_override("font_color", Color.WHITE if now else Color("#8a5a34"))
+	var wide := guide_panel.get_combined_minimum_size().x
+	if UiStyle.compact and not UiStyle.portrait: # a phone on its side has no room under the bar: the corner above the source line
+		guide_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		guide_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		guide_panel.offset_left = 8.0
+		guide_panel.offset_right = 8.0 + wide
+		guide_panel.offset_bottom = -38.0
+		guide_panel.offset_top = -38.0
+		return
+	guide_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	guide_panel.offset_left = -wide * 0.5
+	guide_panel.offset_right = wide * 0.5
+	guide_panel.grow_vertical = Control.GROW_DIRECTION_END
+	guide_panel.offset_top = hud_bar.position.y + hud_bar.size.y + 6.0
+	guide_panel.offset_bottom = guide_panel.offset_top
 
 
 func _measure_screen() -> bool:
@@ -380,6 +415,34 @@ func _build_hud() -> void:
 	hud_container.add_child(interact_chip)
 
 	# Bottom-Right Quick Action Stack (Box Pickup/Stock, Customer Consult, Barcode POS)
+	guide_panel = PanelContainer.new()
+	guide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	guide_panel.visible = false
+	guide_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	guide_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	guide_panel.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fff3d6"), Color("#3a2430"), 6, 3, 6))
+	hud_container.add_child(guide_panel)
+	var gv := VBoxContainer.new()
+	gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gv.add_theme_constant_override("separation", 4)
+	guide_panel.add_child(gv)
+	var gh := HBoxContainer.new()
+	gh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gh.alignment = BoxContainer.ALIGNMENT_CENTER
+	gh.add_theme_constant_override("separation", 2)
+	gv.add_child(gh)
+	for step in DinerWorld.STEPS:
+		var l := Label.new()
+		l.text = step[1]
+		UiStyle.set_font(l, 12)
+		gh.add_child(l)
+		guide_steps[step[0]] = l
+	guide_lbl = Label.new()
+	guide_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	guide_lbl.add_theme_color_override("font_color", Color("#3a2430"))
+	UiStyle.set_font(guide_lbl, 13)
+	gv.add_child(guide_lbl)
+
 	quick_actions_v = VBoxContainer.new()
 	quick_actions_v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	quick_actions_v.offset_left = -310
@@ -724,7 +787,7 @@ func _on_nearby_prompt_changed(prompt: String) -> void:
 func _show_toast(msg: String) -> void:
 	toast_lbl.text = UiStyle.keys(msg)
 	if UiStyle.compact:
-		toast_panel.offset_top = maxf(96.0 if UiStyle.portrait else 60.0, hud_bar.size.y + 14.0)
+		toast_panel.offset_top = maxf(96.0 if UiStyle.portrait else 60.0, hud_bar.size.y + 14.0) + (guide_panel.size.y if guide_panel.visible and UiStyle.portrait else 0.0)
 		toast_panel.offset_bottom = toast_panel.offset_top + 34.0
 	toast_panel.visible = true
 	toast_timer = 3.2

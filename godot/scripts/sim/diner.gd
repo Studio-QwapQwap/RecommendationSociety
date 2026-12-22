@@ -294,8 +294,21 @@ func on_offer() -> Array:
 	return kept()["menu"].filter(can_make)
 
 
+## The shop has just opened: fewer guests, more patience, slower oil and half the rent.
+func first_days() -> bool:
+	return int(GameState.data["day"]) <= int(book["first_days"]["days"])
+
+
+func fry_times() -> Dictionary:
+	return book["fry"].merged({"brown": book["first_days"]["brown"], "burnt": book["first_days"]["burnt"]}, true) if first_days() else book["fry"]
+
+
+func patience(what: String) -> float:
+	return float(book["wait"][what]) * (float(book["first_days"]["patience"]) if first_days() else 1.0)
+
+
 func cook_state(t: float) -> String:
-	var f: Dictionary = book["fry"]
+	var f := fry_times()
 	return "raw" if t < f["ready"] else ("good" if t <= f["brown"] else ("brown" if t <= f["burnt"] else "burnt"))
 
 
@@ -319,6 +332,7 @@ func open_day() -> void:
 func teams_today() -> int:
 	var n := 8.0 + (float(GameState.data["reputation"]) - 3.0) * 4.0 + GameState.regular_count() * 0.5
 	n += minf(3.0, (pieces("table_set").size() - 4) * 1.0) - (1.0 if GameState.data.get("bad_word", false) else 0.0)
+	n -= float(book["first_days"]["fewer_teams"]) if first_days() else 0.0
 	return clampi(roundi(n), 5, GameState.data["citizens"].size() - 1)
 
 
@@ -401,12 +415,12 @@ func _tick_team(team: Dictionary, d: float) -> void:
 			var free := free_table()
 			if free != "":
 				_seat(team, free)
-			elif team["t"] > float(book["line"]["patience"]):
+			elif team["t"] > float(book["line"]["patience"]) * (float(book["first_days"]["patience"]) if first_days() else 1.0):
 				tally["line"] += 1
 				_go(team, "waited", "자리가 안 나네요. 다음에 올게요.")
 		"order", "food":
 			team["wait"] += d
-			if team["wait"] > float(book["wait"]["leave"]):
+			if team["wait"] > patience("leave"):
 				tally["left"] += 1
 				_go(team, "waited", "너무 오래 걸리네요...")
 		"eat":
@@ -760,7 +774,7 @@ func rate(team: Dictionary, plate: Dictionary) -> int:
 	var fry: Dictionary = book["fry"]
 	n -= {"raw": fry["raw_loss"], "good": 0, "brown": fry["brown_loss"], "burnt": fry["burnt_loss"]}[cook_state(plate["cooked"])]
 	n -= float(book["cold"]["loss"]) if plate["t"] > float(book["cold"]["after"]) else 0.0
-	n -= float(book["wait"]["very_long_loss"]) if team["wait"] > float(book["wait"]["very_long"]) else (float(book["wait"]["long_loss"]) if team["wait"] > float(book["wait"]["long"]) else 0.0)
+	n -= float(book["wait"]["very_long_loss"]) if team["wait"] > patience("very_long") else (float(book["wait"]["long_loss"]) if team["wait"] > patience("long") else 0.0)
 	n -= 10.0 if team["hoped"] else 0.0
 	var decor := {}
 	for o in GameState.data["layout"]["objects"]:
@@ -794,7 +808,7 @@ func review(team: Dictionary) -> String:
 		return "너무 탔는데요..."
 	if bad and team["cold"]:
 		return "다 식어서 나왔어요."
-	if bad and team["wait"] > float(book["wait"]["long"]):
+	if bad and team["wait"] > patience("long"):
 		return "맛보다 기다린 게 기억나요."
 	match verdict(team):
 		"happy":
@@ -854,7 +868,7 @@ func costs() -> Dictionary:
 	var wages := 0
 	for s in GameState.data["staff"]:
 		wages += int(MarketRules.STAFF[s["role"]]["wage"])
-	return {"rent": int(book["start"]["rent"]), "care": int(book["start"]["care"]), "wages": wages}
+	return {"rent": roundi(int(book["start"]["rent"]) * (float(book["first_days"]["rent"]) if first_days() else 1.0)), "care": int(book["start"]["care"]), "wages": wages}
 
 
 func close_day() -> Dictionary:
@@ -880,10 +894,12 @@ func close_day() -> Dictionary:
 	var scores: Array = tally["scores"]
 	var mean: float = scores.reduce(func(a, b): return a + b, 0.0) / maxf(1.0, scores.size())
 	if not scores.is_empty():
-		GameState.data["reputation"] = clampf(float(GameState.data["reputation"]) + clampf((mean - 58.0) / 120.0, -0.2, 0.2), 1.0, 5.0)
-	GameState.data["bad_word"] = int(GameState.data.get("grumbles", 0)) >= MarketRules.BAD_WORD_FROM
+		GameState.data["reputation"] = clampf(float(GameState.data["reputation"]) + clampf((mean - 58.0) / 120.0, 0.0 if first_days() else -0.2, 0.2), 1.0, 5.0)
+	GameState.data["bad_word"] = int(GameState.data.get("grumbles", 0)) >= MarketRules.BAD_WORD_FROM and not first_days()
 	if GameState.data["bad_word"]:
 		news.append("실망한 손님 이야기가 퍼졌어요. 내일은 한 팀이 덜 와요.")
+	if day == int(book["first_days"]["days"]):
+		news.append("개업 할인이 끝나서 내일부터 임대료를 다 내요. 손님도 더 많이 와요.")
 	GameState.data["grumbles"] = 0
 	GameState.data["new_regulars"] = []
 	GameState._settle_rent(news)
@@ -910,7 +926,7 @@ func receipt_lines(r: Dictionary) -> Array:
 	out.append_array([
 		"매출: +₩%s" % GameState.format_won(int(r["gross_revenue"])),
 		"쓰거나 버린 재료: -₩%s" % GameState.format_won(int(r["goods_cost"])),
-		"임대료 + 관리비 + 급여: -₩%s" % GameState.format_won(int(r["rent_cost"]) + int(r["staff_cost"])),
+		("임대료(개업 할인) + 관리비 + 급여: -₩%s" if int(r["day"]) <= int(book["first_days"]["days"]) else "임대료 + 관리비 + 급여: -₩%s") % GameState.format_won(int(r["rent_cost"]) + int(r["staff_cost"])),
 		"오늘 순이익: %s₩%s" % ["+" if int(r["net_profit"]) >= 0 else "-", GameState.format_won(absi(int(r["net_profit"])))],
 		"마감 잔액: ₩%s" % GameState.format_won(int(r["ending_cash"])),
 	])

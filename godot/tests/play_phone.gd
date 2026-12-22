@@ -6,6 +6,7 @@ extends Node
 var main: Node
 var out := ""
 var failures := 0
+var limit := 500.0
 var shots := {}
 
 
@@ -16,7 +17,7 @@ func _ready() -> void:
 	seed(3)
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
-	get_tree().create_timer(500.0).timeout.connect(func():
+	get_tree().create_timer(limit).timeout.connect(func():
 		print("PLAY_PHONE_RESULT failures=99 (time limit)")
 		get_tree().quit(1))
 	await _wait(0.8)

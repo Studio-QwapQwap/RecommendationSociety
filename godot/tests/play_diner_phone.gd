@@ -1,0 +1,65 @@
+extends "res://tests/play_phone.gd"
+## Plays the first two days of a chicken shop on a phone-sized screen with finger taps only.
+## Run: godot --path . --fixed-fps 60 --resolution 390x844 res://tests/play_diner_phone.tscn -- --out=<dir>
+## (use a separate APPDATA: it overwrites the save)
+
+
+func _init() -> void:
+	limit = 1000.0
+
+
+func _play() -> void:
+	var gs := GameState
+	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
+	await _press("새 가게 열기")
+	await _press(gs.SECTORS["chicken"]["name_ko"])
+	await _shot("01_deed")
+	await _press("계약 날인")
+	await _wait(0.4)
+	_check(Diner.on(), "a chicken shop opened")
+	await _shot("02_shop")
+	for day in [1, 2]:
+		await _day(day)
+
+
+func _day(day: int) -> void:
+	var gs := GameState
+	await _press("영업 시작")
+	await _until(func(): return gs.is_open)
+	var guard := 0
+	while gs.is_open and guard < 4000:
+		guard += 1
+		await _wait(0.1)
+		if main.dialogue_box.visible:
+			await _once("08_suggest")
+			await _press("권하기" if _find("권하기") != null else "솔직하게")
+			continue
+		if main.guide_panel.visible:
+			var step: Dictionary = main.world.guide_step()
+			if step.get("id", "") != "":
+				await _once("1_%s" % step["id"])
+			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(main.guide_panel.get_global_rect()):
+				_check(false, "the kitchen steps fit on the screen: %s" % main.guide_panel.get_global_rect())
+		if not Diner.me["work"].is_empty() or main.world.player.has_move_target:
+			continue
+		for b in main.quick_actions_v.get_children():
+			if b is Button and not b.is_queued_for_deletion() and b.is_visible_in_tree():
+				var r: Rect2 = b.get_global_rect()
+				if r.size.y < 40.0 or not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(r):
+					_check(false, "'%s' suits a finger: %s" % [b.text, r])
+				await _tap(r.get_center())
+				break
+	await _wait(0.5)
+	var last: Dictionary = gs.data["receipts"][-1] if not gs.data["receipts"].is_empty() else {}
+	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])
+	_check(int(last.get("sold_count", 0)) >= 5, "enough guests ate")
+	await _shot("2%d_receipt" % day)
+	await _press("재료 주문하기")
+	await _wait(0.3)
+	_check(main.office_pc.visible, "the order for tomorrow opens")
+	await _shot("3%d_order" % day)
+	await _press("담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
+	if main.office_pc.visible:
+		await _press("전원 끄기")
+	await _wait(0.3)
+	_check(not main.office_pc.visible, "the order closes")
