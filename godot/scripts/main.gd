@@ -183,8 +183,8 @@ func _show_guide() -> void:
 		guide_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		guide_panel.offset_left = 8.0
 		guide_panel.offset_right = 8.0 + wide
-		guide_panel.offset_bottom = -38.0
-		guide_panel.offset_top = -38.0
+		guide_panel.offset_bottom = -38.0 - (build_bar.size.y + 4.0 if build_bar.visible else 0.0)
+		guide_panel.offset_top = guide_panel.offset_bottom
 		return
 	guide_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	guide_panel.offset_left = -wide * 0.5

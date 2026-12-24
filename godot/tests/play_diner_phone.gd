@@ -38,6 +38,7 @@ func _set_up() -> void:
 	while Diner.here.setup_step() == "put" and n < 12:
 		n += 1
 		await _shot("03_box%d" % n)
+		_check(not main.guide_panel.get_global_rect().intersects(main.btn_put.get_global_rect()), "the words do not cover the button")
 		await _press("여기에 놓기")
 		await _wait(0.3)
 		if Diner.here.practice:
