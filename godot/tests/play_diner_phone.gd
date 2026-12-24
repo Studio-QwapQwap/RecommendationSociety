@@ -39,7 +39,7 @@ func _play() -> void:
 ## Every box where it glows, the meal for the neighbour, the order PC.
 func _set_up() -> void:
 	var n := 0
-	while Diner.here.setup_step() == "put" and n < 12:
+	while Diner.here.setup_step() == "put" and n < 14:
 		n += 1
 		await _shot("03_box%d" % n)
 		_check(not main.guide_panel.get_global_rect().intersects(main.btn_put.get_global_rect()), "the words do not cover the button")

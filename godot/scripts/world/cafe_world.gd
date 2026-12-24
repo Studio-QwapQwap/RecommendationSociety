@@ -1,6 +1,6 @@
 extends DinerWorld
 class_name CafeWorld
-## The café floor: a bar in the middle with the shopkeeper behind it, the queue on the door side, seats at the back.
+## The café floor: a counter along the wall for making, a bar open to the guests, the queue in front of it along the dessert case.
 
 const CAFE_STEPS := [["order", "주문"], ["pull", "내리기"], ["lift", "꺼내기"], ["finish", "완성"], ["serve", "내기"], ["offer", "권하기"], ["clear", "치우기"]]
 const CAFE_WORDS := {
@@ -20,17 +20,64 @@ const CAFE_WORDS := {
 
 
 func _ready() -> void:
-	kitchen = Rect2(104, 248, 288, 44)
-	cook_home = Vector2(232, 268)
 	steps = CAFE_STEPS
 	step_words = CAFE_WORDS
 	super()
+	cook_home = Vector2(196, 214)
+	cook_npc.home = cook_home
+	cook_npc.position = cook_home
 	Cafe.team_came.connect(_on_team_came)
 	Cafe.delivered.connect(_on_delivered)
 
 
 func plan() -> Dictionary:
 	return Cafe.plan
+
+
+func _wall_things() -> Array:
+	return [["prop_window", 422, 134], ["prop_plant_shelf", 474, 138], ["prop_window", 526, 134], ["prop_clock", 560, 134], ["prop_cafe_frame", 586, 137], ["prop_window", 622, 134]]
+
+
+func _side_things() -> Array:
+	return [["prop_bean_sacks", 20, 286], ["prop_fig_tree", 20, 330], ["prop_self_bar", 620, 214], ["prop_book_rack", 621, 272], ["prop_fig_tree", 620, 330]]
+
+
+## Tiles and the menu over the counter along the wall, a dark floor behind the bar, and the bar around the corner.
+func _build_kitchen() -> void:
+	var bar := tile_rect(plan()["bar"])
+	var side := tile_rect(plan()["side"])
+	var deep := side.end.x
+	_tiled(rug_layer, PixelArt.tex("tile_cafe_kitchen"), Rect2(0, 176, deep, bar.end.y - 176))
+	_tiled(rug_layer, PixelArt.tex("tile_cafe_subway"), Rect2(0, 124, deep, 52))
+	_rect(rug_layer, Rect2(0, 124, deep, 2), PixelArt.INK)
+	_rect(rug_layer, Rect2(deep - 4, 124, 5, 60), PixelArt.INK)
+	_rect(rug_layer, Rect2(deep - 3, 125, 3, 58), PixelArt.WOOD_MID)
+	_rect(rug_layer, Rect2(0, 176, deep - 4, 1), Color("#5a5a78"))
+	_sprite(rug_layer, "prop_cup_shelf", Vector2(38, 145))
+	_sprite(rug_layer, "prop_menu_board", Vector2(126, 142))
+	for x in [200, 226, 252]:
+		_sprite(rug_layer, "prop_pendant", Vector2(x, 138))
+	var back := tile_rect(plan()["back"])
+	_tiled(rug_layer, PixelArt.tex("tile_back_bar"), Rect2(0, back.end.y - 26, back.end.x, 26))
+	_rect(rug_layer, Rect2(0, back.end.y, deep, 3), Color(0.23, 0.14, 0.19, 0.22))
+	_block_nav(Rect2(0, 152, back.end.x, back.end.y - 152))
+	_block_nav(Rect2(back.end.x, 152, deep - back.end.x, 26))
+	var corner := Node2D.new() # the short side of the bar, seen from above
+	corner.position = Vector2(side.position.x, bar.end.y - 4.0)
+	var tall := side.size.y + 8.0
+	_rect(corner, Rect2(0, 4 - tall, 16, tall), PixelArt.INK)
+	_rect(corner, Rect2(0, 5 - tall, 15, tall - 16), Color("#e3ae6b"))
+	_rect(corner, Rect2(0, 5 - tall, 15, 1), Color("#f7d9a0"))
+	_rect(corner, Rect2(13, 6 - tall, 2, tall - 17), Color("#c07f45"))
+	_rect(corner, Rect2(0, -10, 15, 13), Color("#1f4a3d"))
+	for x in [3, 7, 11]:
+		_rect(corner, Rect2(x, -10, 1, 11), Color("#17382f"))
+	ysort_layer.add_child(corner)
+	_solid(side)
+	_build_bar("tile_bar_cafe")
+	var pc := tile_rect(plan()["pc"])
+	_place(PixelArt.tex("prop_order_pc"), pc)
+	_block_nav(_body_rect(pc))
 
 
 ## Whoever wears earphones is only asked when the player really means it.
@@ -46,7 +93,7 @@ func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
 	match def_id:
 		"kit_machine":
 			for i in range(2):
-				_top(body, Vector2(-3 + i * 7, high + 23), func(): return _cup_in(Cafe.machines.get(id, {"cups": []})["cups"], i), 0.7)
+				_top(body, Vector2(-1 + i * 10, high + 20), func(): return _cup_in(Cafe.machines.get(id, {"cups": []})["cups"], i), 0.7)
 		"kit_pickup":
 			var first := bodies.keys().filter(func(k): return _def(k) == "kit_pickup").size() - 1
 			for i in range(8):
@@ -54,7 +101,7 @@ func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
 				_top(body, Vector2(-11 + i % 4 * 7, high + 5 + i / 4 * 5), func(): return _cup_in(Cafe.plates, n), 0.8)
 		"kit_case":
 			for i in range(6):
-				_top(body, Vector2(-9 + i % 3 * 9, high + 8 + i / 3 * 9), func(): return _sweet(i), 0.8)
+				_top(body, Vector2(-9 + i % 3 * 9, high + 7 + i / 3 * 9), func(): return _sweet(i), 0.8)
 		"table_set", "seat_outlet":
 			var y := high + (13 if def_id == "table_set" else 2)
 			var gap := 8.0 if def_id == "table_set" else 11.0
@@ -94,25 +141,22 @@ func hands_texture(hands: Dictionary) -> Texture2D:
 	return _cup_in(hands.get("cups", []), 0)
 
 
-## Guests queue on the door side of the counter, along the dessert case.
+## Guests queue in front of the bar, from the till past the dessert case towards the door.
 func line_spot(team: Dictionary) -> Vector2:
-	return counter_world_pos + Vector2(-16.0 + 30.0 * maxi(0, Cafe.line().find(team)), -10.0)
+	return counter_world_pos + Vector2(30.0 * maxi(0, Cafe.line().find(team)), 2.0)
 
 
 func pickup_spot(team: Dictionary) -> Vector2:
 	var waiting := Cafe.teams.filter(func(t): return t["phase"] == "pick")
 	var r: Rect2 = rects[Cafe.pieces("kit_pickup")[0]["id"]]
 	var i := maxi(0, waiting.find(team))
-	return Vector2(r.get_center().x + 2.0 - 28.0 * (i % 3) + 12.0 * (i / 3), r.position.y - 14.0 - 14.0 * (i / 3))
+	return Vector2(r.get_center().x + [0.0, -26.0, 26.0][i % 3] + 12.0 * (i / 3), r.end.y + 12.0 + 16.0 * (i / 3))
 
 
-## Guests stand behind the bar, so there the arrow stays low and beside them.
 func _arrow_spot(id: String) -> Vector2:
-	if id == "counter":
-		return Vector2(rects[id].get_center().x + 22.0, rects[id].end.y - 44.0)
 	if _def(id) == "seat_outlet":
 		return Vector2(rects[id].get_center().x, rects[id].end.y - 70.0)
-	return super(id) + Vector2(0, {"kit_machine": -14.0, "kit_make": 22.0, "kit_pickup": 36.0}.get(_def(id), 0.0))
+	return super(id) + Vector2(0, -8.0 if _def(id) == "kit_machine" else 0.0)
 
 
 func idle_step() -> Dictionary:
@@ -157,10 +201,10 @@ func _draw_kitchen() -> void:
 			continue
 		var t := float(m["t"])
 		var state := Cafe.shot_state(t)
-		var top := Vector2(rects[id].get_center().x, rects[id].end.y - 45.0)
+		var top := Vector2(rects[id].get_center().x, rects[id].end.y - 49.0)
 		# The stream tells it too: dark, then golden, then pale
 		for i in range(m["cups"].size()):
-			gauges.draw_rect(Rect2(top.x - 4 + i * 7, rects[id].end.y - 19.0, 1, 4), {"raw": Color("#5c3226"), "good": Color("#f7c53b"), "bitter": Color("#fff0a0"), "burnt": Color("#fffdf0")}[state])
+			gauges.draw_rect(Rect2(top.x - 1 + i * 10, rects[id].end.y - 27.0, 1, 4), {"raw": Color("#5c3226"), "good": Color("#f7c53b"), "bitter": Color("#fff0a0"), "burnt": Color("#fffdf0")}[state])
 		var full := float(shot["burnt"])
 		_bar(top, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "bitter": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
 		gauges.draw_rect(Rect2(top.x - 12 + 24 * float(shot["ready"]) / full, top.y - 1, 1, 5), Color.WHITE)

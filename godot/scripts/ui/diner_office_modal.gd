@@ -31,7 +31,7 @@ func open_modal(tab: String = "food") -> void:
 	if tab_buttons.keys() != _tabs().map(func(t): return t[0]):
 		_make_tabs()
 	basket = Diner.here.advised()
-	super(tab if tab_buttons.has(tab) else "food")
+	super(tab if tab_buttons.has(tab) else str(Diner.here.words.get("evening", "food")))
 
 
 func _build_tab() -> void:
@@ -152,7 +152,7 @@ func _build_hq_tab() -> void:
 func _build_dough_tab() -> void:
 	var evening: bool = Bakery.kept()["evening"]
 	if not evening:
-		_text(content_box, "반죽은 밤새 부풀어야 해서 전날 저녁에 정합니다. 오늘 구울 수 있는 반죽이에요.", 13, "#57534e")
+		_text(content_box, "반죽은 밤새 부풀어야 해서 전날 저녁에 정합니다. 오늘 구울 반죽은 이만큼이에요.", 13, "#57534e")
 	var all := Bakery.trays()
 	var room := Bakery.mix_room()
 	if evening:

@@ -474,6 +474,7 @@ LOOKS = {
     'cit-10': dict(hair='grey', style='bun', top='violet', skirt=True, pants=('v1', 'v1'), glasses=True),
     'cit-11': dict(hair='blond', style='spiky', top='green', open='s4', skin=1, pants=('w0', 'w1')),
     'cit-next-door': dict(hair='chest', style='bun', top='wood', apron=True, skirt=True, pants=('g0', 'g1')),  # keeps the shop next door
+    'cit-across': dict(hair='black', style='long', top='pink', apron=True, pants=('b0', 'b1')),  # the flower shop
     # They come once the shop has grown
     'cit-12': dict(hair='navy', style='bob', top='blue', phone=True, skirt=True, pants=('b0', 'b1')),
     'cit-13': dict(hair='grey', style='short', top='wood', glasses=True, open='s4', pants=('s0', 's1')),
@@ -691,20 +692,69 @@ PROPS = {
         px(12, 1, ['.rr.rr..', 'rrrrrrr.', '.rrrrrr.', '..rrrr..']), px(11, 12, ['##......##', '##......##', '..........', '...YYYY...', '....YY....', '....rr....']),
         rect('s3', 7, 26, 18, 10, g='board', tone=0), px(9, 28, ['rr.rrr.rr.rrr.', '..............', 'DDDDDDDDDDDDDD', '..............', 'DDDDDDDDDD....'])]),
     # the café
-    'kit_machine': ((18, 38), [
-        rect('s1', 1, 20, 16, 16, g='foot', tone=0), rect('r2', 1, 4, 16, 14, g='body', tone=0), rect('r3', 1, 4, 16, 3, g='top', tone=0), rect('s3', 2, 1, 14, 4, g='cups', tone=0),
-        rect('s0', 3, 15, 12, 4, g='head', tone=0), rect('s0', 2, 19, 14, 9, g='bay', tone=-1), rect('s3', 1, 27, 16, 3, g='tray', tone=0),
-        px(4, 9, ['yy.w.ww']), px(5, 18, ['ll..ll']), px(4, 32, ['dddddddddd'])]),
-    'kit_make': ((34, 32), [
-        rect('w2', 1, 16, 32, 14, g='front', tone=0), rect('w4', 1, 9, 32, 9, g='top', tone=0),
-        px(3, 2, ['.##..##..##.', '.##..##..##.', '#cc##pp##TT#', '#cy##pP##TD#', '#cy##pP##TD#', '#cy##pP##TD#', '#cy##pP##TD#', '############']),
-        ell('s2', 25, 10, 5, 4, g='jug'), px(22, 8, ['wwwwww', 'wwwwww']), px(4, 21, ['DDDDDDDDDD..DDDDDDDDDD', '......................', '......................', 'DDDDDDDDDD..DDDDDDDDDD'])]),
+    'kit_machine': ((34, 42), [  # the grinder on the left, then the machine with its two groups, on the counter along the wall
+        rect('g0', 1, 25, 32, 16, g='front', tone=0), rect('s3', 1, 18, 32, 8, g='top', tone=0),
+        poly('b3', [[2, 3], [9, 3], [8, 10], [3, 10]], g='hopper', form='flat', tone=0), px(3, 6, ['DTDTDD', 'TDDTDT', 'DDTDDT']), rect('s0', 2, 10, 8, 12, g='grinder', tone=0), px(4, 13, ['llll']), px(5, 17, ['ll', 'll']),
+        rect('s3', 11, 5, 22, 9, g='body', tone=0), rect('s0', 12, 14, 20, 9, g='bay', tone=-1), rect('s2', 11, 21, 22, 3, g='tray', tone=0),
+        px(13, 1, ['.ww..ww..ww..ww.', 'wwllwwllwwllwwll', 'wwllwwllwwllwwll', '.ww..ww..ww..ww.']), px(13, 8, ['rr..yy....gg..dddd', 'rr..yy....gg..dddd']), px(14, 14, ['mmmm......mmmm', '.ll........ll.']),
+        px(4, 31, ['yyyyyyyyyy...yyyyyyyyyyy'])]),
+    'kit_make': ((34, 38), [
+        rect('g0', 1, 21, 32, 16, g='front', tone=0), rect('s3', 1, 14, 32, 8, g='top', tone=0),
+        px(3, 3, ['.##..##..##.', '.##..##..##.', '#cc##pp##TT#', '#cy##pP##TD#', '#cw##pw##Tw#', '#cw##pw##Tw#', '#cy##pP##TD#', '#cy##pP##TD#', '#cy##pP##TD#', '############']),
+        rect('s2', 18, 8, 7, 9, g='jug', tone=0), px(25, 10, ['dd', '.d', '.d', 'dd']), rect('w4', 28, 5, 4, 12, g='cups', tone=0), px(29, 8, ['TT', '..', 'TT', '..', 'TT']),
+        px(4, 27, ['yyyyyyyyyy...yyyyyyyyyyy'])]),
     'kit_pickup': ((34, 30), [
-        rect('g1', 1, 14, 32, 14, g='front', tone=0), rect('w4', 1, 7, 32, 9, g='top', tone=0),
-        px(11, 18, ['.wwwwwwww...', '.wwwwwwwwww.', '..wwwwww..w.', '..wwwwwwww..', '...wwww.....'])]),
-    'kit_case': ((34, 34), [
-        rect('w1', 1, 22, 32, 11, g='base', tone=0), rect('s3', 1, 1, 32, 22, g='frame', tone=0), rect('b3', 3, 3, 28, 18, g='glass', tone=0), rect('s4', 3, 12, 28, 1, g='shelf', tone=0, line=False),
-        px(6, 26, ['yyyyyyyyyyyyyyyyyyyyyy'])]),
+        rect('g0', 1, 14, 32, 14, g='front', tone=0), rect('w3', 1, 7, 32, 9, g='top', tone=0), rect('w0', 3, 9, 28, 4, g='mat', tone=0, line=False),
+        rect('w4', 3, 17, 28, 9, g='sign', tone=0),
+        px(4, 19, ['DD.DDD.DD.D.D.D.D.DD..', 'D.D.D.D...DD..D.D.D.D.', 'DD..D.D...DD..D.D.DD..', 'D...D.D...D.D.D.D.D...', 'D..DDD.DD.D.D..D..D...'])]),
+    'kit_case': ((34, 38), [
+        rect('g0', 1, 24, 32, 13, g='base', tone=0), rect('w3', 1, 21, 32, 5, g='top', tone=0), rect('s3', 1, 1, 32, 21, g='frame', tone=0), rect('b3', 3, 3, 28, 17, g='glass', tone=0), rect('s4', 3, 11, 28, 1, g='shelf', tone=0, line=False),
+        px(4, 4, ['w', 'w', 'w', 'w']), px(29, 14, ['w', 'w', 'w', 'w']), px(6, 29, ['yyyyyyyyyyyyyyyyyyyyyy'])]),
+    'till_cafe': ((66, 44), [
+        rect('g0', 1, 28, 64, 14, g='front', tone=0), rect('w3', 1, 21, 64, 9, g='top', tone=0),
+        rect('s0', 8, 6, 20, 14, g='pos', tone=0), rect('b2', 10, 8, 16, 9, g='scr', tone=0, line=False), rect('s1', 15, 20, 6, 4, g='foot', tone=0),
+        px(12, 10, ['ssssss..yyyy', '............', 'ssss....yyyy', '............', 'sssss..yyyyy']),
+        rect('b3', 38, 13, 9, 11, g='jar', tone=0), px(40, 16, ['TDT..', 'DTDTD', 'TDTDT', 'DTDTD', 'TDTDT']), rect('s3', 53, 16, 8, 8, g='pot', tone=0), ell('g2', 57, 12, 5, 5, g='leaf'),
+        *[px(4 + 8 * i, 32, ['g'] * 7) for i in range(8)]]),
+    'table_cafe': ((48, 34), [
+        rect('w0', 1, 8, 4, 15, g='bl', tone=0), rect('g1', 1, 21, 13, 5, g='sl', tone=0), rect('w0', 2, 26, 11, 6, g='ll', tone=-1),
+        rect('w0', 43, 8, 4, 15, g='br', tone=0), rect('g1', 34, 21, 13, 5, g='sr', tone=0), rect('w0', 35, 26, 11, 6, g='lr', tone=-1),
+        rect('s0', 22, 22, 4, 8, g='leg', tone=0), rect('s0', 17, 29, 14, 3, g='foot', tone=0), ell('w1', 24, 16, 13, 8, g='edge'), ell('w3', 24, 14, 13, 7, g='top', form='flat'),
+        ]),
+    'menu_board': ((114, 30), [
+        *[rect('w1', 1 + 38 * i, 1, 36, 28, g='f%d' % i, tone=0) for i in range(3)], *[rect('ink', 3 + 38 * i, 3, 32, 24, g='b%d' % i, tone=0, line=False) for i in range(3)],
+        px(7, 6, ['ccccccccccc', '...........', 'wwwwwww.....yyyy', '................', 'wwwww.......yyyy', '................', 'wwwwwwww....yyyy', '................', 'wwwwww......yyyy', '................', 'wwwwwww.....yyyy']),
+        px(48, 6, ['...w..w..w...', '..w..w..w....', '...w..w..w...', '.............', 'wwwwwwwwwww..', 'wTTTTTTTTTwww', 'wTTTTTTTTTw.w', 'wwwwwwwwwww.w', 'wwwwwwwwwwwww', '.wwwwwwwww...', '..wwwwwww....', '.............', 'wwwwwwwwwwwww']),
+        px(83, 6, ['ccccccccccc', '...........', 'wwwwww......yyyy', '................', 'wwwwwwww....yyyy', '................', 'pppp...ttttt....', '.pppp.ttttttt...', '..pp...ttttt....', '................', 'wwwwwww.....yyyy'])]),
+    'cup_shelf': ((44, 34), [
+        rect('w2', 1, 12, 42, 3, g='b1', tone=0), rect('w2', 1, 24, 42, 3, g='b2', tone=0),
+        px(4, 4, ['wwwww..wwwww..wwwww', 'wwlllw.wwlllw.wwlllw', 'wwlllw.wwlllw.wwlllw', 'wwlll..wwlll..wwlll.', '.lll....lll....lll..']),
+        rect('w3', 27, 2, 6, 10, g='bag', tone=0), rect('r2', 35, 2, 6, 10, g='bag2', tone=0), px(29, 6, ['TT', 'TT']), px(37, 6, ['cc', 'cc']),
+        rect('b3', 4, 16, 6, 8, g='j1', tone=0), rect('b3', 12, 16, 6, 8, g='j2', tone=0), px(5, 19, ['DTDT', 'TDTD', 'DTDT', 'TDTD']), px(13, 19, ['tntn', 'ntnt', 'tntn', 'ntnt']), ell('g2', 34, 21, 5, 4, g='leaf'), px(23, 18, ['ggg.', 'ggg.', 'ggg.', 'ggg.', 'ggg.']),
+        px(5, 27, ['.d.....d.....d.....d.....d......', 'rrr...yyy...bbb...ggg...www.....', 'rrrr..yyyy..bbbb..gggg..wwww....', 'rrr...yyy...bbb...ggg...www.....'])]),
+    'cafe_frame': ((26, 24), [
+        rect('w1', 1, 1, 24, 22, g='f', tone=0), rect('s3', 4, 4, 18, 16, g='p', tone=0, line=False),
+        px(7, 5, ['....t..t....', '...t..t.....', '....t..t....', '............', '.TTTTTTTT...', '.TTTTTTTTTT.', '.TTTTTTTT.T.', '.TTTTTTTTTT.', '..TTTTTT....', '............', 'gggggggggggg'])]),
+    'pendant': ((18, 26), [
+        rect('ink', 8, 0, 2, 9, g='cord', tone=0, line=False), poly('g0', [[6, 8], [12, 8], [16, 18], [2, 18]], g='shade', form='cylinder'), ell('y3', 9, 19, 4, 3, g='bulb')]),
+    'plant_shelf': ((44, 26), [
+        rect('w2', 1, 12, 42, 3, g='b', tone=0), rect('s3', 4, 5, 9, 8, g='p1', tone=0), ell('g2', 8, 4, 5, 3, g='l1'), rect('r3', 31, 5, 9, 8, g='p2', tone=0), ell('g1', 35, 4, 5, 3, g='l2'),
+        px(17, 4, ['rr.bb.yy.', 'rr.bb.yyw', 'rr.bb.yyw', 'rr.bb.yyw', 'rr.bb.yyw', 'rr.bb.yyw', 'rr.bb.yyw', 'rr.bb.yyw']),
+        px(3, 14, ['.g...g.', 'ge..g..', '.g...eg', 'g...g..', '.g..g..', '....e..', '...g...']), px(33, 14, ['g...g..', '.g..ge.', 'g....g.', '.e..g..', '.g.....'])]),
+    'bean_sacks': ((32, 36), [
+        rect('w2', 2, 17, 28, 18, g='a', r=2, tone=0), rect('w3', 5, 4, 22, 15, g='b', r=2, tone=0),
+        px(12, 8, ['..DDDD..', '.DDDaDD.', 'DDDaDDDD', '.DaDDDD.', '..DDDD..']), px(11, 23, ['TTTTTTTTTT', '..........', '.TTTTTTTT.', '..........', 'TTTTTTTTTT'])]),
+    'fig_tree': ((32, 54), [
+        rect('w1', 15, 24, 3, 18, g='stem', tone=0), poly('s3', [[7, 39], [25, 39], [23, 52], [9, 52]], g='pot', form='cylinder'), rect('s4', 6, 37, 20, 4, g='rim', tone=0),
+        ell('g1', 16, 18, 8, 8, g='l0'), ell('g1', 7, 23, 6, 5, g='l1', rot=30), ell('g2', 25, 22, 6, 5, g='l2', rot=-30), ell('g2', 8, 12, 6, 6, g='l3', rot=20), ell('g1', 24, 11, 6, 6, g='l4', rot=-20), ell('g2', 16, 7, 6, 6, g='l5'), ell('g3', 16, 16, 4, 6, g='l6')]),
+    'self_bar': ((32, 44), [  # water, straws and napkins: help yourself
+        rect('w2', 1, 22, 30, 21, g='front', tone=0), rect('w4', 1, 17, 30, 7, g='top', tone=0), rect('w1', 4, 27, 11, 13, g='d1', tone=0), rect('w1', 17, 27, 11, 13, g='d2', tone=0),
+        rect('b3', 3, 4, 10, 15, g='water', tone=0), px(5, 9, ['ee.yy.', 'e..yy.', '......', '.yy.ee', '.yy..e']), px(7, 19, ['dd']), rect('s3', 16, 11, 6, 9, g='cup', tone=0), px(17, 5, ['r.b.', 'r.bg', 'r.bg', 'r.bg', 'r.bg', 'r.bg']), rect('s4', 24, 14, 6, 6, g='napkin', tone=0)]),
+    'book_rack': ((30, 50), [
+        rect('w1', 1, 1, 28, 48, g='f', tone=0), *[rect('w0', 3, 4 + 15 * i, 24, 12, g='i%d' % i, tone=-1) for i in range(3)],
+        px(4, 7, ['rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..', 'rr.bbb.yy.gg.ppp.vvv..']),
+        px(4, 23, ['ccccccc..wwwwwwww.....', 'crrrrrc..wbbbbbbw..g..', 'crrrrrc..wbbbbbbw.ggg.', 'ccccccc..wwwwwwww.geg.', 'cTTTTTc..wddddddw.ggg.', 'ccccccc..wwwwwwww..T..', 'cTTTTTc..wddddddw.rrr.', 'ccccccc..wwwwwwww.rrr.']),
+        px(4, 37, ['.....yy.gg.rr.bb.ww.cc', '.....yy.gg.rr.bb.ww.cc', 'www..yy.gg.rr.bb.ww.cc', 'wlww.yy.gg.rr.bb.ww.cc', 'wlwwwyy.gg.rr.bb.ww.cc', 'wlwwwyy.gg.rr.bb.ww.cc', 'wwwwwyy.gg.rr.bb.ww.cc', 'wwwwwyy.gg.rr.bb.ww.cc'])]),
     'seat_outlet': ((34, 24), [
         rect('w1', 3, 8, 4, 15, g='l1', tone=-1), rect('w1', 27, 8, 4, 15, g='l2', tone=-1), rect('w2', 1, 6, 32, 5, g='edge', tone=0), rect('w4', 1, 1, 32, 7, g='top', tone=0),
         rect('s3', 13, 12, 8, 8, g='plug', tone=0), px(15, 15, ['d..d', 'd..d'])]),
@@ -895,6 +945,44 @@ def tiles():
             sx = (r * 13 + 5) % 32
             d.line([sx, y + 1, sx, y + 6], fill=hx('#9c5838')); d.line([(sx + 9) % 32, y + 3, (sx + 9) % 32 + 5, y + 3], fill=hx('#ab6440'))
     tile('red_oak', 'w2', red_planks)
+
+    # the café: white wall over deep green boards, pale boards on the floor, brick-laid tiles and a green counter behind the bar
+    def cafe_wall(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#f6efe0')); d.rectangle([0, 0, 31, 1], fill=hx('#cbb994'))
+        d.rectangle([0, 17, 31, 27], fill=hx('#2f6152')); d.rectangle([0, 16, 31, 17], fill=rgba('w2')); d.rectangle([0, 27, 31, 27], fill=rgba('g0'))
+        for x in range(0, 32, 8):
+            d.line([x, 18, x, 26], fill=rgba('g0')); d.line([x + 1, 18, x + 1, 26], fill=hx('#417a68'))
+    tile('wall_cafe', 'w4', cafe_wall)
+
+    def pale_planks(d):
+        cols = ['#e2c9a2', '#e6cfab', '#dfc59c', '#e4cca6']
+        for r in range(4):
+            y = r * 8
+            d.rectangle([0, y, 31, y + 7], fill=hx(cols[r])); d.line([0, y, 31, y], fill=hx('#eedbbb')); d.line([0, y + 7, 31, y + 7], fill=hx('#cdb086'))
+            sx = (r * 13 + 5) % 32
+            d.line([sx, y + 1, sx, y + 6], fill=hx('#cdb086')); d.line([(sx + 9) % 32, y + 3, (sx + 9) % 32 + 5, y + 3], fill=hx('#d7bd93'))
+    tile('cafe_oak', 'w4', pale_planks)
+
+    def subway(d):
+        for r in range(4):
+            for c in range(-1, 3):
+                x, y = c * 16 + r % 2 * 8, r * 8
+                d.rectangle([x, y, x + 14, y + 6], fill=hx('#f7f2e6')); d.line([x, y, x + 14, y], fill=rgba('s4'))
+    tile('cafe_subway', hx('#d3cbb8'), subway)
+    tile('cafe_kitchen', 's2', checker('#8c9a94', '#7d8c87', '#9caaa3', '#6d7c77'))
+
+    im = Image.new('RGBA', (16, 26))  # the counter along the wall behind the bar
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 25], fill=rgba('ink')); d.rectangle([0, 1, 15, 8], fill=rgba('s3')); d.rectangle([0, 7, 15, 8], fill=rgba('s2')); d.rectangle([0, 10, 15, 24], fill=rgba('g0'))
+    d.line([0, 10, 15, 10], fill=hx('#2f6152')); d.line([0, 10, 0, 24], fill=hx('#17382f')); d.line([4, 15, 11, 15], fill=rgba('y2'))
+    im.save(os.path.join(OUT, 'tile_back_bar.png'))
+    im = Image.new('RGBA', (16, 24))  # the front bar
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 23], fill=rgba('ink')); d.rectangle([0, 1, 15, 8], fill=rgba('w3')); d.line([0, 1, 15, 1], fill=rgba('w4')); d.rectangle([0, 7, 15, 8], fill=rgba('w2')); d.rectangle([0, 10, 15, 22], fill=rgba('g0'))
+    for x in range(0, 16, 4):
+        d.line([x, 10, x, 20], fill=hx('#17382f')); d.line([x + 1, 11, x + 1, 20], fill=hx('#2f6152'))
+    d.line([0, 10, 15, 10], fill=hx('#17382f')); d.line([0, 21, 15, 21], fill=hx('#17382f'))
+    im.save(os.path.join(OUT, 'tile_bar_cafe.png'))
 
     im = Image.new('RGBA', (16, 24))  # one tile of the bar between kitchen and guests
     d = ImageDraw.Draw(im)

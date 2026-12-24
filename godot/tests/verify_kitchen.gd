@@ -32,6 +32,27 @@ func _ready() -> void:
 	var same := str(now)
 	Diner.fit_layout()
 	_check(str(gs.data["layout"]["objects"]) == same, "only once")
+	# The café: its first pieces, the rules of its bar, and a shop from when the bar stood in the middle
+	Cafe.start("시험", false)
+	for o in gs.data["layout"]["objects"]:
+		_check(gs.placement_error(o["def_id"], o["tx"], o["ty"], 0, o["id"]) == "", "%s stands well: %s" % [o["id"], gs.placement_error(o["def_id"], o["tx"], o["ty"], 0, o["id"])])
+	for w in [["kit_machine", 8, 0, true], ["kit_machine", 8, 1, false], ["kit_machine", 20, 5, false], ["kit_machine", 11, 0, false], ["kit_case", 12, 3, true], ["kit_case", 20, 5, false], ["kit_pickup", 4, 3, true], ["table_set", 3, 1, false], ["table_set", 4, 7, true]]:
+		var err: String = gs.placement_error(w[0], w[1], w[2], 0)
+		_check((err == "") == w[3], "%s at %d,%d: %s" % [w[0], w[1], w[2], err])
+	gs.data["layout"]["plan"] = 2
+	gs.data["layout"]["floor_theme"] = "warm_oak"
+	gs.data["layout"]["unlocked_themes"] = ["warm_oak"]
+	old = []
+	for p in [["kit_fridge", 5, 3], ["kit_machine", 9, 3], ["kit_make", 10, 3], ["kit_pickup", 13, 3], ["counter", 15, 3], ["kit_case", 19, 3], ["table_set", 12, 7], ["table_set", 18, 7], ["table_set", 24, 7],
+			["seat_outlet", 29, 3], ["monstera_plant", 32, 1], ["kit_machine", 7, 3], ["kit_case", 21, 3], ["kit_fridge", 4, 3], ["table_set", 28, 7], ["seat_outlet", 25, 1], ["warm_rug", 2, 7]]:
+		old.append(Diner._piece("old-%d" % old.size(), p[0], p[1], p[2]))
+	gs.data["layout"]["objects"] = old.duplicate(true)
+	cash = gs.data["cash"]
+	Cafe.fit_layout()
+	now = gs.data["layout"]["objects"]
+	_check(now.size() == old.size() and int(gs.data["cash"]) == cash, "everything in the café found a place (%d of %d)" % [now.size(), old.size()])
+	for o in now:
+		_check(gs.placement_error(o["def_id"], o["tx"], o["ty"], 0, o["id"]) == "", "%s moved to %d,%d" % [o["def_id"], o["tx"], o["ty"]])
 	print("VERIFY_KITCHEN failures=%d" % failures)
 	get_tree().quit(failures)
 

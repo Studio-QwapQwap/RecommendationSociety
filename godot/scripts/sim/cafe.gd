@@ -24,7 +24,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	plan = {}
+	# Two rows deep: a counter along the wall for making, a bar towards the guests for ordering and handing out, open at the door side
+	plan = {
+		"kitchen": Rect2i(0, 0, 14, 3), "back": Rect2i(0, 0, 12, 1), "bar": Rect2i(0, 3, 14, 1), "gate": Rect2i(14, 0, 1, 2), "side": Rect2i(14, 2, 1, 2), "pc": Rect2i(12, 0, 2, 1),
+		"on_bar": ["kit_pickup", "kit_case", "counter"], "floor": "cafe_oak", "wall": "tile_wall_cafe", "till": "prop_till_cafe", "table": "prop_table_cafe", "drawn": 3,
+	}
+	spots = {
+		"kit_fridge": [[0, 0], [1, 0], [11, 0]], "kit_machine": [[4, 0], [8, 0], [2, 0]], "kit_make": [[6, 0], [10, 0]], "kit_pickup": [[1, 3], [3, 3]], "counter": [[6, 3]], "kit_case": [[10, 3], [12, 3]],
+		"table_set": [[19, 2], [23, 6], [10, 7], [30, 6], [4, 7], [16, 7], [27, 4]], "seat_outlet": [[27, 2], [30, 4], [23, 2]],
+	}
 	book = Catalog._read("diner_cafe.json")
 	real = Catalog._read("genrank_cafe.json")
 
@@ -54,11 +62,21 @@ func _townspeople() -> Array:
 
 func _first_pieces() -> Array:
 	return [
-		_piece("fridge-1", "kit_fridge", 5, 3), _piece("machine-1", "kit_machine", 9, 3), _piece("make-1", "kit_make", 10, 3),
-		_piece("pickup-1", "kit_pickup", 13, 3), _piece("counter-main", "counter", 15, 3), _piece("case-1", "kit_case", 19, 3),
-		_piece("table-1", "table_set", 12, 7), _piece("table-2", "table_set", 18, 7), _piece("table-3", "table_set", 24, 7),
-		_piece("outlet-1", "seat_outlet", 29, 3), _piece("dec-1", "monstera_plant", 32, 1),
+		_piece("fridge-1", "kit_fridge", 1, 0), _piece("machine-1", "kit_machine", 4, 0), _piece("make-1", "kit_make", 6, 0),
+		_piece("pickup-1", "kit_pickup", 2, 3), _piece("counter-main", "counter", 6, 3), _piece("case-1", "kit_case", 10, 3),
+		_piece("table-1", "table_set", 19, 2), _piece("table-2", "table_set", 23, 6), _piece("table-3", "table_set", 10, 7),
+		_piece("outlet-1", "seat_outlet", 27, 2), _piece("dec-1", "monstera_plant", 32, 1),
 	]
+
+
+## Two to practise with: a cup to take away, then one to drink here.
+func _practice_guest() -> Array:
+	var out: Array = []
+	for x in [["cit-next-door", "neighbour", 0.5, true], ["cit-across", "second", 24.0, false]]:
+		out.append({"id": "t-" + x[0], "at": x[2], "citizen_id": x[0], "citizen_name": book["setup"][x[1]]["name"], "archetype": "regular", "kind": "eat", "friend": "",
+			"hello": book["setup"][x[1]]["hello"], "first": true, "ask": {}, "phase": "come", "table": "", "wait": 0.0, "t": 0.0, "menu": "", "drink": "", "hoped": false, "refused": 0,
+			"purpose": "any", "takeout": x[3], "want": 1, "cups": [], "scores": [], "paid_sum": 0, "dessert": "", "likes_dessert": false, "stay": 6.0, "long": false, "sign": "", "asked_more": true})
+	return out
 
 
 # === WHAT THE AIS SAY ===

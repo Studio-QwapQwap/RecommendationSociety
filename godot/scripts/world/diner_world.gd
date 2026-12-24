@@ -89,23 +89,28 @@ func _build_kitchen() -> void:
 	_rect(low, Rect2(1, -9, 10, 12), Color("#8f5230"))
 	ysort_layer.add_child(low)
 	_solid(Rect2(side.position.x, 172, 12, tall))
-	# The bar itself, except where the till and the pass stand
+	_build_bar("tile_bar")
+	var pc := tile_rect(p["pc"])
+	_place(PixelArt.tex("prop_order_pc"), pc)
+	_block_nav(_body_rect(pc))
+
+
+## The bar itself, except where the till and the pass stand.
+func _build_bar(tile_name: String) -> void:
+	var p := plan()
 	for x in range(-3, p["bar"].end.x):
 		var tile := Rect2i(x, p["bar"].position.y, 1, 1)
 		if x >= 0 and GameState.data["layout"]["objects"].any(func(o): return GameState.object_footprint(o).intersects(tile)):
 			continue
 		var r := tile_rect(tile)
-		var sp := _new_sprite("tile_bar")
+		var sp := _new_sprite(tile_name)
 		sp.centered = false
 		sp.position = Vector2(0, -20)
 		var piece := Node2D.new()
 		piece.position = Vector2(r.position.x, r.end.y - 4.0)
 		piece.add_child(sp)
 		ysort_layer.add_child(piece)
-	_solid(bar)
-	var pc := tile_rect(p["pc"])
-	_place(PixelArt.tex("prop_order_pc"), pc)
-	_block_nav(_body_rect(pc))
+	_solid(tile_rect(p["bar"]))
 
 
 ## Something nobody walks through, without a picture of its own.
@@ -124,7 +129,7 @@ func _solid(r: Rect2) -> void:
 ## The side of a piece from which this is done: whoever cooks or takes money stands inside the bar, a full plate is taken from either side.
 func stand_for(t: Dictionary, from: Vector2) -> Vector2:
 	var id := str(t["at"])
-	if not walled() or not (id == "counter" or _def(id) == "kit_pass"):
+	if not walled() or not (id == "counter" or Diner.here.on_bar(_def(id))):
 		return stands[id]
 	var inside := Vector2(stands[id].x, rects[id].position.y - 8.0)
 	if t["id"] in ["take", "shelve"]:

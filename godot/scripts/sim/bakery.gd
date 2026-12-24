@@ -287,7 +287,7 @@ func open_day() -> void:
 		shelves[o["id"]] = {"menu": "", "buns": []}
 	for d in kept()["menu"]:
 		tally["by"][d["id"]] = {"made": 0, "sold": 0, "out": -1.0}
-	GameState.toast_emitted.emit("손님이 오기 전이에요. 첫 빵부터 구워요!")
+	GameState.toast_emitted.emit(str(book["setup"]["practice"]) if practice else "손님이 오기 전이에요. 첫 빵부터 구워요!")
 
 
 func teams_today() -> int:
@@ -311,6 +311,19 @@ func _guests() -> Array:
 		out.append(_visitor(came[k], at, why))
 	out.sort_custom(func(a, b): return a["at"] < b["at"])
 	return out
+
+
+## The neighbour waits outside until there is bread on a shelf.
+func _practice_guest() -> Array:
+	var team := _visitor(GameState.find_citizen("cit-next-door"), INF, _reasons()[0])
+	return [team.merged({"hello": book["setup"]["neighbour"]["hello"], "first": true, "ask": {}, "archetype": "regular", "want": 2, "more": true}, true)]
+
+
+func end_practice() -> void:
+	ovens = {}
+	racks = []
+	shelves = {}
+	super()
 
 
 func _visitor(c: Dictionary, at: float, why: Dictionary) -> Dictionary:
@@ -355,6 +368,8 @@ func _one_more(why: Dictionary, at: float) -> bool:
 func tick(delta: float) -> void:
 	var before := seconds
 	super(delta)
+	if practice:
+		seconds = minf(seconds, -1.0) # the day does not begin, however long it takes
 	if before < 0.0 and seconds >= 0.0 and GameState.is_open:
 		SoundFx.play_consult_chime()
 		GameState.toast_emitted.emit("문을 열었어요. 손님이 들어와요!")
@@ -429,6 +444,8 @@ func _pull(team: Dictionary, shelf: String) -> float:
 	var b := top_bun(shelf)
 	if b.is_empty():
 		return -1.0
+	if practice: # takes whatever there is
+		return 100.0
 	var d := dish(s["menu"])
 	var same: int = team["bag"].filter(func(x): return x["menu"] == s["menu"]).size()
 	var n := _bun_score(team, d, b) - float(book["buy"]["same"]) * same + (float(book["sale"]["score"]) if tally["sale"] else 0.0)
@@ -697,6 +714,8 @@ func _finish(who: Dictionary, task: Dictionary) -> void:
 				s["menu"] = h["menu"]
 				s["buns"].append({"n": h["n"], "loss": h["loss"], "t": h["t"]})
 				who["hands"] = {}
+				if practice and not coming.is_empty():
+					coming[0]["at"] = seconds
 				_ring()
 		"toss":
 			if h.has("menu"):

@@ -87,14 +87,15 @@ func _set_up() -> void:
 	gs.open_business_day()
 	_check(not gs.is_open, "the door stays shut while there are boxes")
 	var n := 0
-	while Diner.here.setup_step() == "put" and n < 12:
+	var before: int = Diner.here.book["setup"]["put"].size()
+	while Diner.here.setup_step() == "put" and n < 14:
 		var at: Vector2i = main.build_overlay.good
 		_check(at.x >= 0 and gs.handle_floor_tile_click(at.x, at.y), "box %d goes on the glowing spot" % n)
 		n += 1
 		await _wait(0.2)
 		await _shot("s1_box%d" % n)
 		if Diner.here.practice:
-			_check(n == 5 and gs.is_open, "the neighbour comes once there is a table")
+			_check(n == before and gs.is_open, "the neighbour comes once there is a place for a guest")
 			gs.save_game()
 			var guard := 0
 			while gs.is_open and guard < 3000:
@@ -106,11 +107,11 @@ func _set_up() -> void:
 					var jobs: Array = main.world.actions()
 					if not jobs.is_empty():
 						main.world.do_task(jobs[0])
-			_check(Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
+			_check(gs.data["layout"]["objects"].size() < 9 and Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
 			_check(int(gs.data["cash"]) == cash and str(Diner.here.kept()["pantry"]) == stock and gs.find_citizen("cit-next-door").is_empty(), "practice costs and earns nothing")
 			await _shot("s3_after")
 	_check(Diner.here.setup_step() == "pc", "the order PC is next")
-	_check(gs.data["layout"]["objects"].size() == (9 if chain == "" else 10), "everything is unpacked")
+	_check(gs.data["layout"]["objects"].size() == Diner.here._first_pieces().size() + int(chain != ""), "everything is unpacked")
 	await _wait(0.4)
 	await _shot("s4_pc")
 	main.title_screen.continue_shop_requested.emit()

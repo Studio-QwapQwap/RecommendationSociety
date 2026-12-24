@@ -97,7 +97,7 @@ func start(shop_name: String, use_test_data: bool, head_office: String = "", dra
 		"weather": "sunny", "delivery_boxes": [], "staff": [], "reserved_orders": 0, "items": [], "citizens": people, "receipts": [],
 		"layout": {
 			"cols": GameState.FLOOR_COLS, "rows": GameState.FLOOR_ROWS, "floor_theme": plan.get("floor", "warm_oak"), "unlocked_themes": ["warm_oak", plan.get("floor", "warm_oak")],
-			"objects": _first_pieces(), "plan": 2,
+			"objects": _first_pieces(), "plan": plan.get("drawn", 2),
 		},
 		"diner": {
 			"menu": book["menu"].duplicate(true), "pantry": pantry, "owners": owners, "evening": false, "made": 0,
@@ -144,9 +144,16 @@ var before_practice := {}
 func begin_setup() -> void:
 	if not book.has("setup"):
 		return
+	var there := func(o): return o["def_id"] == "counter" or o["kind"] == "decor"
 	var objs: Array = GameState.data["layout"]["objects"]
-	kept()["setup"] = {"boxes": objs.filter(func(o): return o["def_id"] != "counter"), "practiced": false, "pc": false}
-	GameState.data["layout"]["objects"] = objs.filter(func(o): return o["def_id"] == "counter")
+	var rest: Array = objs.filter(func(o): return not there.call(o))
+	var boxes: Array = []
+	for id in book["setup"]["put"]: # one of each that the practice meal needs, then everything else
+		var first: Dictionary = rest.filter(func(o): return o["def_id"] == id)[0]
+		boxes.append(first)
+		rest.erase(first)
+	kept()["setup"] = {"boxes": boxes + rest, "practiced": false, "pc": false}
+	GameState.data["layout"]["objects"] = objs.filter(there)
 	GameState.save_game()
 	next_box()
 	GameState.toast_emitted.emit("개업 선물이 도착했어요! 상자를 풀어 가게를 차려 보세요.")
@@ -157,7 +164,7 @@ func setup_step() -> String:
 	if GameState.data.is_empty() or not kept().has("setup"):
 		return ""
 	var s: Dictionary = kept()["setup"]
-	if not s["practiced"] and not pieces("table_set").is_empty():
+	if not s["practiced"] and not pieces(book["setup"]["put"].keys()[-1]).is_empty():
 		return "practice"
 	return "put" if not s["boxes"].is_empty() else ("pc" if not s["pc"] else "door")
 
@@ -167,8 +174,10 @@ func setup_words() -> String:
 	if step != "put":
 		return book["setup"][step]
 	var id: String = kept()["setup"]["boxes"][0]["def_id"]
-	var n: int = kept()["setup"]["boxes"].size()
-	return "식탁을 %d개 더 놓아요. 돌려서 놓아도 돼요." % n if kept()["setup"]["practiced"] else str(book["setup"]["put"][id])
+	if not kept()["setup"]["practiced"]:
+		return book["setup"]["put"][id]
+	var n: int = kept()["setup"]["boxes"].filter(func(o): return o["def_id"] == id).size()
+	return str(book["setup"]["more"].get(id, "남은 상자도 풀어요.")).replace("{n}", str(n))
 
 
 ## Takes the next piece in hand.
@@ -186,7 +195,7 @@ func unpacking() -> bool:
 ## A good place for the piece in hand, (-1, -1) if there is none.
 func good_spot() -> Vector2i:
 	var o: Dictionary = kept()["setup"]["boxes"][0]
-	for s in [[int(o["tx"]), int(o["ty"])]] + SPOTS.get(o["def_id"], []):
+	for s in [[int(o["tx"]), int(o["ty"])]] + spots.get(o["def_id"], []):
 		if GameState.placement_error(o["def_id"], s[0], s[1], 0) == "":
 			return Vector2i(s[0], s[1])
 	for y in range(GameState.floor_rows()):
@@ -244,9 +253,11 @@ func start_practice() -> void:
 	before_practice = GameState.data.duplicate(true)
 	practice = true
 	GameState.data["staff"] = [] # nobody else does the work
-	var who: Dictionary = GameState._new_citizen(4, str(book["setup"]["neighbour"]["name"]), GenRankData.AI_SURFACES[0], 20000)
-	who["id"] = "cit-next-door"
-	GameState.data["citizens"].append(who)
+	for x in [["cit-next-door", "neighbour"], ["cit-across", "second"]]:
+		if book["setup"].has(x[1]):
+			var who: Dictionary = GameState._new_citizen(4, str(book["setup"][x[1]]["name"]), GenRankData.AI_SURFACES[0], 20000)
+			who["id"] = x[0]
+			GameState.data["citizens"].append(who)
 	GameState.open_business_day()
 
 
@@ -276,7 +287,7 @@ func end_practice() -> void:
 
 
 ## Where things go when nobody has chosen a place: the spots to try first, by kind of piece.
-const SPOTS := {
+var spots := {
 	"kit_fridge": [[0, 0], [1, 0]], "kit_prep": [[2, 0], [4, 0]], "kit_fryer": [[6, 0], [8, 0], [10, 0]], "kit_pass": [[10, 4], [8, 4]], "counter": [[4, 4]],
 	"table_set": [[17, 2], [24, 2], [17, 6], [24, 6], [30, 2], [30, 6], [11, 7], [5, 7]],
 }
@@ -285,9 +296,9 @@ const SPOTS := {
 ## Saves from before the kitchen had walls: everything moves to its new place, and what no longer fits is paid back.
 func fit_layout() -> void:
 	var layout: Dictionary = GameState.data["layout"]
-	if plan.is_empty() or int(layout.get("plan", 1)) >= 2:
+	if plan.is_empty() or int(layout.get("plan", 1)) >= int(plan.get("drawn", 2)):
 		return
-	layout["plan"] = 2
+	layout["plan"] = plan.get("drawn", 2)
 	if layout["floor_theme"] == "warm_oak":
 		layout["floor_theme"] = plan["floor"]
 	if not layout["unlocked_themes"].has(plan["floor"]):
@@ -295,12 +306,12 @@ func fit_layout() -> void:
 	var old: Array = layout["objects"]
 	layout["objects"] = []
 	for o in old:
-		var spots: Array = SPOTS.get(o["def_id"], [[int(o["tx"]), int(o["ty"])]]).duplicate()
+		var tries: Array = spots.get(o["def_id"], [[int(o["tx"]), int(o["ty"])]]).duplicate()
 		for y in range(GameState.floor_rows()):
 			for x in range(GameState.FLOOR_COLS - 1, -1, -1): # from the far side, so that nothing lands in front of the door
-				spots.append([x, y])
+				tries.append([x, y])
 		var found := false
-		for s in spots:
+		for s in tries:
 			if GameState.placement_error(str(o["def_id"]), s[0], s[1], int(o["rot"])) == "":
 				o["tx"] = s[0]
 				o["ty"] = s[1]
@@ -315,15 +326,22 @@ func fit_layout() -> void:
 func spot_error(def_id: String, rect: Rect2i) -> String:
 	if plan.is_empty():
 		return ""
-	if def_id in ["kit_pass", "counter"]:
-		return "" if plan["bar"].encloses(rect) else "%s 주방 앞 긴 카운터 위에 놓아 주세요." % ("계산대는" if def_id == "counter" else "음식 내는 곳은")
+	if on_bar(def_id):
+		return "" if plan["bar"].encloses(rect) else "%s: 주방 앞 긴 카운터 위에 놓아 주세요." % FurnitureCatalog.find(def_id)["name_ko"]
 	if FurnitureCatalog.find(def_id)["kind"] == "kitchen":
 		if not plan["kitchen"].encloses(rect):
 			return "주방 시설은 주방 안에 놓아 주세요."
+		if plan.has("back") and not plan["back"].encloses(rect):
+			return "벽에 붙은 작업대 위에 놓아 주세요."
 		return "발주 PC가 있는 자리입니다." if plan["pc"].intersects(rect) else ""
 	if ["kitchen", "bar", "gate", "side"].any(func(k): return plan[k].intersects(rect)):
 		return "주방에는 놓을 수 없어요. 홀에 놓아 주세요."
 	return ""
+
+
+## What stands in the long counter itself, between the kitchen and the guests.
+func on_bar(def_id: String) -> bool:
+	return def_id in plan.get("on_bar", ["kit_pass", "counter"])
 
 
 ## Tiles nobody can walk on although no furniture stands there.
@@ -904,6 +922,10 @@ func tick(delta: float) -> void:
 	for team in teams.duplicate():
 		_tick_team(team, d)
 	if practice:
+		for team in teams: # nobody loses patience with a beginner
+			team["wait"] = 0.0
+			if team["phase"] == "line":
+				team["t"] = 0.0
 		if teams.is_empty() and coming.is_empty() and me["work"].is_empty() and not tables.values().any(func(t): return t["dirty"]):
 			end_practice()
 		else:
@@ -944,7 +966,7 @@ func _tick_team(team: Dictionary, d: float) -> void:
 				tally["line"] += 1
 				_go(team, "waited", "자리가 안 나네요. 다음에 올게요.")
 		"order", "food":
-			team["wait"] += d if not practice else 0.0
+			team["wait"] += d
 			if team["wait"] > patience("leave"):
 				tally["left"] += 1
 				_go(team, "waited", "너무 오래 걸리네요...")

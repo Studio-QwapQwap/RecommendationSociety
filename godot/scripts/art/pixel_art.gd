@@ -163,6 +163,9 @@ func get_furniture_texture(def_id: String, rot: int) -> Texture2D:
 	if def_id == "counter":
 		var eatery := get_node_or_null("/root/Diner") # looked up by path: scripts run without the game have no Diner
 		return tex(eatery.here.plan.get("till", "prop_counter") if eatery != null and eatery.on() else "prop_counter")
+	if def_id == "table_set":
+		var eatery := get_node_or_null("/root/Diner")
+		return tex(eatery.here.plan.get("table", "prop_table_set") if eatery != null and eatery.on() else "prop_table_set")
 	if rot == 0:
 		return tex("prop_" + def_id)
 	var key := "turned_" + def_id

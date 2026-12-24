@@ -17,7 +17,7 @@ func _come_back() -> void:
 
 
 func _behind() -> Vector2:
-	return Vector2(0 if lead else 13, 0 if lead else -8)
+	return Vector2(0 if lead else 13, 0 if lead else 8)
 
 
 func _line_spot() -> Vector2:
@@ -46,14 +46,14 @@ func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void
 	match phase_now:
 		"line", "choose":
 			if _walk_to(_line_spot(), step):
-				sprite.play("idle_down")
+				sprite.play("idle_up")
 				if lead and Cafe.line().find(team) == 0:
 					Cafe.reached_counter(team)
 			if lead:
 				_say({"commute": "emote_watch", "any": "emote_dots", "taste": "emote_bean", "dessert": "emote_cake"}[team["purpose"]])
 		"pick":
 			if _walk_to(_pick_spot(), step):
-				sprite.play("idle_down")
+				sprite.play("idle_up")
 		_:
 			super(phase_now, delta, step, speed_up)
 	if lead and team.has("say"):

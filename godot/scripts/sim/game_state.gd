@@ -82,6 +82,7 @@ const FLOOR_THEMES := [
 	{"id": "warm_oak", "name_ko": "따뜻한 원목 마루", "cost": 0},
 	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
 	{"id": "bakery_stone", "name_ko": "베이지 돌 바닥", "cost": 0, "sector": "bakery"},
+	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
 	{"id": "cyber_cyan", "name_ko": "시안 디지털 쇼룸", "cost": 220000},
 	{"id": "vintage_checker", "name_ko": "빈티지 체크 타일", "cost": 200000},

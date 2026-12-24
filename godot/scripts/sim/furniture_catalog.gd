@@ -25,7 +25,7 @@ const PIECES := [
 	{"id": "kit_pass", "name_ko": "음식 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "소스를 묻히고 접시를 세 개까지 올려 둡니다", "sector": ["chicken"]},
 	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "식재료를 40칸까지 보관합니다", "sector": ["chicken", "coffee", "bakery"]},
 	{"id": "kit_prep", "name_ko": "손질대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "닭에 튀김옷을 입힙니다", "sector": ["chicken"]},
-	{"id": "kit_machine", "name_ko": "커피 머신", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 450000, "desc": "한 번에 두 잔을 내립니다. 두 대면 기다리는 시간이 크게 줄어듭니다", "sector": ["coffee"]},
+	{"id": "kit_machine", "name_ko": "커피 머신과 그라인더", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 450000, "desc": "한 번에 두 잔을 내립니다. 두 대면 기다리는 시간이 크게 줄어듭니다", "sector": ["coffee"]},
 	{"id": "kit_make", "name_ko": "제조대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "우유와 시럽을 넣어 음료를 완성합니다", "sector": ["coffee"]},
 	{"id": "kit_pickup", "name_ko": "픽업대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "포장 음료를 여덟 잔까지 올려 둡니다", "sector": ["coffee"]},
 	{"id": "kit_case", "name_ko": "디저트 진열장", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 250000, "desc": "디저트를 열여덟 개까지 넣어 둡니다", "sector": ["coffee"]},
