@@ -158,7 +158,7 @@ func _press(text: String) -> void:
 	b.pressed.connect(func(): hit[0] = true, CONNECT_ONE_SHOT)
 	await _tap(r.get_center())
 	if not hit[0]:
-		_check(false, "'%s' reacts to a tap at %s" % [text, r.get_center()])
+		_check(false, "'%s' reacts to a tap at %s, valid %s, now %s, modal %s %s %s, t %s" % [text, r.get_center(), is_instance_valid(b), _find(text), main.dialogue_box.visible, main.checkout_pos.visible, main.receipt_overlay.visible, Engine.get_process_frames()])
 
 
 func _touch(at: Vector2, down: bool) -> void:

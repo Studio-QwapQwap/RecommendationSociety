@@ -66,7 +66,7 @@ func _play() -> void:
 	await _tap(KEY_B)
 	_check(_shelf_at("sh-1") == Vector2i(23, 4), "shelf moved to (23,4)")
 	# Buy a low table through the PC, then choose what stands on it
-	await _walk(Vector2(530, 184))
+	await _walk(main.world.pc_pos + Vector2(-12, 20))
 	await _tap(KEY_E)
 	await _click_button("인테리어")
 	await _shot("00_catalog")
@@ -86,11 +86,10 @@ func _play() -> void:
 	_check(low["items"].size() == 2, "two products on the low table")
 	await _tap(KEY_ESCAPE)
 	await _walk(Vector2(320, 172))
-	var before_x: float = main.world.player.position.x
 
 	# --- Order two boxes on the office PC
-	await _walk(Vector2(530, 184))
-	_check(main.world.player.position.x > before_x + 100.0, "player walked to the office PC")
+	await _walk(main.world.pc_pos + Vector2(-12, 20))
+	_check(main.world.player.position.distance_to(main.world.pc_pos) < 46.0, "player walked to the office PC")
 	await _tap(KEY_E)
 	_check(main.office_pc.visible, "E opens the office PC")
 	var cash0 := int(gs.data["cash"])

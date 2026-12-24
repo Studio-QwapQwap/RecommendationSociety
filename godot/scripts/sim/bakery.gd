@@ -28,7 +28,7 @@ func _init() -> void:
 func _ready() -> void:
 	plan = {
 		"kitchen": Rect2i(0, 0, 14, 4), "bar": Rect2i(0, 4, 12, 1), "gate": Rect2i(12, 4, 2, 1), "side": Rect2i(14, 0, 1, 5), "pc": Rect2i(12, 0, 2, 1),
-		"floor": "bakery_stone", "wall": "tile_wall_bakery", "till": "prop_till_bakery",
+		"floor": "bakery_stone", "wall": "tile_wall_bakery", "till": "prop_till_bakery", "racks": "prop_bake_tools", "bar_tile": "tile_bar_bakery",
 	}
 	book = Catalog._read("diner_bakery.json")
 	real = Catalog._read("genrank_bakery.json")
@@ -66,7 +66,7 @@ func _first_pieces() -> Array:
 		_piece("rack-1", "kit_rack", 9, 0), _piece("counter-main", "counter", 8, 4),
 		_piece("trays-1", "tray_stand", 23, 0), _piece("bell-1", "door_bell", 25, 0),
 		_piece("shelf-1", "bread_shelf", 17, 4), _piece("shelf-2", "bread_shelf", 22, 4), _piece("shelf-3", "bread_shelf", 27, 4),
-		_piece("dec-1", "monstera_plant", 32, 1),
+		_piece("dec-1", "chalk_aboard", 32, 1),
 	]
 
 

@@ -83,6 +83,7 @@ const FLOOR_THEMES := [
 	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
 	{"id": "bakery_stone", "name_ko": "베이지 돌 바닥", "cost": 0, "sector": "bakery"},
 	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
+	{"id": "tech_tile", "name_ko": "밝은 회색 타일", "cost": 0, "sector": "electronics"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
 	{"id": "cyber_cyan", "name_ko": "시안 디지털 쇼룸", "cost": 220000},
 	{"id": "vintage_checker", "name_ko": "빈티지 체크 타일", "cost": 200000},
@@ -213,14 +214,14 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 		"layout": {
 			"cols": FLOOR_COLS,
 			"rows": FLOOR_ROWS,
-			"floor_theme": "cyber_cyan" if startup_type == "franchise" else "warm_oak",
-			"unlocked_themes": ["warm_oak", "cyber_cyan"] if startup_type == "franchise" else ["warm_oak"],
+			"floor_theme": "cyber_cyan" if startup_type == "franchise" else ("tech_tile" if sector_id == "electronics" else "warm_oak"),
+			"unlocked_themes": ["warm_oak", "cyber_cyan"] if startup_type == "franchise" else (["warm_oak", "tech_tile"] if sector_id == "electronics" else ["warm_oak"]),
 			"objects": [
 				{"id": "sh-1", "def_id": "shelf_unit", "kind": "shelf", "tx": 3, "ty": 1, "rot": 0, "items": shelf_goods[0]},
 				{"id": "sh-2", "def_id": "shelf_unit", "kind": "shelf", "tx": 8, "ty": 1, "rot": 0, "items": shelf_goods[1]},
 				{"id": "sh-3", "def_id": "shelf_unit", "kind": "shelf", "tx": 13, "ty": 1, "rot": 0, "items": shelf_goods[2]},
 				{"id": "sh-4", "def_id": "shelf_unit", "kind": "shelf", "tx": 3, "ty": 4, "rot": 0, "items": shelf_goods[3]},
-				{"id": "dec-1", "def_id": "monstera_plant", "kind": "decor", "tx": 29, "ty": 1, "rot": 0},
+				{"id": "dec-1", "def_id": "listening_stand" if sector_id == "electronics" else "monstera_plant", "kind": "decor", "tx": 29, "ty": 1, "rot": 0},
 				{"id": "counter-main", "def_id": "counter", "kind": "counter", "tx": 28, "ty": 7, "rot": 0},
 			],
 		},
@@ -651,6 +652,10 @@ func load_game() -> bool:
 	_migrate_layout()
 	if Diner.on():
 		Diner.here.fit_layout()
+	elif data["sector_id"] == "electronics" and not data["layout"]["unlocked_themes"].has("tech_tile"): # saves from before this shop had a look of its own
+		data["layout"]["unlocked_themes"].append("tech_tile")
+		if data["layout"]["floor_theme"] == "warm_oak":
+			data["layout"]["floor_theme"] = "tech_tile"
 	_migrate_shelf_items()
 	for c in data["citizens"]: # older saves had regulars who had never been here
 		if c["is_regular"] and c.get("memory", {}).is_empty():

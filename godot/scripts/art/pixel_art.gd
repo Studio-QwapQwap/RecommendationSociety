@@ -160,12 +160,12 @@ func get_shelf_texture(def_id: String, rot: int, goods: Array, highlight: bool =
 func get_furniture_texture(def_id: String, rot: int) -> Texture2D:
 	if SHELF_SPOTS.has(def_id):
 		return get_shelf_texture(def_id, rot, [])
-	if def_id == "counter":
+	if def_id in ["counter", "table_set"]:
 		var eatery := get_node_or_null("/root/Diner") # looked up by path: scripts run without the game have no Diner
-		return tex(eatery.here.plan.get("till", "prop_counter") if eatery != null and eatery.on() else "prop_counter")
-	if def_id == "table_set":
-		var eatery := get_node_or_null("/root/Diner")
-		return tex(eatery.here.plan.get("table", "prop_table_set") if eatery != null and eatery.on() else "prop_table_set")
+		if eatery != null and eatery.on():
+			return tex(eatery.here.plan.get("till" if def_id == "counter" else "table", "prop_" + def_id))
+		var game := get_node_or_null("/root/GameState")
+		return tex("prop_till_tech" if def_id == "counter" and game != null and game.data.get("sector_id", "") == "electronics" else "prop_" + def_id)
 	if rot == 0:
 		return tex("prop_" + def_id)
 	var key := "turned_" + def_id

@@ -113,7 +113,7 @@ func _listen_to_world() -> void:
 ## A restaurant has another floor and another office than a shop. Call before starting or loading one.
 func _use_world(sector: String) -> void:
 	var diner := Diner.of(sector) != null
-	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld}.get(sector, ShopWorld)
+	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld, "electronics": GadgetWorld}.get(sector, ShopWorld)
 	if world.get_script() == kind:
 		return
 	GameState.data = {}

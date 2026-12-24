@@ -35,7 +35,7 @@ func _wall_things() -> Array:
 
 
 func _side_things() -> Array:
-	return [["prop_flour_sacks", 20, 200], ["prop_sink", 20, 242], ["prop_flour_sacks", 20, 318], ["prop_monstera_plant", 616, 214], ["prop_crates", 618, 268]]
+	return [["prop_flour_sacks", 20, 200], ["prop_sink", 20, 242], ["prop_flour_sacks", 20, 318], ["prop_lavender", 618, 214], ["prop_baguettes", 618, 268], ["prop_lavender", 618, 318]]
 
 
 func _new_guest() -> DinerGuest:

@@ -76,7 +76,7 @@ func _build_kitchen() -> void:
 	_rect(rug_layer, Rect2(0, 175, deep, 2), Color("#5a5a78"))
 	_rect(rug_layer, Rect2(deep, 124, 2, 53), PixelArt.INK)
 	_rect(rug_layer, Rect2(0, 177, deep, 4), Color(0.23, 0.14, 0.19, 0.22))
-	_sprite(rug_layer, "prop_wall_racks", Vector2(38, 142))
+	_sprite(rug_layer, plan().get("racks", "prop_wall_racks"), Vector2(38, 142))
 	_sprite(rug_layer, "prop_hood", Vector2(160, 145))
 	_block_nav(Rect2(0, 152, deep, 26))
 	# The low wall at the side, seen from above
@@ -89,7 +89,7 @@ func _build_kitchen() -> void:
 	_rect(low, Rect2(1, -9, 10, 12), Color("#8f5230"))
 	ysort_layer.add_child(low)
 	_solid(Rect2(side.position.x, 172, 12, tall))
-	_build_bar("tile_bar")
+	_build_bar(p.get("bar_tile", "tile_bar"))
 	var pc := tile_rect(p["pc"])
 	_place(PixelArt.tex("prop_order_pc"), pc)
 	_block_nav(_body_rect(pc))

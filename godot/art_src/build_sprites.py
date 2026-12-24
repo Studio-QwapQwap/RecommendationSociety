@@ -776,7 +776,7 @@ PROPS = {
     'door_bell': ((18, 34), [
         rect('w2', 7, 14, 4, 17, g='pole', tone=0), rect('w1', 3, 30, 12, 3, g='foot', tone=0), ell('y2', 9, 9, 6, 6, g='bell'), rect('y2', 2, 12, 14, 3, g='rim', tone=0), px(8, 1, ['##', '##']), px(8, 15, ['DD', 'DD'])]),
     'till_bakery': ((66, 44), [
-        rect('w2', 1, 28, 64, 14, g='front', tone=0), rect('w4', 1, 21, 64, 9, g='top', tone=0),
+        rect('w4', 1, 28, 64, 14, g='front', tone=0), rect('w2', 1, 40, 64, 2, g='kick', tone=0, line=False), rect('w4', 1, 21, 64, 9, g='top', tone=0),
         rect('s0', 8, 6, 20, 14, g='pos', tone=0), rect('b2', 10, 8, 16, 9, g='scr', tone=0, line=False), rect('s1', 15, 20, 6, 4, g='foot', tone=0),
         px(12, 10, ['ssssss..yyyy', '............', 'ssss....yyyy', '............', 'sssss..yyyyy']),
         rect('w3', 40, 9, 9, 14, g='bag1', tone=0), rect('w3', 51, 12, 8, 11, g='bag2', tone=0), px(43, 14, ['rrr', 'rrr'])]),
@@ -787,6 +787,47 @@ PROPS = {
         rect('w2', 1, 9, 42, 3, g='b1', tone=0), rect('w2', 1, 20, 42, 3, g='b2', tone=0),
         px(4, 4, ['.tttt...ttttt..TTTT..', 'tnynnt.tnynnt.TttttT.', 'tnnnnt.tnnnnt.TttttT.', 'tttttt.tttttt.TTTTTT.']), px(28, 3, ['.nn..nn..nn.', '.nn..nn..nn.', '.tt..tt..tt.', '.nn..nn..nn.', '.nn..nn..nn.']),
         px(5, 15, ['.TTTTTTTT..tttt..tttt.', 'TtTttTttTT.nynt..nynt.', 'TttTttTttT.nnnt..nnnt.', '.TTTTTTTT..tttt..tttt.'])]),
+    'lavender': ((26, 40), [
+        poly('w3', [[5, 25], [21, 25], [19, 38], [7, 38]], g='pot', form='cylinder'), rect('w4', 4, 23, 18, 4, g='rim', tone=0), ell('g1', 13, 19, 9, 6, g='l'),
+        px(3, 4, ['...v....v....v.....', '..vVv..vVv..vVv..v.', 'v.vVv..vVv..vVv.vVv', 'vVvVv.vvVv..vVv.vVv', 'vVvVvvVvVv.vvVvvvVv', 'vVv.gvVvg.vVvg..vVv', '.g..gvVvg.vVvg...g.', '.g..g.g.g..g.g..g..', '..g.g.g.g..g.g..g..', '..g.g.g.g.g..g.g...', '...gg.g.g.g.gg.g...'])]),
+    'baguettes': ((28, 44), [
+        px(4, 2, ['..tt....tt...tt.....', '.tnnt..tnnt.tnnt....', '.tnat..tnat.tnat.tt.', '.tnnt..tnnt.tnnttnnt', '.tant..tant.tanttnat', '.tnnt..tnnt.tnnttnnt', '.tnat..tnat.tnattant', '.tnnt..tnnt.tnnttnnt', '.tant..tant.tanttnat', '.tnnt..tnnt.tnnttnnt', '.tnat..tnat.tnattant', '.tnnt..tnnt.tnnttnnt', '.tnnt..tnnt.tnnttnnt', '.tnnt..tnnt.tnnttnnt', '.tnnt..tnnt.tnnttnnt', '.tnnt..tnnt.tnnttnnt']),
+        poly('w2', [[2, 18], [26, 18], [23, 42], [5, 42]], g='basket', form='cylinder'), rect('w3', 1, 16, 26, 4, g='rim', tone=0), px(6, 23, ['T.T.T.T.T.T.T.T.', '.T.T.T.T.T.T.T..', '................', 'T.T.T.T.T.T.T.T.', '.T.T.T.T.T.T.T..', '................', '.T.T.T.T.T.T.T..', 'T.T.T.T.T.T.T...'])]),
+    'bake_tools': ((56, 24), [
+        rect('w2', 1, 2, 54, 3, g='bar', tone=0), px(5, 5, ['.d.....d.....d.....d.....d......d.......d...', '.d.....d.....d.....d.....d......d.......d...', 'nnn...lll....d....TTT....d....lllll...rrrrr.', 'nnn..l.l.l..lll...TTT...lll..lwwwwwl..rrrrr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rrwrr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rwwwr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rrwrr.', 'nnn...lll....l....nnn...lll...lllll...rrrrr.', '.n.....l..........nnn.................rrrrr.', '.n................nnn.................rrrrr.'])]),
+    # the electronics shop
+    'till_tech': ((60, 40), [
+        rect('s3', 2, 15, 56, 23, g='front', tone=0), rect('b0', 2, 33, 56, 5, g='kick', tone=-1), rect('b2', 2, 30, 56, 2, g='glow', tone=0, line=False), rect('s4', 1, 10, 58, 7, g='top', tone=0),
+        rect('s0', 7, 1, 19, 11, g='pos', tone=0), px(9, 3, ['NNNNNNNNNNNNNNN', 'NssssssNNNggggN', 'NNNNNNNNNNNNNNN', 'NsssNNNNNNggggN', 'NNNNNNNNNNNNNNN', 'NNNNNNNNNNNNNNN']),
+        rect('s0', 36, 8, 13, 5, g='scan', tone=0), px(38, 10, ['rrrrrrrrr']), px(6, 21, ['..bbbb......bbbbbb......bb..bb......bbbbb.....', '.b....b.....b....b.....b..bb..b.....b...bbb...', '.b....b.....b....b.....b......b.....b...b.b...', '.bb..bb.....b....b......b....b......b...bbb...', '.bb..bb.....bbbbbb.......bbbb.......bbbbb.....'])]),
+    'stock_rack': ((72, 44), [
+        rect('s1', 1, 1, 3, 42, g='a', tone=0), rect('s1', 34, 1, 3, 42, g='m', tone=0), rect('s1', 68, 1, 3, 42, g='b', tone=0), *[rect('s2', 1, 13 + 14 * i, 70, 3, g='l%d' % i, tone=0) for i in range(3)],
+        rect('w3', 6, 4, 11, 9, g='b0', tone=0), rect('w2', 18, 6, 9, 7, g='b1', tone=0), rect('w3', 40, 3, 13, 10, g='b2', tone=0), rect('b1', 55, 6, 11, 7, g='b3', tone=0),
+        rect('s3', 6, 19, 8, 8, g='b4', tone=0), rect('s3', 15, 19, 8, 8, g='b5', tone=0), rect('w3', 24, 18, 9, 9, g='b6', tone=0), rect('w2', 40, 18, 12, 9, g='b7', tone=0), rect('w3', 54, 19, 12, 8, g='b8', tone=0),
+        rect('w2', 6, 31, 14, 10, g='b9', tone=0), rect('g1', 22, 33, 11, 8, g='b10', tone=0), rect('w3', 40, 32, 11, 9, g='b11', tone=0), rect('w3', 53, 31, 13, 10, g='b12', tone=0),
+        px(9, 6, ['DDD', '...', 'DDD']), px(45, 6, ['aaa', 'aaa', 'aaa']), px(11, 34, ['aaa', 'aaa', 'aaa']), px(57, 34, ['DDDD', '....', 'DDDD'])]),
+    'office_desk': ((60, 42), [
+        rect('s1', 3, 20, 54, 20, g='front', tone=0), rect('s0', 7, 25, 15, 15, g='hole', tone=-1), rect('s3', 1, 15, 58, 7, g='top', tone=0), rect('s2', 38, 26, 16, 5, g='d1', tone=0), rect('s2', 38, 33, 16, 5, g='d2', tone=0), px(44, 28, ['dddd']), px(44, 35, ['dddd']),
+        rect('s0', 18, 0, 25, 16, g='mon', tone=0), rect('b1', 20, 2, 21, 11, g='scr', tone=0), px(22, 4, ['sssssss....yyyy', '...............', 'sssss.....yyyyy', '...............', 'sssssss..yyyyyy']),
+        rect('s2', 18, 17, 20, 3, g='kb', tone=1), rect('w3', 47, 9, 8, 8, g='parcel', tone=0), px(50, 10, ['aa', 'aa', 'aa'])]),
+    'peg_board': ((68, 24), [
+        rect('s2', 1, 1, 66, 22, g='b', tone=0), px(4, 3, ['m...m...m...m...m...m...m...m...m...m...m...m...m...m...m...']),
+        px(5, 5, ['...NNNN.....RRRR......#......#......#.....www.....', '..N....N...R....R....###....###....###...w...w....', '..N....N...R....R...#...#..b...b..r...r..w...w....', '..N....N...R....R...#...#..b...b..r...r..w...w....', '.NNN..NNN.RRR..RRR..#...#..b...b..r...r...www.....', '.NNN..NNN.RRR..RRR..#...#..b...b..r...r....w......', '.NNN..NNN.RRR..RRR..#...#..b...b..r...r....w......', '.NN....NN.RR....RR..#...#..b...b..r...r....w......', '.....................###....bbb....rrr.....w......', '.....................###....bbb....rrr....www.....'])]),
+    'demo_screen': ((52, 26), [
+        rect('ink', 1, 1, 50, 24, g='f', tone=0), rect('b1', 3, 3, 46, 19, g='scr', tone=0, line=False),
+        px(6, 6, ['ssssssss................', '..............yyyy......', 'ssssss......yyyyyyyy....', '...........yyy....yyy...', 'ssss.......yy......yy...', '..........oyyo....oyyo..', 'sssssss...oooo....oooo..', '..........oooo....oooo..', '..........ooo......ooo..'])]),
+    'charge_locker': ((28, 50), [
+        rect('b0', 1, 1, 26, 48, g='f', tone=0), rect('y2', 3, 3, 22, 7, g='sign', tone=0), px(8, 4, ['...##.......', '..##..######', '.####.#....#', '..##..######', '.##.........']),
+        *[rect('s2', 3 + 11 * (i % 2), 12 + 9 * (i // 2), 10, 8, g='d%d' % i, tone=0) for i in range(8)], *[px(5 + 11 * (i % 2), 15 + 9 * (i // 2), ['g....d' if i in (0, 3, 6) else 'r....d']) for i in range(8)]]),
+    'case_spinner': ((26, 50), [
+        rect('s0', 11, 3, 4, 42, g='pole', tone=0), rect('s0', 4, 44, 18, 4, g='foot', tone=0), rect('s2', 2, 2, 22, 3, g='cap', tone=0),
+        *[rect(c, 3 + 7 * (i % 3), 7 + 12 * (i // 3), 6, 10, g='c%d' % i, tone=0) for i, c in enumerate(['r2', 'b2', 'y2', 'g2', 's3', 'v2', 'b1', 'r3', 's0'])]]),
+    'battery_box': ((28, 34), [
+        rect('g1', 2, 8, 24, 25, g='b', tone=0), rect('g2', 1, 4, 26, 6, g='lid', tone=0), rect('ink', 8, 6, 12, 2, g='slot', tone=0, line=False),
+        rect('s3', 6, 14, 16, 14, g='label', tone=0), px(9, 16, ['...##.....', '.########.', '.#..ee..#.', '.#.eeee.#.', '.#..ee..#.', '.#..ee..#.', '.########.'])]),
+    'snake_plant': ((24, 46), [
+        px(3, 2, ['.......e..........', '......eGe.....e...', '......eGe....eGe..', '..e...eGe....eGe..', '.eGe..eGge...eGe..', '.eGe..eGge..eGge..', '.eGge.eGge..eGge..', '..eGe.egGe..egGe..', '..eGe.eGge.eGge...', '..egGeeGge.eGge...', '..eGgeeGge.egGe...', '...eGeegGeeGge....', '...eGgeGgeeGge....', '...egGeGgeegGe....', '...eGgegGeGge.....', '....eGeGgeGge.....', '....egGGgegGe.....', '....eGgGgeGg......', '.....eGgGeGg......', '.....eGgGGg.......', '.....egGgGg.......', '......GgGGg.......']),
+        poly('s1', [[4, 25], [20, 25], [18, 44], [6, 44]], g='pot', form='cylinder'), rect('s2', 3, 23, 18, 4, g='rim', tone=0)]),
     # fixed scenery
     'fridge': ((26, 50), [
         rect('s3', 1, 1, 24, 48, g='f', tone=0), rect('b2', 4, 9, 18, 34, g='glass', tone=0), rect('r2', 3, 3, 20, 4, g='sign', tone=0),
@@ -945,6 +986,25 @@ def tiles():
             sx = (r * 13 + 5) % 32
             d.line([sx, y + 1, sx, y + 6], fill=hx('#9c5838')); d.line([(sx + 9) % 32, y + 3, (sx + 9) % 32 + 5, y + 3], fill=hx('#ab6440'))
     tile('red_oak', 'w2', red_planks)
+
+    # the electronics shop: cool grey wall with a blue line, big pale tiles; a rubber floor where the boxes come in
+    def tech_wall(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#e6ebf0')); d.rectangle([0, 0, 31, 1], fill=hx('#aab4c4')); d.rectangle([0, 18, 31, 27], fill=hx('#46587a')); d.rectangle([0, 17, 31, 18], fill=rgba('b2')); d.rectangle([0, 27, 31, 27], fill=rgba('b0'))
+        d.line([0, 2, 0, 16], fill=hx('#d2dae3')); d.line([16, 2, 16, 16], fill=hx('#d2dae3'))
+    tile('wall_tech', 's3', tech_wall)
+    tile('tech_tile', 's2', checker('#dde2e6', '#d6dce1', '#e9edf0', '#c3cbd3'))
+
+    def rubber(d):
+        for y in range(2, 32, 8):
+            for x in range(2 + (y // 8 % 2) * 4, 32, 8):
+                d.rectangle([x, y, x + 1, y + 1], fill=hx('#87909f'))
+    tile('stock_floor', hx('#747d8d'), rubber)
+
+    im = Image.new('RGBA', (16, 24))  # the bakery's bar: white boards under a pale top
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 23], fill=rgba('ink')); d.rectangle([0, 1, 15, 8], fill=rgba('w4')); d.rectangle([0, 7, 15, 8], fill=rgba('w3')); d.rectangle([0, 10, 15, 22], fill=hx('#f4ead2')); d.rectangle([0, 10, 15, 11], fill=hx('#d9c39a'))
+    d.line([0, 12, 0, 21], fill=hx('#d9c39a')); d.line([8, 12, 8, 21], fill=hx('#d9c39a')); d.rectangle([0, 21, 15, 22], fill=rgba('w2'))
+    im.save(os.path.join(OUT, 'tile_bar_bakery.png'))
 
     # the café: white wall over deep green boards, pale boards on the floor, brick-laid tiles and a green counter behind the bar
     def cafe_wall(d):

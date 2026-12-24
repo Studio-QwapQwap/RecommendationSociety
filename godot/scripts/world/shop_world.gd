@@ -59,6 +59,7 @@ var billboard_main_lbl: Label
 var shop_sign_lbl: Label
 var door_status_lbl: Label
 var wall_tile := "tile_wall"
+var desk := "prop_pc_desk"
 var pc_pos := OFFICE_PC_POS # where the office PC stands
 var door_plate: ColorRect
 var door_sign: Node2D # plate and words, turned over when the shop opens
@@ -301,6 +302,11 @@ func _side_things() -> Array:
 		["prop_fridge", 618, 262], ["prop_crates", 617, 318]]
 
 
+## What the bigger shop adds along its sides.
+func _more_side_things() -> Array:
+	return [["prop_crates", 23, 340], ["prop_monstera_plant", 22, 398], ["prop_monstera_plant", 616, 352], ["prop_fridge", 618, 404]]
+
+
 func _build_static_backdrop() -> void:
 	# Screens of another shape see past the edges of the street and the floor
 	_rect(bg_layer, Rect2(-900, -900, 2440, 1300), Color("#8fd7f2"))
@@ -441,7 +447,7 @@ func _rebuild_shop_floor() -> void:
 	for s in sign_stars:
 		s.visible = GameState.shop_stage() >= 2
 	if GameState.shop_stage() >= 2:
-		for f in [["prop_crates", 23, 340], ["prop_monstera_plant", 22, 398], ["prop_monstera_plant", 616, 352], ["prop_fridge", 618, 404]]:
+		for f in _more_side_things():
 			_stand(_new_sprite(f[0]), Vector2(f[1], f[2]))
 
 	# 1. Delivery zone: floor marking + the boxes that are really waiting
@@ -460,7 +466,7 @@ func _rebuild_shop_floor() -> void:
 		_stand(_new_sprite("prop_box"), DELIVERY_POS + Vector2(-27 + (bi % 4) * 18 + (row % 2) * 9, 2 + row * 0.1)).get_child(0).position.y -= 13 * row
 
 	# 2. Office PC
-	_stand(_new_sprite("prop_pc_desk"), pc_pos, BODY_HALF_W)
+	_stand(_new_sprite(desk), pc_pos, BODY_HALF_W)
 
 	# 3. Furniture on the floor tiles. Bodies first: standing spots depend on every piece.
 	var objs: Array = GameState.data["layout"]["objects"]
