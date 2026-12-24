@@ -27,6 +27,12 @@ var words := {
 	"lab": "튀김옷과 소스를 골라 한 마리 튀겨 보세요. 동네 사람 셋이 맛을 봐 줍니다.", "try": "한 마리 튀겨서 맛보이기", "pick": "AI가 추천한 치킨집",
 	"role": "주방 직원 (만수)", "does": "튀김옷부터 소스까지 맡아 음식 내는 곳에 올려 둡니다. 주문, 서빙, 계산은 사장님이 합니다. 하루 손님이 열두 팀을 넘으면 큰 도움이 됩니다.",
 }
+## The kitchen along the back wall, in floor tiles. The bar is the counter between cook and guests: the pass and the till
+## stand in it, and the gate is its only opening. {} = this kind of restaurant has no walled-off kitchen yet.
+var plan := {
+	"kitchen": Rect2i(0, 0, 14, 4), "bar": Rect2i(0, 4, 12, 1), "gate": Rect2i(12, 4, 2, 1), "side": Rect2i(14, 0, 1, 5), "pc": Rect2i(12, 0, 2, 1),
+	"floor": "red_oak", "till": "prop_till_chicken",
+}
 var book: Dictionary = {}
 var real: Dictionary = {}
 
@@ -79,8 +85,8 @@ func start(shop_name: String, use_test_data: bool, head_office: String = "", dra
 		"cash": int(book["start"]["cash"]), "reputation": 3.0, "ai_visibility_meter": 0, "beloved_meter": 18, "city_diversity": 55,
 		"weather": "sunny", "delivery_boxes": [], "staff": [], "reserved_orders": 0, "items": [], "citizens": people, "receipts": [],
 		"layout": {
-			"cols": GameState.FLOOR_COLS, "rows": GameState.FLOOR_ROWS, "floor_theme": "warm_oak", "unlocked_themes": ["warm_oak"],
-			"objects": _first_pieces(),
+			"cols": GameState.FLOOR_COLS, "rows": GameState.FLOOR_ROWS, "floor_theme": plan.get("floor", "warm_oak"), "unlocked_themes": ["warm_oak", plan.get("floor", "warm_oak")],
+			"objects": _first_pieces(), "plan": 2,
 		},
 		"diner": {
 			"menu": book["menu"].duplicate(true), "pantry": pantry, "owners": owners, "evening": false, "made": 0,
@@ -109,12 +115,67 @@ func _townspeople() -> Array:
 
 func _first_pieces() -> Array:
 	return [
-		_piece("fridge-1", "kit_fridge", 1, 1), _piece("prep-1", "kit_prep", 4, 1), _piece("fryer-1", "kit_fryer", 8, 1),
-		_piece("pass-1", "kit_pass", 7, 5),
-		_piece("table-1", "table_set", 15, 2), _piece("table-2", "table_set", 21, 2),
-		_piece("table-3", "table_set", 15, 6), _piece("table-4", "table_set", 21, 6),
-		_piece("dec-1", "monstera_plant", 32, 2), _piece("counter-main", "counter", 28, 6),
+		_piece("fridge-1", "kit_fridge", 0, 0), _piece("prep-1", "kit_prep", 2, 0), _piece("fryer-1", "kit_fryer", 6, 0),
+		_piece("pass-1", "kit_pass", 10, 4), _piece("counter-main", "counter", 4, 4),
+		_piece("table-1", "table_set", 17, 2), _piece("table-2", "table_set", 24, 2),
+		_piece("table-3", "table_set", 17, 6), _piece("table-4", "table_set", 24, 6),
 	]
+
+
+## Where things go when nobody has chosen a place: the spots to try first, by kind of piece.
+const SPOTS := {
+	"kit_fridge": [[0, 0], [1, 0]], "kit_prep": [[2, 0], [4, 0]], "kit_fryer": [[6, 0], [8, 0], [10, 0]], "kit_pass": [[10, 4], [8, 4]], "counter": [[4, 4]],
+	"table_set": [[17, 2], [24, 2], [17, 6], [24, 6], [30, 2], [30, 6], [11, 7], [5, 7]],
+}
+
+
+## Saves from before the kitchen had walls: everything moves to its new place, and what no longer fits is paid back.
+func fit_layout() -> void:
+	var layout: Dictionary = GameState.data["layout"]
+	if plan.is_empty() or int(layout.get("plan", 1)) >= 2:
+		return
+	layout["plan"] = 2
+	if layout["floor_theme"] == "warm_oak":
+		layout["floor_theme"] = plan["floor"]
+	if not layout["unlocked_themes"].has(plan["floor"]):
+		layout["unlocked_themes"].append(plan["floor"])
+	var old: Array = layout["objects"]
+	layout["objects"] = []
+	for o in old:
+		var spots: Array = SPOTS.get(o["def_id"], [[int(o["tx"]), int(o["ty"])]]).duplicate()
+		for y in range(GameState.floor_rows()):
+			for x in range(GameState.FLOOR_COLS - 1, -1, -1): # from the far side, so that nothing lands in front of the door
+				spots.append([x, y])
+		var found := false
+		for s in spots:
+			if GameState.placement_error(str(o["def_id"]), s[0], s[1], int(o["rot"])) == "":
+				o["tx"] = s[0]
+				o["ty"] = s[1]
+				layout["objects"].append(o)
+				found = true
+				break
+		if not found:
+			GameState.data["cash"] = int(GameState.data["cash"]) + int(FurnitureCatalog.find(str(o["def_id"])).get("cost", 0))
+
+
+## "" when this piece may stand on these tiles of the restaurant.
+func spot_error(def_id: String, rect: Rect2i) -> String:
+	if plan.is_empty():
+		return ""
+	if def_id in ["kit_pass", "counter"]:
+		return "" if plan["bar"].encloses(rect) else "%s 주방 앞 긴 카운터 위에 놓아 주세요." % ("계산대는" if def_id == "counter" else "음식 내는 곳은")
+	if FurnitureCatalog.find(def_id)["kind"] == "kitchen":
+		if not plan["kitchen"].encloses(rect):
+			return "주방 시설은 주방 안에 놓아 주세요."
+		return "발주 PC가 있는 자리입니다." if plan["pc"].intersects(rect) else ""
+	if ["kitchen", "bar", "gate", "side"].any(func(k): return plan[k].intersects(rect)):
+		return "주방에는 놓을 수 없어요. 홀에 놓아 주세요."
+	return ""
+
+
+## Tiles nobody can walk on although no furniture stands there.
+func built_in() -> Array:
+	return [] if plan.is_empty() else [plan["bar"], plan["side"], plan["pc"]]
 
 
 func _piece(id: String, def_id: String, tx: int, ty: int) -> Dictionary:
@@ -138,7 +199,7 @@ func _sign_with(id: String) -> void:
 	var lent := lent_days(hq_rank())
 	if lent > 0:
 		GameState.data["staff"].append({"id": "staff-" + role, "name": MarketRules.STAFF[role]["name"], "role": role, "lent_until": lent})
-	GameState.data["layout"]["objects"].append(_piece("table-5", "table_set", 27, 2)) # a chain fits its shops out for more guests
+	GameState.data["layout"]["objects"].append(_piece("table-5", "table_set", 30, 2)) # a chain fits its shops out for more guests
 	for d in menu:
 		for part in parts(d):
 			if not kept()["pantry"].has(part):

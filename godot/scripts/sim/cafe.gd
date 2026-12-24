@@ -23,6 +23,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	plan = {}
 	book = Catalog._read("diner_cafe.json")
 	real = Catalog._read("genrank_cafe.json")
 

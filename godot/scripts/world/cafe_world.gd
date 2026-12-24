@@ -28,6 +28,10 @@ func _ready() -> void:
 	Cafe.team_came.connect(_on_team_came)
 
 
+func plan() -> Dictionary:
+	return Cafe.plan
+
+
 ## Whoever wears earphones is only asked when the player really means it.
 func _risky(t: Dictionary) -> bool:
 	return t["id"] == "offer" and Cafe._team(t["team"]).get("sign", "") == "ear"

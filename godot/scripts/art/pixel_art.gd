@@ -134,7 +134,7 @@ func get_furniture_texture(def_id: String, rot: int) -> Texture2D:
 	if SHELF_SPOTS.has(def_id):
 		return get_shelf_texture(def_id, rot, [])
 	if def_id == "counter":
-		return tex("prop_counter")
+		return tex(Diner.here.plan.get("till", "prop_counter") if Diner.on() else "prop_counter")
 	if rot == 0:
 		return tex("prop_" + def_id)
 	var key := "turned_" + def_id

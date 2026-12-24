@@ -79,6 +79,7 @@ const SECTORS := {
 
 const FLOOR_THEMES := [
 	{"id": "warm_oak", "name_ko": "따뜻한 원목 마루", "cost": 0},
+	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
 	{"id": "cyber_cyan", "name_ko": "시안 디지털 쇼룸", "cost": 220000},
 	{"id": "vintage_checker", "name_ko": "빈티지 체크 타일", "cost": 200000},
@@ -643,6 +644,8 @@ func load_game() -> bool:
 	# IMPORTANT: Reloading on the same day preserves locked active_edition_week & item ai_visibility!
 	data = parsed
 	_migrate_layout()
+	if Diner.on():
+		Diner.here.fit_layout()
 	_migrate_shelf_items()
 	for c in data["citizens"]: # older saves had regulars who had never been here
 		if c["is_regular"] and c.get("memory", {}).is_empty():
@@ -881,9 +884,14 @@ func placement_error(def_id: String, tx: int, ty: int, rot: int, moving_id: Stri
 	if not Rect2i(0, 0, FLOOR_COLS, floor_rows()).encloses(rect):
 		return "매장 바닥 안쪽에 놓아 주세요."
 	var spot_error := _special_spot_error(def_id, rect)
+	if spot_error == "" and Diner.on():
+		spot_error = Diner.here.spot_error(def_id, rect)
 	if spot_error != "":
 		return spot_error
 	var solid := {}
+	var walls: Array = Diner.here.built_in() if Diner.on() else []
+	for w in walls:
+		_fill_tiles(solid, w)
 	var must_reach: Array = []
 	for o in data["layout"]["objects"]:
 		if str(o["id"]) == moving_id:
@@ -902,7 +910,7 @@ func placement_error(def_id: String, tx: int, ty: int, rot: int, moving_id: Stri
 	# Walk the free tiles from the strip along the back wall, where the door is
 	var reached := {}
 	var open: Array[Vector2i] = []
-	for x in range(FLOOR_COLS):
+	for x in range(0 if walls.is_empty() else Diner.here.plan["side"].end.x, FLOOR_COLS): # the kitchen hides its part of the wall
 		reached[Vector2i(x, -1)] = true
 		open.append(Vector2i(x, -1))
 	while not open.is_empty():

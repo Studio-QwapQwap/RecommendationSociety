@@ -99,7 +99,7 @@ func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void
 		"pay":
 			var spot := world.pay_spot(team) + Vector2(0 if lead else -15, 0)
 			if _walk_to(spot, step):
-				sprite.play("idle_down")
+				sprite.play("idle_up" if world.walled() else "idle_down")
 				if lead:
 					Diner.here.reached_counter(team)
 					_say("icon_coin")

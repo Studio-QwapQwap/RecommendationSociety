@@ -34,5 +34,5 @@ func _process(delta: float) -> void:
 		return
 	if not can.any(func(t): return t["id"] == task.get("id", "") and t["at"] == task["at"]):
 		task = can[0]
-	if _walk_to(world.stands.get(task["at"], position), step):
+	if _walk_to(world.stand_for(task, position) if world.stands.has(task["at"]) else position, step):
 		Diner.here.begin(Diner.here.cook, task)

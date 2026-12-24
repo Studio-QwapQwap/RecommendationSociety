@@ -56,6 +56,8 @@ var billboard_top_lbl: Label
 var billboard_main_lbl: Label
 var shop_sign_lbl: Label
 var door_status_lbl: Label
+var wall_tile := "tile_wall"
+var pc_pos := OFFICE_PC_POS # where the office PC stands
 var door_plate: ColorRect
 var evening_lights: Array = []
 var last_night: Node2D # stars and street light while people say what the week was like
@@ -125,7 +127,7 @@ func _build_title_preview_scene() -> void:
 	_place(PixelArt.tex("prop_monstera_plant"), tile_rect(Rect2i(29, 1, 2, 1)))
 	_place(PixelArt.tex("prop_neon_lamp"), tile_rect(Rect2i(29, 4, 2, 1)))
 	_place(PixelArt.tex("prop_counter"), tile_rect(Rect2i(23, 7, 4, 1)))
-	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS)
+	_stand(_new_sprite("prop_pc_desk"), pc_pos)
 	_place(PixelArt.tex("prop_box"), tile_rect(Rect2i(29, 7, 2, 1)))
 	player.position = tile_rect(Rect2i(23, 7, 4, 1)).get_center() + Vector2(0, -10)
 	player.facing = "down"
@@ -279,6 +281,17 @@ func _plate(parent: Node, rect: Rect2, col: Color, txt: String, font_sz: int, fo
 	return l
 
 
+## What hangs on the back wall and what stands along the side walls: every kind of shop has its own.
+func _wall_things() -> Array:
+	return [["prop_window", 170, 133], ["prop_window", 230, 133], ["prop_clock", 278, 133], ["prop_wall_shelf", 424, 134],
+		["prop_poster", 466, 135], ["prop_window", 596, 133], ["prop_poster", 28, 135]]
+
+
+func _side_things() -> Array:
+	return [["prop_fridge", 22, 206], ["prop_monstera_plant", 22, 244], ["prop_crates", 23, 292], ["prop_monstera_plant", 616, 206],
+		["prop_fridge", 618, 262], ["prop_crates", 617, 318]]
+
+
 func _build_static_backdrop() -> void:
 	# Screens of another shape see past the edges of the street and the floor
 	_rect(bg_layer, Rect2(-900, -900, 2440, 1300), Color("#8fd7f2"))
@@ -320,7 +333,7 @@ func _build_static_backdrop() -> void:
 		_sprite(bg_layer, "prop_tree", Vector2(x, 54))
 
 	# Back wall with an open doorway
-	_tiled(bg_layer, PixelArt.tex("tile_wall"), Rect2(0, 124, WORLD_W, 28))
+	_tiled(bg_layer, PixelArt.tex(wall_tile), Rect2(0, 124, WORLD_W, 28))
 	_rect(bg_layer, Rect2(300, 122, 40, 30), PixelArt.INK)
 	_rect(bg_layer, Rect2(302, 122, 36, 30), Color("#d9c7ae"))
 	_rect(bg_layer, Rect2(302, 122, 5, 30), PixelArt.WOOD_MID)
@@ -328,8 +341,7 @@ func _build_static_backdrop() -> void:
 	door_plate = _rect(bg_layer, Rect2(346, 131, 40, 11), PixelArt.TERRA_MID)
 	door_status_lbl = _make_world_label("", Vector2(346, 131), 7, Color.WHITE, Vector2(40, 11))
 	bg_layer.add_child(door_status_lbl)
-	for d in [["prop_window", 170, 133], ["prop_window", 230, 133], ["prop_clock", 278, 133], ["prop_wall_shelf", 424, 134],
-			["prop_poster", 466, 135], ["prop_window", 596, 133], ["prop_poster", 28, 135]]:
+	for d in _wall_things():
 		_sprite(bg_layer, d[0], Vector2(d[1], d[2]))
 
 	# Awning and sign hang over the pavement: people walk under them
@@ -344,8 +356,7 @@ func _build_static_backdrop() -> void:
 		sign_stars.append(_sprite(front, "icon_star", Vector2(x, 113)))
 
 	# Fixtures along the side walls, outside the area where furniture is placed
-	for f in [["prop_fridge", 22, 206], ["prop_monstera_plant", 22, 244], ["prop_crates", 23, 292], ["prop_monstera_plant", 616, 206],
-			["prop_fridge", 618, 262], ["prop_crates", 617, 318]]:
+	for f in _side_things():
 		var sp := _new_sprite(f[0])
 		sp.set_meta("fixture", true)
 		var root := _stand(sp, Vector2(f[1], f[2]))
@@ -433,7 +444,7 @@ func _rebuild_shop_floor() -> void:
 		_stand(_new_sprite("prop_box"), DELIVERY_POS + Vector2(-27 + (bi % 4) * 18 + (row % 2) * 9, 2 + row * 0.1)).get_child(0).position.y -= 13 * row
 
 	# 2. Office PC
-	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS, BODY_HALF_W)
+	_stand(_new_sprite("prop_pc_desk"), pc_pos, BODY_HALF_W)
 
 	# 3. Furniture on the floor tiles. Bodies first: standing spots depend on every piece.
 	var objs: Array = GameState.data["layout"]["objects"]
@@ -543,7 +554,7 @@ func _reset_nav() -> void:
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	nav.update()
 	nav.fill_solid_region(nav.region, false)
-	_block_nav(Rect2(OFFICE_PC_POS.x - BODY_HALF_W, OFFICE_PC_POS.y - 11.0, BODY_HALF_W * 2.0, 14.0))
+	_block_nav(Rect2(pc_pos.x - BODY_HALF_W, pc_pos.y - 11.0, BODY_HALF_W * 2.0, 14.0))
 
 
 ## Marks the feet positions that would overlap a furniture body as blocked.
@@ -672,7 +683,7 @@ func walk_and_do(spot: String) -> void:
 	var act := Callable()
 	match spot:
 		"pc":
-			goal = OFFICE_PC_POS + Vector2(-12, 20)
+			goal = pc_pos + Vector2(-12, 20)
 			act = func(): request_open_office_pc.emit()
 		"box":
 			goal = DELIVERY_POS + Vector2(12, 14)
@@ -931,7 +942,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				walk_and_do("counter")
 			elif deciding_shopper() != null and world_click.distance_to(deciding_shopper().position + Vector2(0, -12)) < 22.0:
 				walk_and_do("advise")
-			elif pc_available() and world_click.distance_to(OFFICE_PC_POS) < 32.0:
+			elif pc_available() and world_click.distance_to(pc_pos) < 32.0:
 				walk_and_do("pc")
 			elif not GameState.is_open and not GameState.waiting_boxes().is_empty() and world_click.distance_to(DELIVERY_POS) < 36.0:
 				walk_and_do("box")
@@ -1016,7 +1027,7 @@ func _update_proximity_prompt() -> void:
 		elif not GameState.is_open and not GameState.waiting_boxes().is_empty() and pp.distance_to(DELIVERY_POS) < 46.0:
 			next_prompt = "[E] 배송 박스 들기 (%d개 대기)" % GameState.waiting_boxes().size()
 			next_cb = func(): GameState.pickup_delivery_box()
-		elif pc_available() and pp.distance_to(OFFICE_PC_POS) < 46.0:
+		elif pc_available() and pp.distance_to(pc_pos) < 46.0:
 			next_prompt = "[E] 사무실 PC에서 추가 발주하기" if GameState.is_open else "[E] 사무실 PC 열기 (발주·가격·시장·직원)"
 			next_cb = func(): request_open_office_pc.emit()
 		elif not GameState.is_open and pp.distance_to(DOOR_POS) < 38.0:

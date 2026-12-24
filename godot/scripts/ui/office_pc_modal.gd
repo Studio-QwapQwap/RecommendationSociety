@@ -631,6 +631,8 @@ func _build_decor_tab() -> void:
 	th_h.add_theme_constant_override("h_separation", 6)
 	th_h.add_theme_constant_override("v_separation", 6)
 	for th in GameState.FLOOR_THEMES:
+		if th.get("sector", GameState.data["sector_id"]) != GameState.data["sector_id"]:
+			continue
 		var b := Button.new()
 		var active: bool = GameState.data["layout"]["floor_theme"] == th["id"]
 		b.text = "%s%s" % [th["name_ko"], " (사용 중)" if active else ""]

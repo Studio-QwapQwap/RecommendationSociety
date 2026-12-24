@@ -20,6 +20,11 @@ var queued: Callable = Callable() # clicked while the hands were still busy
 
 
 func _ready() -> void:
+	if walled():
+		wall_tile = "tile_wall_chicken"
+		var pc: Rect2 = tile_rect(plan()["pc"])
+		pc_pos = Vector2(pc.get_center().x, pc.end.y - 4.0)
+		cook_home = Vector2(150, 230)
 	super()
 	hand_sprite = Sprite2D.new()
 	hand_sprite.position = Vector2(0, -36)
@@ -37,12 +42,112 @@ func _ready() -> void:
 	Diner.here.team_came.connect(_on_team_came)
 
 
+## The kitchen of this kind of restaurant, see Eatery.plan. Asked before a game is loaded too, so not through Diner.here.
+func plan() -> Dictionary:
+	return Diner.plan
+
+
+func walled() -> bool:
+	return not plan().is_empty()
+
+
+func _wall_things() -> Array:
+	if not walled():
+		return super()
+	return [["prop_chicken_frame", 283, 137], ["prop_window", 414, 134], ["prop_menu_strips", 476, 136], ["prop_tv", 536, 136], ["prop_clock", 566, 134], ["prop_window", 602, 134]]
+
+
+func _side_things() -> Array:
+	if not walled():
+		return super()
+	return [["prop_flour_sacks", 20, 200], ["prop_sink", 20, 242], ["prop_bottle_crates", 22, 318], ["prop_cola_case", 619, 222], ["prop_bottle_crates", 618, 270]]
+
+
+## The kitchen: tiled wall with the hood on it, slate floor, and the bar that keeps the guests out.
+func _build_kitchen() -> void:
+	var p := plan()
+	var side := tile_rect(p["side"])
+	var bar := tile_rect(p["bar"])
+	var deep := side.position.x # the kitchen reaches from the left wall to here
+	_tiled(rug_layer, PixelArt.tex("tile_kitchen_slate"), Rect2(0, 152, deep, bar.end.y - 152))
+	_tiled(rug_layer, PixelArt.tex("tile_kitchen_wall"), Rect2(0, 124, deep, 52))
+	_rect(rug_layer, Rect2(0, 124, deep, 2), PixelArt.INK)
+	_rect(rug_layer, Rect2(0, 175, deep, 2), Color("#5a5a78"))
+	_rect(rug_layer, Rect2(deep, 124, 2, 53), PixelArt.INK)
+	_rect(rug_layer, Rect2(0, 177, deep, 4), Color(0.23, 0.14, 0.19, 0.22))
+	_sprite(rug_layer, "prop_wall_racks", Vector2(38, 142))
+	_sprite(rug_layer, "prop_hood", Vector2(160, 145))
+	_block_nav(Rect2(0, 152, deep, 26))
+	# The low wall at the side, seen from above
+	var low := Node2D.new()
+	low.position = Vector2(side.position.x, bar.end.y - 4.0)
+	var tall := bar.end.y - 172.0
+	_rect(low, Rect2(0, 4 - tall, 12, tall), PixelArt.INK)
+	_rect(low, Rect2(1, 5 - tall, 10, tall - 15), Color("#f7d9a0"))
+	_rect(low, Rect2(9, 5 - tall, 2, tall - 15), Color("#e3ae6b"))
+	_rect(low, Rect2(1, -9, 10, 12), Color("#8f5230"))
+	ysort_layer.add_child(low)
+	_solid(Rect2(side.position.x, 172, 12, tall))
+	# The bar itself, except where the till and the pass stand
+	for x in range(-3, p["bar"].end.x):
+		var tile := Rect2i(x, p["bar"].position.y, 1, 1)
+		if x >= 0 and GameState.data["layout"]["objects"].any(func(o): return GameState.object_footprint(o).intersects(tile)):
+			continue
+		var r := tile_rect(tile)
+		var sp := _new_sprite("tile_bar")
+		sp.centered = false
+		sp.position = Vector2(0, -20)
+		var piece := Node2D.new()
+		piece.position = Vector2(r.position.x, r.end.y - 4.0)
+		piece.add_child(sp)
+		ysort_layer.add_child(piece)
+	_solid(bar)
+	var pc := tile_rect(p["pc"])
+	_place(PixelArt.tex("prop_order_pc"), pc)
+	_block_nav(_body_rect(pc))
+
+
+## Something nobody walks through, without a picture of its own.
+func _solid(r: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.position = r.get_center()
+	var sh := RectangleShape2D.new()
+	sh.size = r.size
+	var cs := CollisionShape2D.new()
+	cs.shape = sh
+	body.add_child(cs)
+	ysort_layer.add_child(body)
+	_block_nav(r)
+
+
+## The side of a piece from which this is done: whoever cooks or takes money stands inside the bar, a full plate is taken from either side.
+func stand_for(t: Dictionary, from: Vector2) -> Vector2:
+	var id := str(t["at"])
+	if not walled() or not (id == "counter" or _def(id) == "kit_pass"):
+		return stands[id]
+	var inside := Vector2(stands[id].x, rects[id].position.y - 8.0)
+	if t["id"] in ["take", "shelve"]:
+		var outside := Vector2(inside.x, rects[id].end.y + 9.0)
+		return inside if _way(from, inside) <= _way(from, outside) else outside
+	return inside
+
+
+func _way(a: Vector2, b: Vector2) -> float:
+	var long := 0.0
+	for p in find_path(a, b):
+		long += a.distance_to(p)
+		a = p
+	return long
+
+
 func _build_title_preview_scene() -> void:
 	_clear_floor("warm_oak")
 
 
 func _clear_floor(theme_id: String) -> void:
 	super(theme_id)
+	if walled():
+		return
 	_tiled(rug_layer, PixelArt.get_floor_tile("terrazzo_cream" if theme_id != "terrazzo_cream" else "cyber_cyan"), kitchen)
 	_rect(rug_layer, Rect2(kitchen.end.x, kitchen.position.y, 2, kitchen.size.y), Color(0.23, 0.14, 0.19, 0.35))
 
@@ -54,7 +159,10 @@ func _rebuild_shop_floor() -> void:
 	_reset_nav()
 	for s in sign_stars:
 		s.visible = false
-	_stand(_new_sprite("prop_pc_desk"), OFFICE_PC_POS, BODY_HALF_W)
+	if walled():
+		_build_kitchen()
+	else:
+		_stand(_new_sprite("prop_pc_desk"), pc_pos, BODY_HALF_W)
 	rects.clear()
 	stands.clear()
 	bodies.clear()
@@ -83,6 +191,9 @@ func _rebuild_shop_floor() -> void:
 			stands[id] = Vector2(r.get_center().x - 14.0, r.end.y + 8.0)
 			if nav.is_point_solid(Vector2i((stands[id] / NAV_CELL).round())) or not nav.region.has_point(Vector2i((stands[id] / NAV_CELL).round())):
 				stands[id] = _standing_spot(r)
+			if walled():
+				counter_world_pos = Vector2(r.get_center().x, r.end.y + 10.0)
+				stands[id] = Vector2(r.get_center().x + 14.0, r.position.y - 8.0)
 		_dress(body, id, str(o["def_id"]), high)
 
 
@@ -207,7 +318,7 @@ func do_task(t: Dictionary) -> void:
 		player.stop()
 		act.call()
 	else:
-		player.follow_path(find_path(player.position, stands[t["at"]]), act)
+		player.follow_path(find_path(player.position, stand_for(t, player.position)), act)
 
 
 ## HUD buttons: the most pressing thing for each kind of work.
@@ -227,7 +338,7 @@ const STEP_WORDS := {
 	"coat": "주문이 들어왔어요. 손질대에서 닭에 튀김옷을 입히세요.",
 	"fry": "튀김옷 입힌 닭을 튀김기에 넣으세요.",
 	"lift": "닭이 노릇해요! 막대가 초록색일 때 건지세요.",
-	"sauce": "주황색 조리대에서 접시에 담으세요.",
+	"sauce": "카운터의 체크무늬 칸에서 접시에 담으세요.",
 	"take": "다 된 접시를 들고 나가세요.",
 	"serve": "주문한 손님의 식탁으로 가져다주세요.",
 	"pay": "계산대에서 기다리는 손님의 계산을 도와주세요.",
@@ -319,7 +430,7 @@ func _update_proximity_prompt() -> void:
 			if not t.is_empty():
 				prompt = "[E] " + str(t["label"])
 				cb = func(): do_task(t)
-		elif pp.distance_to(OFFICE_PC_POS) < 46.0:
+		elif pp.distance_to(pc_pos) < 46.0:
 			prompt = "[E] 사무실 PC 열기 (재료·메뉴·순위·직원)"
 			cb = func(): request_open_office_pc.emit()
 		elif pp.distance_to(DOOR_POS) < 38.0:
