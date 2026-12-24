@@ -78,6 +78,8 @@ func _build_hq_tab() -> void:
 		"%d팀이 더 와요" % pull if pull > 0 else ("%d팀이 덜 와요" % -pull if pull < 0 else "더 오는 손님은 없어요"),
 		roundi(at.royalty_rate() * 100), roundi((float(rules["supply"]) - 1.0) * 100)], 13, "#5b3426")
 
+	if at.lent_until() > 0:
+		_text(_card("#e6f4dd"), "본사 주방 직원이 %d일차까지 무료로 일해 줘요. 그 뒤에는 직접 고용할 수 있어요." % at.lent_until(), 12, "#5b3426")
 	var special := VBoxContainer.new()
 	special.add_theme_constant_override("separation", 6)
 	if at.event_on(day):

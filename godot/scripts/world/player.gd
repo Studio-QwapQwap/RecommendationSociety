@@ -67,7 +67,8 @@ func stop() -> void:
 	has_move_target = false
 
 
-func _physics_process(delta: float) -> void:
+## Every drawn frame, not every physics step: on screens faster than 60 Hz the shopkeeper would stutter against the camera.
+func _process(delta: float) -> void:
 	carry_box_sprite.visible = GameState.carrying_box_id != ""
 	for i in range(carry_box_sprite.get_child_count()):
 		carry_box_sprite.get_child(i).visible = i < GameState.cart.size()

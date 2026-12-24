@@ -5,6 +5,7 @@ extends Node
 var main: Node
 var out := ""
 var failures := 0
+var watch := preload("res://tests/walk_watch.gd").new()
 var seen := {}
 
 
@@ -14,6 +15,7 @@ func _ready() -> void:
 			out = a.trim_prefix("--out=")
 	main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	add_child(main)
+	add_child(watch)
 	await _wait(0.3)
 	var gs := GameState
 	seed(5)
@@ -27,6 +29,7 @@ func _ready() -> void:
 			it["stock"] = 12
 			gs.set_item_price(it["id"], int(it["recommended_price"] * (1.0 if day < 4 else 1.25)))
 		var regulars0 := gs.regular_count()
+		watch.world = main.world
 		gs.open_business_day()
 		var guard := 0
 		while gs.is_open and guard < 3000:
@@ -74,6 +77,8 @@ func _ready() -> void:
 	gs.save_game()
 	gs.load_game()
 	_check(str(gs.data["citizens"].map(func(c): return [c["shop_trust"], c.get("memory", {}).get("mood", "")])) == before, "memories survive reopening")
+	print(watch.report())
+	_check(watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
 	print("PLAY_PEOPLE_RESULT failures=%d" % failures)
 	get_tree().quit(failures)
 

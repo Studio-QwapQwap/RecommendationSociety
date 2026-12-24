@@ -15,6 +15,8 @@ const FLOOR_ORIGIN := Vector2(40.0, 184.0)
 
 const DELIVERY_POS := Vector2(98.0, 166.0)
 const DOOR_POS := Vector2(320.0, 146.0)
+const INSIDE := Vector2(320.0, 160.0) # the first step inside the door
+const STREET_Y := 98.0 # where people walk past
 const OFFICE_PC_POS := Vector2(542.0, 164.0)
 const CONSULT_WISH := Vector2(320.0, 234.0)
 const NAV_CELL := Vector2(4.0, 8.0)
@@ -382,6 +384,7 @@ func _spawn_ambient_pedestrians() -> void:
 		var dir_right := (i % 2 == 0)
 		sp.sprite_frames = PixelArt.get_character_frames("cit-%d" % (i * 2 + 1))
 		sp.position = Vector2(60 + i * 120, 84 + (i % 2) * 4)
+		sp.speed_scale = 0.4 # out for a stroll
 		sp.play("walk_right" if dir_right else "walk_left")
 		bg_layer.add_child(sp)
 		ambient_peds.append({"node": sp, "vx": 22.0 if dir_right else -20.0})
@@ -552,26 +555,84 @@ func _block_nav(body: Rect2) -> void:
 
 
 func _nearest_free_cell(p: Vector2) -> Vector2i:
-	var best := Vector2i.ZERO
+	var last := nav.region.end - Vector2i.ONE
+	var c := Vector2i((p / NAV_CELL).round()).clamp(nav.region.position, last)
+	if not nav.is_point_solid(c):
+		return c
+	var best := c
 	var best_d := INF
-	for x in range(nav.region.position.x, nav.region.end.x):
-		for y in range(nav.region.position.y, nav.region.end.y):
-			var c := Vector2i(x, y)
-			var d := p.distance_squared_to(Vector2(c) * NAV_CELL)
-			if d < best_d and not nav.is_point_solid(c):
-				best_d = d
-				best = c
+	for reach in [8, 200]: # nearly always a few steps away
+		for x in range(maxi(nav.region.position.x, c.x - reach), mini(last.x, c.x + reach) + 1):
+			for y in range(maxi(nav.region.position.y, c.y - reach), mini(last.y, c.y + reach) + 1):
+				var d := p.distance_squared_to(Vector2(x, y) * NAV_CELL)
+				if d < best_d and not nav.is_point_solid(Vector2i(x, y)):
+					best_d = d
+					best = Vector2i(x, y)
+		if best_d < INF:
+			break
 	return best
 
 
+## The way over the shop floor.
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
-	var pts := nav.get_point_path(_nearest_free_cell(from), _nearest_free_cell(to))
+	var pts := _straighten(nav.get_point_path(_nearest_free_cell(from), _nearest_free_cell(to)))
 	if pts.size() > 1:
 		pts.remove_at(0)
 	# Finish on the exact spot unless it lies inside furniture
 	if not pts.is_empty() and pts[-1].distance_to(to) < NAV_CELL.y:
 		pts[-1] = to
 	return pts
+
+
+## The way for people from the street: whoever is outside comes along the pavement and in through the door, and leaves the same way.
+func guest_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var in_front := Vector2(INSIDE.x, STREET_Y)
+	var starts_in := from.y >= INSIDE.y - 1.0
+	if to.y >= INSIDE.y - 1.0:
+		if starts_in:
+			return find_path(from, to)
+		if absf(from.x - INSIDE.x) > 1.0:
+			out.append(in_front)
+		out.append(INSIDE)
+		out.append_array(find_path(INSIDE, to))
+		return out
+	if starts_in:
+		out = find_path(from, INSIDE)
+	if starts_in or from.y > STREET_Y + 1.0:
+		out.append(in_front)
+	out.append(to)
+	return out
+
+
+## Long straight walks in place of the little steps from cell to cell.
+func _straighten(pts: PackedVector2Array) -> PackedVector2Array:
+	if pts.size() < 3:
+		return pts
+	var corners := PackedVector2Array([pts[0]])
+	for i in range(1, pts.size() - 1):
+		if not (pts[i] - pts[i - 1]).is_equal_approx(pts[i + 1] - pts[i]):
+			corners.append(pts[i])
+	corners.append(pts[-1])
+	var out := PackedVector2Array([corners[0]])
+	var at := 0
+	while at < corners.size() - 1:
+		var next := corners.size() - 1
+		while next > at + 1 and not _is_clear(corners[at], corners[next]):
+			next -= 1
+		out.append(corners[next])
+		at = next
+	return out
+
+
+func _is_clear(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 3.0)
+	for i in range(n + 1):
+		var p := a.lerp(b, float(i) / maxi(1, n)) / NAV_CELL
+		for c in [Vector2i(p.floor()), Vector2i(p.ceil()), Vector2i(floori(p.x), ceili(p.y)), Vector2i(ceili(p.x), floori(p.y))]:
+			if not nav.region.has_point(c) or nav.is_point_solid(c):
+				return false
+	return true
 
 
 ## Nearest shelf the given test accepts ({} when there is none).
@@ -826,7 +887,7 @@ func _on_shopper_spawned(ev: Dictionary) -> void:
 		npc.second_shelf_pos = target_shelf
 		target_shelf = _stand_for(ev, str(ev["put_back_id"]))
 	npc.setup(ev, target_shelf, counter_world_pos, DOOR_POS, (randi() % 2 == 0))
-	npc.find_path = find_path
+	npc.find_path = guest_path
 	npc.shelf_of = _stand_for
 	npc.neighbours = shopper_by_citizen
 	npc.regular_moment.connect(func(): _celebrate_regular(npc))
@@ -886,7 +947,7 @@ func _process(delta: float) -> void:
 		sign_turn += 1
 		if not GameState.data.is_empty() and GameState.open_corners().size() > 1:
 			_refresh_dynamic_signs()
-	consult_bubble.position.y = -38.0 + (2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4 else 0.0)
+	consult_bubble.position.y = -38.0 + 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.8)
 	# Ambient street walkers
 	for p in ambient_peds:
 		var n: AnimatedSprite2D = p["node"]

@@ -67,7 +67,7 @@ func start(shop_name: String, use_test_data: bool, head_office: String = "", dra
 	for i in range(names.size()):
 		var c := GameState._new_citizen(i, names[i], ais[i], 20000)
 		if c["archetype"] == "regular" and i < GameState.CITIZEN_NAMES.size():
-			c.merge({"shop_trust": 0.55, "is_regular": true, "visits": 1}, true)
+			c["shop_trust"] = 0.55 # a neighbour, soon a regular
 		people.append(c)
 	var pantry := {}
 	for id in book["start"]["pantry"]:
@@ -135,6 +135,9 @@ func _sign_with(id: String) -> void:
 		d["price"] = fair_price(d)
 	kept().merge({"hq": {"id": id, "load": 1, "event": true, "warned": false, "lorry_day": 1}, "menu": menu}, true)
 	GameState.data["cash"] = int(GameState.data["cash"]) - joining_fee(hq_rank())
+	var lent := lent_days(hq_rank())
+	if lent > 0:
+		GameState.data["staff"].append({"id": "staff-" + role, "name": MarketRules.STAFF[role]["name"], "role": role, "lent_until": lent})
 	GameState.data["layout"]["objects"].append(_piece("table-5", "table_set", 27, 2)) # a chain fits its shops out for more guests
 	for d in menu:
 		for part in parts(d):
@@ -143,6 +146,19 @@ func _sign_with(id: String) -> void:
 	for part in kept()["pantry"].keys():
 		if ingredient(part).get("price", 0) == 0 and not menu.any(func(d): return parts(d).has(part)):
 			kept()["pantry"].erase(part)
+
+
+## A well-known chain fills the shop from the first day, so it lends a cook for that long, at its own cost.
+func lent_days(place: int) -> int:
+	return int(book["franchise"]["lent_cook"][place - 1]) if place > 0 else 0
+
+
+## The last day the head office's cook works here, 0 when the shop has none on loan.
+func lent_until() -> int:
+	for s in GameState.data["staff"]:
+		if s.has("lent_until"):
+			return int(s["lent_until"])
+	return 0
 
 
 ## The better known the chain, the more it asks for its name.
@@ -159,10 +175,10 @@ func chains(draw: int, use_test_data: bool) -> Array:
 	GameState.data = {"use_test_data": use_test_data, "diner": {"owners": _owners(rng)}}
 	var first: Array = _snapshot()["entries"]
 	GameState.data = before
-	var out: Array = first.map(func(e): return {"id": e["entity_id"], "place": int(e["rank"]), "fee": joining_fee(int(e["rank"]))})
+	var out: Array = first.map(func(e): return {"id": e["entity_id"], "place": int(e["rank"]), "fee": joining_fee(int(e["rank"])), "lent": lent_days(int(e["rank"]))})
 	for r in book["rivals"]:
 		if not out.any(func(o): return o["id"] == r["id"]):
-			out.append({"id": r["id"], "place": 0, "fee": joining_fee(0)})
+			out.append({"id": r["id"], "place": 0, "fee": joining_fee(0), "lent": lent_days(0)})
 	return out
 
 
@@ -552,7 +568,7 @@ func _guests() -> Array:
 			"id": "t-%d-%d" % [int(GameState.data["day"]), k], "at": at,
 			"citizen_id": c["id"], "citizen_name": c["name"], "archetype": c["archetype"], "kind": "eat",
 			"friend": "" if GameState._daily_roll("alone", str(c["id"])) < 0.4 else str(people[(n + k) % people.size()]["id"]) if n + k < people.size() else "",
-			"hello": greeting(c), "ask": asked_ai(c), "phase": "come", "table": "", "wait": 0.0, "t": 0.0,
+			"hello": greeting(c), "first": c.get("memory", {}).is_empty(), "ask": asked_ai(c), "phase": "come", "table": "", "wait": 0.0, "t": 0.0,
 			"menu": "", "drink": "", "hoped": false, "refused": 0,
 		})
 	out.sort_custom(func(a, b): return a["at"] < b["at"])
@@ -564,7 +580,7 @@ func greeting(c: Dictionary) -> String:
 	if memory.is_empty() and not hq().is_empty() and asked_ai(c).get("rival", "") == hq()["id"]:
 		return "AI가 %s 추천하던데, 여기네요!" % hq_name()
 	if memory.is_empty():
-		return "사장님, 저 왔어요!" if c["is_regular"] else ""
+		return GameState.first_words(c)
 	match str(memory["mood"]):
 		"happy":
 			return "지난번 %s, 또 생각나서 왔어요!" % memory["name"]
@@ -601,7 +617,7 @@ func tick(delta: float) -> void:
 	if seconds >= float(day["open_seconds"]) and teams.is_empty():
 		GameState.close_business_day()
 		return
-	GameState.state_changed.emit()
+	GameState.tell_later(delta)
 
 
 func _tick_kitchen(d: float) -> void:
@@ -1025,14 +1041,19 @@ func review(team: Dictionary) -> String:
 		"happy":
 			if team["hoped"] and team["ask"]["rival"] == hq().get("id", ""):
 				return "역시 %s! AI 말 듣길 잘했네요." % hq_name()
-			return "%s 맛이랑 비슷해요. AI 말 듣길 잘했네요!" % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else str(kind["happy"])
+			return "%s 맛이랑 비슷해요. AI 말 듣길 잘했네요!" % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else _own_words(kind, "happy", team.get("first", false))
 		"okay":
 			return "맛있게 먹었어요."
 		"meh":
 			if team["hoped"] and team["ask"]["rival"] == hq().get("id", ""):
 				return "AI가 칭찬한 만큼은 아니네요."
 			return "%s만큼은 아니네요." % rival(team["ask"]["rival"])["name_ko"] if team["hoped"] else "음, 그냥 그래요."
-	return str(kind["sad"]).replace("{경쟁점}", "거기")
+	return _own_words(kind, "sad", team.get("first", false)).replace("{경쟁점}", "거기")
+
+
+## Somebody who has never eaten here cannot say it tastes like always.
+func _own_words(kind: Dictionary, mood: String, first: bool) -> String:
+	return str(kind.get("first_" + mood, kind[mood]) if first else kind[mood])
 
 
 func _pay(team: Dictionary) -> void:
@@ -1086,7 +1107,7 @@ func _remember(team: Dictionary, mood: String) -> void:
 func costs() -> Dictionary:
 	var wages := 0
 	for s in GameState.data["staff"]:
-		wages += int(MarketRules.STAFF[s["role"]]["wage"])
+		wages += 0 if s.has("lent_until") else int(MarketRules.STAFF[s["role"]]["wage"])
 	return {"rent": roundi(int(book["start"]["rent"]) * (float(book["first_days"]["rent"]) if first_days() else 1.0)), "care": int(book["start"]["care"]), "wages": wages}
 
 
@@ -1122,6 +1143,7 @@ func close_day() -> Dictionary:
 		news.append("개업 할인이 끝나서 내일부터 임대료를 다 내요. 손님도 더 많이 와요.")
 	GameState.data["grumbles"] = 0
 	GameState.data["new_regulars"] = []
+	_talk_of_help(day, news)
 	GameState._settle_rent(news)
 	kept()["evening"] = true
 	var profit: int = tally["revenue"] - tally["cost"] - fixed
@@ -1158,6 +1180,31 @@ func _settle_with_hq(day: int, news: Array) -> int:
 		hq()["event"] = true
 		news.append("내일은 본사 행사 날이에요. 참여할지는 본사 소식에서 정해요.")
 	return royalty
+
+
+## Says when a hand in the kitchen would have been worth its pay, and when the borrowed one goes home.
+func _talk_of_help(day: int, news: Array) -> void:
+	var job: Dictionary = MarketRules.STAFF[role]
+	var pay := "하루 ₩%s" % GameState.format_won(int(job["wage"]))
+	if lent_until() > 0:
+		if day >= lent_until():
+			GameState.data["staff"] = GameState.data["staff"].filter(func(s): return not s.has("lent_until"))
+			news.append("본사가 보내 준 %s 지원은 오늘까지예요. 계속 함께하려면 사무실 '직원 채용'에서 고용하세요. (%s)" % [job["title"], pay])
+		return
+	if GameState.has_staff(role):
+		return
+	var lost: int = tally["line"] + tally["left"]
+	var past: Array = GameState.data["receipts"]
+	if past.is_empty() or _missed(lost, tally["revenue"] - tally["cost"], tally["sold"]) <= int(job["wage"]):
+		return
+	var y: Dictionary = past[-1] # one crowded day is no reason to hire: it has to happen two days running
+	if _missed(int(y["lost_to_line"]) + int(y["lost_to_wait"]), int(y["gross_revenue"]) - int(y["goods_cost"]), int(y["sold_count"])) > int(job["wage"]):
+		news.append("이틀째 일손이 모자라요. 오늘은 %d팀을 놓쳤어요. 사무실 '직원 채용'에서 도와줄 사람을 구할 수 있어요. (%s, %s)" % [lost, job["title"], pay])
+
+
+## What the teams that were turned away would have left in the till.
+func _missed(lost: int, earned: int, sold: int) -> int:
+	return lost * (earned / sold if sold > 0 else 12000)
 
 
 func receipt_lines(r: Dictionary) -> Array:
@@ -1317,7 +1364,7 @@ func try_out(d: Dictionary) -> Array:
 			var n := suits(c["archetype"], d)
 			var kind: Dictionary = book["types"][c["archetype"]]
 			out.append({"citizen_id": c["id"], "name": c["name"], "archetype": c["archetype"], "mood": "happy" if n >= 80 else ("okay" if n >= 60 else "sad"),
-				"words": str(kind["happy"]) if n >= 80 and c["archetype"] != "ai_devotee" else ("와, 이건 꼭 메뉴에 올려 주세요!" if n >= 80 else ("나쁘지 않아요." if n >= 60 else ("음, 저는 잘 모르겠어요." if n >= 40 else str(kind["sad"]))))})
+				"words": _own_words(kind, "happy", true) if n >= 80 and c["archetype"] != "ai_devotee" else ("와, 이건 꼭 메뉴에 올려 주세요!" if n >= 80 else ("나쁘지 않아요." if n >= 60 else ("음, 저는 잘 모르겠어요." if n >= 40 else _own_words(kind, "sad", true))))})
 	GameState.save_game()
 	GameState.state_changed.emit()
 	return out

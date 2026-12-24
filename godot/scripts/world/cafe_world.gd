@@ -160,7 +160,7 @@ func _draw_kitchen() -> void:
 		_bar(top, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "bitter": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
 		gauges.draw_rect(Rect2(top.x - 12 + 24 * float(shot["ready"]) / full, top.y - 1, 1, 5), Color.WHITE)
 		if state in ["good", "bitter"]:
-			var hop := 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else 0.0
+			var hop := 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.5)
 			gauges.draw_texture(PixelArt.get_bubble_texture("emote_ready"), top + Vector2(-9, -22 - hop))
 
 
@@ -185,4 +185,4 @@ func _draw_orders() -> void:
 		for i in range(cups.size()):
 			gauges.draw_texture(Cafe.food_art(cups[i]["menu"]), c + Vector2(-w * 0.5 + 1 + 8 * i, -3), Color.WHITE if i < here else Color(1, 1, 1, 0.45))
 		var left := 1.0 - float(team["wait"]) / Cafe.patience("very_long" if again else "leave")
-		gauges.draw_rect(Rect2(c + Vector2(-w * 0.5, 11), Vector2(roundf(w * clampf(left, 0.0, 1.0)), 2)), Color("#5cae4b") if left > 0.6 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))
+		gauges.draw_rect(Rect2(c + Vector2(-w * 0.5, 11), Vector2(w * clampf(left, 0.0, 1.0), 2)), Color("#5cae4b") if left > 0.6 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))

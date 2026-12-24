@@ -194,7 +194,7 @@ func get_character_frames(look: String) -> SpriteFrames:
 		for anim in [["idle_", [0]], ["walk_", [1, 0, 2, 0]]]:
 			var n: String = anim[0] + dirs[row]
 			sf.add_animation(n)
-			sf.set_animation_speed(n, 8.0)
+			sf.set_animation_speed(n, 12.0)
 			for f in anim[1]:
 				var at := AtlasTexture.new()
 				at.atlas = sheet

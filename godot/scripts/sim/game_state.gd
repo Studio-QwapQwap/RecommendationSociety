@@ -133,6 +133,7 @@ var day_visitors: int = 0
 var day_reviews: Array = []
 var live_logs: Array = []
 var modal_paused: bool = false
+var untold := 0.0 # seconds since state_changed
 
 
 func _ready() -> void:
@@ -175,8 +176,8 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 	for i in range(CITIZEN_NAMES.size()):
 		var ai_surf: Dictionary = asked_ais[i] if is_real else GenRankData.AI_SURFACES[i % GenRankData.AI_SURFACES.size()]
 		var c := _new_citizen(i, CITIZEN_NAMES[i], ai_surf, int(brands[0]["price"]))
-		if c["archetype"] == "regular": # the neighbours who know the shop from the first day
-			c.merge({"shop_trust": 0.55, "is_regular": true, "visits": 1}, true)
+		if c["archetype"] == "regular": # the neighbours: quick to become regulars
+			c["shop_trust"] = 0.55
 		citizens.append(c)
 
 	var initial_cash: int = int(sec["starting_capital"]) - (450000 if startup_type == "franchise" else 0)
@@ -643,6 +644,9 @@ func load_game() -> bool:
 	data = parsed
 	_migrate_layout()
 	_migrate_shelf_items()
+	for c in data["citizens"]: # older saves had regulars who had never been here
+		if c["is_regular"] and c.get("memory", {}).is_empty():
+			c["is_regular"] = false
 	for item in data["items"]:
 		if not get_brand(item).is_empty():
 			item["name_ko"] = product_name(get_brand(item))
@@ -1570,11 +1574,18 @@ func _visit_wish(cit: Dictionary) -> float:
 	return wish
 
 
-## What a returning customer says at the door ("" on a first visit).
+## The neighbours say hello on their first visit; the others just come in.
+func first_words(cit: Dictionary) -> String:
+	if cit["archetype"] != "regular":
+		return ""
+	return ["여기 새로 생겼네요? 구경 왔어요.", "안녕하세요, 이 동네 살아요. 처음 와 봐요.", "개업하셨네요! 한번 들러 봤어요."][absi(str(cit["id"]).hash()) % 3]
+
+
+## What a returning customer says at the door.
 func greeting(cit: Dictionary) -> String:
 	var memory: Dictionary = cit.get("memory", {})
 	if memory.is_empty():
-		return "사장님, 저 왔어요!" if cit["is_regular"] else ""
+		return first_words(cit)
 	var what := short_name(find_item(str(memory["item_id"])))
 	match str(memory["mood"]):
 		"happy":
@@ -1912,7 +1923,15 @@ func tick_business_day(delta: float) -> void:
 		close_business_day()
 		return
 
-	state_changed.emit()
+	tell_later(delta)
+
+
+## While the shop is open something changes every frame. The signs and buttons follow ten times a second, so the walking stays smooth.
+func tell_later(delta: float) -> void:
+	untold += delta
+	if untold >= 0.1:
+		untold = 0.0
+		state_changed.emit()
 
 
 func enqueue_customer_at_counter(ev: Dictionary) -> void:

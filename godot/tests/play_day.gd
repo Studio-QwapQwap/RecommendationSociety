@@ -353,7 +353,10 @@ func _find_button(n: Node, text: String) -> Button:
 
 ## Walks with WASD along the route the game itself finds, one straight leg at a time.
 func _walk(target: Vector2) -> void:
-	var pts: PackedVector2Array = main.world.find_path(main.world.player.position, target)
+	var w: ShopWorld = main.world
+	var pts := w.nav.get_point_path(w._nearest_free_cell(w.player.position), w._nearest_free_cell(target)) # cell by cell: the keys only know four directions
+	if pts[-1].distance_to(target) < ShopWorld.NAV_CELL.y:
+		pts[-1] = target
 	for i in range(pts.size()):
 		var last := i == pts.size() - 1
 		if not last and i > 0 and (pts[i + 1] - pts[i]).normalized().is_equal_approx((pts[i] - pts[i - 1]).normalized()) \

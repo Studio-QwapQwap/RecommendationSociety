@@ -511,6 +511,8 @@ func _build_staff_tab() -> void:
 				hired = true
 		var b := Button.new()
 		b.text = "근무 중" if hired else "채용하기"
+		if hired and GameState.data["staff"].any(func(s): return s["role"] == rid and s.has("lent_until")):
+			b.text = "본사 지원"
 		b.disabled = hired or GameState.is_open
 		UiStyle.style_button(b, Color("#16a34a") if hired else Color("#d96b43"), Color.WHITE, Color.TRANSPARENT, 12)
 		b.pressed.connect(func(): GameState.hire_staff(rid))

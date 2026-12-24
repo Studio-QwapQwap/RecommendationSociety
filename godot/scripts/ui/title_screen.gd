@@ -575,7 +575,7 @@ func _refresh_chains() -> int:
 		chain_grid.add_child(b)
 		if on:
 			fee = o["fee"]
-			chain_lbl.text = "대표 맛은 %s. %s" % [r["flavor"], r["look"]]
+			chain_lbl.text = "대표 맛은 %s. %s" % [r["flavor"], r["look"]] + ("\n개업 지원: 본사 주방 직원이 %d일 동안 무료로 일해 줘요." % o["lent"] if o["lent"] > 0 else "")
 			if shop_name_input.text.begins_with("나의 작은 ") or shop_name_input.text.ends_with(CHAIN_SHOP):
 				shop_name_input.text = r["name_ko"] + CHAIN_SHOP
 	UiStyle.pass_drags(chain_grid)

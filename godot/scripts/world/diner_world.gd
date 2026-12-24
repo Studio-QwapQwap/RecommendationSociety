@@ -161,7 +161,7 @@ func _on_team_came(team: Dictionary) -> void:
 		npc.team = team
 		npc.world = self
 		npc.lead = i == 0
-		npc.find_path = find_path
+		npc.find_path = guest_path
 		npc.setup({"id": team["id"], "kind": "eat", "citizen_id": team["citizen_id"] if i == 0 else team["friend"], "citizen_name": team["citizen_name"]}, Vector2.ZERO, counter_world_pos, DOOR_POS, from_left)
 		if i == 0:
 			npc.regular_moment.connect(func(): _celebrate_regular(npc))
@@ -376,7 +376,7 @@ func _process(delta: float) -> void:
 func _bar(at: Vector2, w: float, part: float, col: Color) -> void:
 	gauges.draw_rect(Rect2(at.x - w * 0.5 - 1, at.y - 1, w + 2, 5), PixelArt.INK)
 	gauges.draw_rect(Rect2(at.x - w * 0.5, at.y, w, 3), Color("#6b4a3f"))
-	gauges.draw_rect(Rect2(at.x - w * 0.5, at.y, roundf(w * clampf(part, 0.0, 1.0)), 3), col)
+	gauges.draw_rect(Rect2(at.x - w * 0.5, at.y, w * clampf(part, 0.0, 1.0), 3), col)
 
 
 func _draw_gauges() -> void:
@@ -402,7 +402,7 @@ func _draw_kitchen() -> void:
 			_bar(at, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "brown": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
 			gauges.draw_rect(Rect2(at.x - 12 + 24 * float(fry["ready"]) / full, at.y - 1, 1, 5), Color.WHITE) # golden from here
 		if birds.any(func(b): return Diner.here.cook_state(b["t"]) in ["good", "brown"]):
-			var hop := 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else 0.0
+			var hop := 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.5)
 			gauges.draw_texture(PixelArt.get_bubble_texture("emote_ready"), top + Vector2(-9, -24 - 7 * (birds.size() - 1) - hop))
 
 
@@ -415,7 +415,7 @@ func _draw_work() -> void:
 	var next := guide_step()
 	if next.has("at") and rects.has(next["at"]):
 		var c := _arrow_spot(str(next["at"]))
-		c.y += 2.0 if fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.35 else 0.0
+		c.y += 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.7)
 		for pair in [[1.0, PixelArt.INK], [0.0, Color("#f7c53b")]]:
 			var g: float = pair[0]
 			gauges.draw_rect(Rect2(c + Vector2(-2 - g, -8 - g), Vector2(4 + g * 2, 6 + g)), pair[1])
@@ -435,4 +435,4 @@ func _draw_orders() -> void:
 			gauges.draw_rect(Rect2(c + Vector2(-9, -2), Vector2(18, 12)), Color("#fffdf0"))
 			gauges.draw_texture(Diner.here.food_art(team["menu"]), c + Vector2(-7, -1))
 			var left := 1.0 - float(team["wait"]) / Diner.here.patience("leave")
-			gauges.draw_rect(Rect2(c + Vector2(-9, 9), Vector2(roundf(18 * left), 2)), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))
+			gauges.draw_rect(Rect2(c + Vector2(-9, 9), Vector2(18 * clampf(left, 0.0, 1.0), 2)), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))

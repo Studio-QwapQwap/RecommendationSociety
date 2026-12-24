@@ -1,4 +1,4 @@
-extends Node2D
+extends Walker
 class_name StockerNpc
 ## The hired stocker: walks to a waiting box, carries it to a shelf that takes it and unpacks it, before and during opening hours.
 
@@ -6,14 +6,11 @@ const SPEED := 70.0
 
 var world: ShopWorld
 var home := Vector2.ZERO
-var path: PackedVector2Array = []
-var path_goal := Vector2.INF
-var facing := "down"
-var sprite: AnimatedSprite2D
 var box_sprite: Sprite2D
 
 
 func _ready() -> void:
+	find_path = world.find_path
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = PixelArt.get_character_frames("staff-stocker")
 	sprite.position = PixelArt.CHAR_OFFSET
@@ -47,23 +44,3 @@ func _process(delta: float) -> void:
 	elif _walk_to(home, step):
 		facing = "down"
 		sprite.play("idle_down")
-
-
-func _walk_to(goal: Vector2, step: float) -> bool:
-	if goal != path_goal:
-		path_goal = goal
-		path = world.find_path(position, goal)
-	if path.is_empty():
-		return true
-	var diff := path[0] - position
-	if diff.length() <= step + 1.5:
-		position = path[0]
-		path.remove_at(0)
-		return path.is_empty()
-	position += diff.normalized() * step
-	if absf(diff.x) > absf(diff.y):
-		facing = "right" if diff.x > 0.0 else "left"
-	else:
-		facing = "down" if diff.y > 0.0 else "up"
-	sprite.play("walk_" + facing)
-	return false

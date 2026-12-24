@@ -1,4 +1,4 @@
-extends CharacterBody2D
+extends Walker
 class_name ShopperNpc
 ## In-World Shopper State Machine:
 ## ENTERING -> (ADMIRING) -> TO_SHELF -> BROWSING -> TO_COUNTER -> WAITING_CHECKOUT -> PAYING -> EXITING -> LEAVING
@@ -10,18 +10,12 @@ var phase: Phase = Phase.ENTERING
 var shelf_pos: Vector2 = Vector2(200, 220)
 var counter_pos: Vector2 = Vector2(480, 280)
 var door_pos: Vector2 = Vector2(320, 145)
-var sidewalk_y: float = 98.0
+var sidewalk_y: float = ShopWorld.STREET_Y
 var exit_x: float = -24.0
 var timer: float = 0.0
 var second_shelf_pos := Vector2.INF # where they go after putting the first product back
 var decor_pos := Vector2.INF # decoration to stop at on the way in
-var find_path: Callable # ShopWorld.find_path: routes around the furniture as it is placed today
 var shelf_of: Callable # ShopWorld._stand_for: where a product stands
-var path: PackedVector2Array = []
-var path_goal := Vector2.INF
-var facing: String = "down"
-
-var sprite: AnimatedSprite2D
 var item_sprite: Sprite2D
 var speech: PanelContainer
 var speech_left := 0.0
@@ -128,7 +122,7 @@ func _process(delta: float) -> void:
 
 	match phase:
 		Phase.ENTERING:
-			if _move_toward(Vector2(door_pos.x, door_pos.y + 12.0), spd * delta):
+			if _walk_to(ShopWorld.INSIDE, spd * delta):
 				phase = Phase.TO_SHELF if decor_pos == Vector2.INF else Phase.ADMIRING
 				speak(str(event_data.get("hello", "")) if str(event_data.get("hello", "")) != "" else str(event_data.get("says", "")))
 				timer = 1.0 / float(GameState.sim_speed)
@@ -223,14 +217,11 @@ func _process(delta: float) -> void:
 			if timer <= 0.0:
 				phase = Phase.EXITING
 				bubble.visible = false
-		Phase.EXITING:
-			if _walk_to(Vector2(door_pos.x, door_pos.y + 12.0), spd * delta):
-				phase = Phase.LEAVING
-		Phase.LEAVING:
-			if absf(position.y - sidewalk_y) > 1.0:
-				_move_toward(Vector2(door_pos.x, sidewalk_y), spd * delta)
-			elif _move_toward(Vector2(exit_x, sidewalk_y), spd * delta):
+		Phase.EXITING, Phase.LEAVING:
+			if _walk_to(Vector2(exit_x, sidewalk_y), spd * delta):
 				queue_free()
+			elif position.y < ShopWorld.INSIDE.y:
+				phase = Phase.LEAVING
 
 
 func _hop() -> void:
@@ -254,30 +245,3 @@ func hear_advice() -> void:
 	_say("emote_heart")
 	SoundFx.play_consult_chime()
 	phase = Phase.TO_SHELF
-
-
-func _walk_to(goal: Vector2, step: float) -> bool:
-	if goal != path_goal:
-		path_goal = goal
-		path = find_path.call(position, goal)
-	if path.is_empty():
-		return true
-	if _move_toward(path[0], step):
-		path.remove_at(0)
-	return path.is_empty()
-
-
-func _move_toward(target: Vector2, step: float) -> bool:
-	var diff := target - position
-	var dist := diff.length()
-	if dist <= step + 1.5:
-		position = target
-		return true
-	var v := diff / dist
-	position += v * step
-	if absf(v.x) > absf(v.y):
-		facing = "right" if v.x > 0.0 else "left"
-	else:
-		facing = "down" if v.y > 0.0 else "up"
-	sprite.play("walk_" + facing)
-	return false

@@ -15,6 +15,7 @@ var grow := false # spends on a second machine, a table and new drinks when ther
 var beginner := false
 var start_seed := 5
 var failures := 0
+var watch := preload("res://tests/walk_watch.gd").new()
 var seen := {}
 
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 	seed(start_seed)
 	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
+	add_child(watch)
+	watch.world = main.world
 	_check(main.world is CafeWorld if cafe else main.world is DinerWorld, "the restaurant has its own floor")
 	await _shot("00_morning")
 	for tab in ["hq", "food", "menu", "lab", "market", "people", "staff", "decor"]:
@@ -59,6 +62,8 @@ func _ready() -> void:
 	for day in range(1, days + 1):
 		await _day(day)
 	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000), "the shop makes money")
+	print(watch.report())
+	_check(watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
 
@@ -122,6 +127,7 @@ func _day(day: int) -> void:
 			reopened = true
 			await _reopen()
 			world = main.world
+			watch.world = world
 		if Diner.here.me["work"].is_empty() and not world.player.has_move_target:
 			idle += 0.1
 			var jobs: Array = world.actions()

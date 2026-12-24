@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void:
 	match phase_now:
 		"come":
-			if phase == Phase.ENTERING and _move_toward(Vector2(door_pos.x + (0.0 if lead else 14.0), door_pos.y + 14.0), step):
+			if phase == Phase.ENTERING and _walk_to(ShopWorld.INSIDE, step):
 				phase = Phase.ADMIRING
 				sprite.play("idle_down")
 				if lead:
@@ -90,9 +90,8 @@ func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void
 		"seat", "order", "choose", "food", "eat":
 			if not sitting:
 				var seat := _seat()
-				if path_goal == Vector2.INF or absf(position.x - seat.x) > 26.0 or absf(position.y - seat.y) > 26.0:
-					if _walk_to(seat, step):
-						_move_toward(seat, step)
+				if path_goal != seat or not path.is_empty():
+					_walk_to(seat, step)
 				elif _move_toward(seat, step):
 					_sit()
 			else:
@@ -109,14 +108,12 @@ func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void
 			if timer > 0.0:
 				return
 			bubble.visible = false
-			if phase != Phase.LEAVING:
-				if _walk_to(Vector2(door_pos.x + (0.0 if lead else 10.0), door_pos.y + 14.0), step):
-					phase = Phase.LEAVING
-					if lead:
-						Diner.here.gone(team)
-			elif absf(position.y - sidewalk_y) > 1.0:
-				_move_toward(Vector2(position.x, sidewalk_y), step)
-			elif _move_toward(Vector2(exit_x, sidewalk_y), step):
+			var away := _walk_to(Vector2(exit_x, sidewalk_y), step)
+			if phase != Phase.LEAVING and position.y < ShopWorld.INSIDE.y: # through the door
+				phase = Phase.LEAVING
+				if lead:
+					Diner.here.gone(team)
+			if away:
 				queue_free()
 
 
@@ -179,4 +176,4 @@ func _at_table(phase_now: String, d: float) -> void:
 				bubble.visible = false
 			eating += d
 			# Heads go down for a bite, one after the other
-			sprite.position.y = PixelArt.CHAR_OFFSET.y + (1.0 if fmod(eating + (0.0 if lead else 0.5), 1.0) < 0.35 else 0.0)
+			sprite.position.y = PixelArt.CHAR_OFFSET.y + maxf(0.0, sin((eating + (0.0 if lead else 0.5)) * TAU)) * 1.2

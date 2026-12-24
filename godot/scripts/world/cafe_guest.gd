@@ -89,4 +89,4 @@ func _at_table(phase_now: String, d: float) -> void:
 	if lead and sign == "cup": # looks around for somebody
 		sprite.play("idle_" + ["left", "down", "right", "down"][int(eating / 0.7) % 4])
 	elif sign != "ear":
-		sprite.position.y = PixelArt.CHAR_OFFSET.y + (1.0 if fmod(eating + (0.0 if lead else 0.9), 1.8) < 0.4 else 0.0)
+		sprite.position.y = PixelArt.CHAR_OFFSET.y + maxf(0.0, sin((eating / 1.8 + (0.0 if lead else 0.5)) * TAU)) * 1.2

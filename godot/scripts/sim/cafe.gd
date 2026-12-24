@@ -218,7 +218,7 @@ func _guests() -> Array:
 			"id": "t-%d-%d" % [int(GameState.data["day"]), k], "at": at,
 			"citizen_id": id, "citizen_name": c["name"], "archetype": c["archetype"], "kind": "eat",
 			"friend": str(people[n + k % (people.size() - n)]["id"]) if not takeout and cups > 1 else "",
-			"hello": greeting(c), "ask": _asked(c, why), "phase": "come", "table": "", "wait": 0.0, "t": 0.0,
+			"hello": greeting(c), "first": c.get("memory", {}).is_empty(), "ask": _asked(c, why), "phase": "come", "table": "", "wait": 0.0, "t": 0.0,
 			"menu": "", "drink": "", "hoped": false, "refused": 0,
 			"purpose": why["id"], "takeout": takeout, "want": cups, "cups": [], "scores": [], "paid_sum": 0,
 			"dessert": "", "likes_dessert": why["id"] == "dessert" or GameState._daily_roll("sweet", id) < float(book["time_of_day"][part]["dessert"]),
@@ -236,11 +236,6 @@ func _asked(cit: Dictionary, why: Dictionary) -> Dictionary:
 	var out := {"ai_name": cit["preferred_ai_name"], "rival": "", "place": 0, "question": why["question"]}
 	pick_from(out, answer(str(GameState.data["active_edition_week"]), str(cit["preferred_ai"]), str(why["question"])), cit)
 	return out
-
-
-func greeting(c: Dictionary) -> String:
-	var memory: Dictionary = c.get("memory", {})
-	return "" if memory.is_empty() and not c["is_regular"] else super(c)
 
 
 func _tick_kitchen(d: float) -> void:
@@ -741,12 +736,12 @@ func review(team: Dictionary) -> String:
 	var place := str(rival(str(team["ask"].get("rival", ""))).get("name_ko", ""))
 	match verdict(team):
 		"happy":
-			return "%s랑 비슷해요. AI 말 듣길 잘했네요!" % place if team["hoped"] else str(kind["happy"])
+			return "%s랑 비슷해요. AI 말 듣길 잘했네요!" % place if team["hoped"] else _own_words(kind, "happy", team.get("first", false))
 		"okay":
 			return "%s, 잘 먹었어요." % dessert(team["dessert"])["name_ko"] if team["dessert"] != "" else "잘 마셨어요."
 		"meh":
 			return "%s만큼은 아니네요." % place if team["hoped"] else "음, 그냥 그래요."
-	return str(kind["sad"])
+	return _own_words(kind, "sad", team.get("first", false))
 
 
 # === CLOSING, AND THE ORDER FOR TOMORROW ===
