@@ -61,6 +61,7 @@ const SECTORS := {
 			{"id": "cf-4", "name_ko": "골목 싱글오리진 핸드드립", "mapped_rank": -1, "wholesale": 2600, "price": 6800, "quality": 0.94, "pos": "hidden_local"},
 		],
 	},
+	"bakery": {"id": "bakery", "name_ko": "동네 빵집", "brands": []},
 	"supermarket_daiso": {
 		"id": "supermarket_daiso",
 		"name_ko": "생활종합점 (다이소형)",
@@ -80,6 +81,7 @@ const SECTORS := {
 const FLOOR_THEMES := [
 	{"id": "warm_oak", "name_ko": "따뜻한 원목 마루", "cost": 0},
 	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
+	{"id": "bakery_stone", "name_ko": "베이지 돌 바닥", "cost": 0, "sector": "bakery"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
 	{"id": "cyber_cyan", "name_ko": "시안 디지털 쇼룸", "cost": 220000},
 	{"id": "vintage_checker", "name_ko": "빈티지 체크 타일", "cost": 200000},
@@ -146,9 +148,9 @@ func has_save() -> bool:
 
 
 func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁쾁 전자 테스트점", startup_type: String = "independent", use_test_data: bool = true) -> void:
-	if sector_id in [Diner.sector, Cafe.sector]:
+	if Diner.of(sector_id) != null:
 		# a chain is signed as "franchise:<head office>:<draw>"
-		(Cafe if sector_id == Cafe.sector else Diner).start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data, startup_type.get_slice(":", 1) if startup_type.contains(":") else "", int(startup_type.get_slice(":", 2)))
+		Diner.of(sector_id).start(shop_name.strip_edges() if shop_name.strip_edges() != "" else SECTORS[sector_id]["name_ko"], use_test_data, startup_type.get_slice(":", 1) if startup_type.contains(":") else "", int(startup_type.get_slice(":", 2)))
 		_reset_live_day_vars()
 		save_game()
 		shop_started.emit()

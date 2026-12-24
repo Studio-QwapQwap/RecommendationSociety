@@ -23,6 +23,7 @@ GenRankData="*res://scripts/sim/genrank_data.gd"
 GameState="*res://scripts/sim/game_state.gd"
 Diner="*res://scripts/sim/diner.gd"
 Cafe="*res://scripts/sim/cafe.gd"
+Bakery="*res://scripts/sim/bakery.gd"
 
 [display]
 

@@ -1,0 +1,127 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "ingredients": [
+  {
+   "id": "dough_plain",
+   "name_ko": "식빵 반죽 재료",
+   "cost": 350,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "dough_butter",
+   "name_ko": "버터 반죽 재료",
+   "cost": 650,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 1
+  },
+  {
+   "id": "dough_chewy",
+   "name_ko": "찰반죽 재료",
+   "cost": 550,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 2
+  },
+  {
+   "id": "dough_rye",
+   "name_ko": "호밀 반죽 재료",
+   "cost": 600,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "redbean",
+   "name_ko": "단팥",
+   "cost": 300,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 1
+  },
+  {
+   "id": "salt",
+   "name_ko": "소금 버터",
+   "cost": 250,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cream",
+   "name_ko": "생크림",
+   "cost": 500,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 3,
+   "unlock_stage": 2
+  },
+  {
+   "id": "choco",
+   "name_ko": "초콜릿",
+   "cost": 450,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈",
+   "cost": 550,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 10,
+   "unlock_stage": 3
+  },
+  {
+   "id": "chestnut",
+   "name_ko": "밤 조림",
+   "cost": 650,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "비법 소 재료",
+   "cost": 500,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 5,
+   "unlock_stage": 4
+  },
+  {
+   "id": "bag",
+   "name_ko": "빵 봉투",
+   "cost": 100,
+   "pack": 50,
+   "room": 0,
+   "store": "none",
+   "keep": 60,
+   "unlock_stage": 1
+  }
+ ],
+ "rule": "cost는 빵 한 개 분량이고 한 묶음은 두 판(16개) 분량. 재료 발주와 반죽 판 수를 마감 화면에서 함께 정한다",
+ "fridge_room": 40
+}

@@ -460,7 +460,7 @@ func _build_new_shop_deed_layer() -> void:
 	sec_grid.columns = 2
 	sec_grid.add_theme_constant_override("h_separation", 8)
 	sec_grid.add_theme_constant_override("v_separation", 8)
-	for sid in ["electronics", "chicken", "coffee", "supermarket_daiso"]:
+	for sid in ["electronics", "chicken", "coffee", "bakery", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
 		if sid in MarketRules.NOT_READY:
@@ -645,7 +645,7 @@ func _refresh_chains() -> int:
 
 
 func _refresh_deed_ui() -> void:
-	var place: Eatery = {Diner.sector: Diner, Cafe.sector: Cafe}.get(selected_sector_id)
+	var place := Diner.of(selected_sector_id)
 	var diner := place != null
 	var chains_here := place == Diner
 	if not chains_here: # a chain may only sell what its head office makes, and no other kind of shop works that way yet
@@ -690,7 +690,7 @@ func _refresh_deed_ui() -> void:
 			6
 		)
 	var sec: Dictionary = GameState.SECTORS.get(selected_sector_id, GameState.SECTORS["electronics"])
-	var cap: int = int(sec["starting_capital"])
+	var cap: int = int(sec.get("starting_capital", 0))
 	capital_summary_lbl.text = "가진 돈 ₩%s  ·  하루 임대료 ₩%s" % [
 		GameState.format_won(int(place.book["start"]["cash"]) - fee if diner else cap),
 		GameState.format_won(int(place.book["start"]["rent"]) if diner else int(sec["daily_rent"])),

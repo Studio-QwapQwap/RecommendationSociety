@@ -14,6 +14,7 @@ func _init() -> void:
 	role = "barista"
 	made_of = [["base", "bases"], ["milk", "milks"], ["flavor", "flavors"]]
 	always = ["cup"]
+	first_try = {"base": "espresso", "milk": "none", "flavor": "citrus"}
 	food_word = "커피"
 	words = {
 		"keeps": "우유는 나흘, 크루아상은 하루가 지나면 버려야 합니다.", "axes": {"bitter": "쌉쌀함", "sweet": "달콤함", "smooth": "부드러움", "fresh": "상큼함"}, "sold": "지금까지 %d잔",

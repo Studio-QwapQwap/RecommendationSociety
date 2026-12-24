@@ -16,12 +16,13 @@ const CREDIT := 300000 # what the wholesaler lets a short shop owe
 
 var here: Eatery:
 	get:
-		return get_node("/root/Cafe") if on() and str(GameState.data["sector_id"]) == "coffee" else get_node("/root/Diner")
+		return of(str(GameState.data["sector_id"])) if on() else get_node("/root/Diner")
 var sector := SECTOR
 var role := "cook" # who can be hired for the kitchen
 ## What a dish is put together from: its field, and the list in the book to choose from.
 var made_of := [["coat", "coats"], ["sauce", "sauces"], ["topping", "toppings"]]
 var always := ["chicken", "kit"] # in every dish
+var first_try := {"coat": "crispy", "sauce": "none", "topping": "none"} # on the test table before anything is chosen
 var food_word := "치킨"
 ## What the office says about this kind of kitchen.
 var words := {
@@ -54,6 +55,12 @@ var tally := {}
 func _ready() -> void:
 	book = Catalog._read("diner_chicken.json")
 	real = Catalog._read("genrank_chicken.json")
+
+
+## The restaurant of this kind, null for a shop.
+func of(kind: String) -> Eatery:
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery"}.get(kind, "")
+	return get_node("/root/" + place) if place != "" else null
 
 
 func on() -> bool:

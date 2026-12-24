@@ -97,10 +97,11 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   console.log(`chicken: ${out.weeks.length} weeks, ${out.groups.length} brands`);
 }
 
-// The café: four questions, one per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
-{
-  const weekly = read('data/genrank/cafe/cafe_weekly.json');
-  const rivals = read('data/genrank/cafe/cafe_rivals.json');
+// The café and the bakery: one question per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
+// Skipped places close up the same way, and an answer without any places is left out.
+for (const corner of ['cafe', 'bakery']) {
+  const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
+  const rivals = read(`data/genrank/${corner}/${corner}_rivals.json`);
   const answers = {};
   let unranked = 0;
   for (const a of weekly.answers) {
@@ -127,6 +128,6 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
     groups: rivals.real_groups.map((g) => g.entities.map((e) => e.entity)),
     answers,
   };
-  fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_cafe.json'), JSON.stringify(out) + '\n');
-  console.log(`cafe: ${out.weeks.length} weeks, ${out.groups.length} brands, ${unranked} answers without a ranking`);
+  fs.writeFileSync(path.join(ROOT, `godot/data/genrank_${corner}.json`), JSON.stringify(out) + '\n');
+  console.log(`${corner}: ${out.weeks.length} weeks, ${out.groups.length} brands, ${unranked} answers without a ranking`);
 }

@@ -1,0 +1,87 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것. 시간은 1배속 초",
+ "day": {
+  "before_open_seconds": 25,
+  "open_seconds": 270,
+  "last_bake": 225,
+  "open_hour": 7.0,
+  "close_hour": 20.0
+ },
+ "walk_seconds": 1.5,
+ "tray": 8,
+ "steps": [
+  {
+   "id": "dough",
+   "name_ko": "내일 반죽 정하기",
+   "when": "전날 마감",
+   "memo": "빵마다 몇 판을 반죽할지 고른다. 반죽은 밤새 부풀고 다음 날에만 쓸 수 있다"
+  },
+  {
+   "id": "put",
+   "name_ko": "오븐에 넣기",
+   "at": "오븐",
+   "seconds": 1.5,
+   "memo": "한 판에 한 종류 8개"
+  },
+  {
+   "id": "bake",
+   "name_ko": "굽기",
+   "at": "오븐",
+   "seconds": 18,
+   "memo": "자리를 비워도 된다"
+  },
+  {
+   "id": "take",
+   "name_ko": "꺼내기",
+   "at": "오븐",
+   "seconds": 1
+  },
+  {
+   "id": "shelve",
+   "name_ko": "진열하고 종 치기",
+   "at": "빵 진열대",
+   "seconds": 1.5,
+   "memo": "영업 중에 종을 치면 절반의 확률로 지나가던 한 팀이 들어온다. 20초에 한 번"
+  },
+  {
+   "id": "pick",
+   "name_ko": "손님이 고르기",
+   "at": "빵 진열대",
+   "seconds": 8,
+   "memo": "손님이 쟁반과 집게를 들고 직접 담는다"
+  },
+  {
+   "id": "pay",
+   "name_ko": "봉투에 담고 계산",
+   "at": "계산대",
+   "seconds": "2 + 빵 하나에 0.4"
+  },
+  {
+   "id": "sale",
+   "name_ko": "떨이 팻말 걸기",
+   "at": "문 앞",
+   "seconds": 1,
+   "memo": "마감 38초 전부터. 40% 싸게 판다"
+  }
+ ],
+ "bake_window": {
+  "ready": 18,
+  "brown": 26,
+  "burnt": 32,
+  "brown_loss": 15,
+  "burnt_rule": "탄 판은 팔 수 없다",
+  "cue": "창문 안의 빵이 부풀고 흰색, 황금색, 갈색, 검은색으로 바뀐다"
+ },
+ "fresh": {
+  "until": 60,
+  "score": 10,
+  "extra_buy_chance": 0.35,
+  "old_after": 150,
+  "old_loss": 10,
+  "cue": "김이 나는 동안 갓 구운 빵"
+ },
+ "line": {
+  "patience": 35
+ },
+ "leftover_rule": "팔고 남은 빵은 버린다. 안 구운 반죽도 재료비의 절반을 잃는다"
+}

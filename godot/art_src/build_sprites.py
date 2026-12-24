@@ -233,6 +233,48 @@ BIRD = ['..####....', '.#1112##..', '#111222##.', '#1122223##', '.#22233#w#', '.
 BIRD_LOOK = {'raw': 'WaK', 'good': 'cyY', 'brown': 'ytT', 'burnt': 'TDN'}
 
 
+# bread: one shape per dough, coloured by how long it was in the oven, with what is in it on top
+BREAD = {
+    'plain': ['..###..###..###', '.#111##111##11#', '#11112#1112#112#', '#1112211122112#'.ljust(16, '.'), '#2222222222222#', '#2222222222222#', '#2232222322232#', '#3333333333333#', '.#############.'],
+    'butter': ['.....#####.....', '...##11311##...', '..#1131131122#.', '.#113113112231#', '#1131131122322#', '#3113112232233#', '.#33223223333#.', '..###########..'],
+    'chewy': ['....#######....', '..##1111122##..', '.#111111122223#', '#11111111222233', '#11111112222233', '#21111222222333', '.#3322222333#..'.replace('#..', '3#.'), '..###########..'],
+    'rye': ['...#########...', '.##113113113##.', '#11311311311223', '#13113113112233', '#22222222222333', '#33222222233333', '.#33333333333#.', '..###########..'],
+}
+BREAD_LOOK = {'raw': 'waW', 'good': 'ynt', 'brown': 'tTT', 'burnt': 'DDN'}
+BREAD_TOP = {
+    'redbean': ['', '', '......RR', '.....RDDR', '......RR'],
+    'salt': ['', '.....w...w', '...w...w', '......w...w', '....w...w'],
+    'cream': ['', '....wwwww', '...wwwwwww', '....wWWWw'],
+    'choco': ['', '...DD.DD.DD', '..DDDDDDDDDD', '...D.DDD.D', '......D'],
+    'cheese': ['', '....ccccc', '...cyyyyyc', '....cy.yc', '.....c.c'],
+    'chestnut': ['', '....TT..TT', '...TnnTTnnT', '....TT..TT'],
+    'regular_secret': ['', '....g..e', '...e.g..g.e', '....g.e.g'],
+}
+INGREDIENTS.update({
+    'dough_plain': ['..........', '..######..', '..#wwww#..', '.#wwwwww#.', '.#wbbbbw#.', '.#wwwwww#.', '.#wwaaww#.', '.#wwwwwl#.', '.########.', '..........'],
+    'dough_butter': ['..........', '..........', '..######..', '.#cccccy#.', '#cccccyy#.', '#yyyyyyY#.', '#yyyyyyY#.', '#yyyyyY#..', '.######...', '..........'],
+    'dough_chewy': ['..........', '..######..', '..#pppp#..', '.#wwwwww#.', '.#wppppw#.', '.#wwwwww#.', '.#wwkkww#.', '.#wwwwwl#.', '.########.', '..........'],
+    'dough_rye': ['..........', '..######..', '..#TTTT#..', '.#nnnnnn#.', '.#nDDDDn#.', '.#nnnnnn#.', '.#nTnnTn#.', '.#nnTnnt#.', '.########.', '..........'],
+    'redbean': ['..........', '..........', '...####...', '..#RDRR#..', '.#DRRDRR#.', '.########.', '.#wwwwwl#.', '..#wwwl#..', '...####...', '..........'],
+    'salt': ['...####...', '..#llll#..', '..#mlml#..', '..#llll#..', '.#wwwwww#.', '.#wbbbbw#.', '.#wwwwww#.', '.#wwwwwl#.', '.########.', '..........'],
+    'cream': ['...####...', '..#pppp#..', '.#wwwwww#.', '.#wppppw#.', '.#wwwwww#.', '.#wpwwpw#.', '.#wwwwwl#.', '.#wwwwll#.', '.########.', '..........'],
+    'choco': ['..........', '.########.', '.#TT#TTT#.', '.#TD#TDD#.', '.########.', '.#TT#TTT#.', '.#TD#TDD#.', '.########.', '..........', '..........'],
+    'cheese': ['..........', '......##..', '....##yy#.', '..##yyyy#.', '.#ccccccc#', '.#yYyyyyy#', '.#yyyyYyy#', '.#yyyyyyY#', '..#######.', '..........'],
+    'chestnut': ['..........', '....##....', '...#TT#...', '..#TnTT#..', '.#TnTTTT#.', '.#TTTTTD#.', '.#aaaaaa#.', '..#annn#..', '...####...', '..........'],
+    'bag': ['..........', '..#.##.#..', '..##nn##..', '..#nnnt#..', '..#nnnt#..', '..#nrnt#..', '..#nnnt#..', '..#nntt#..', '..######..', '..........'],
+})
+
+
+def bread():
+    for k, art in BREAD.items():
+        for state, (a, b, c) in BREAD_LOOK.items():
+            grid([r[:15].replace('1', a).replace('2', b).replace('3', c) for r in art]).save(os.path.join(OUT, 'bread_%s_%s.png' % (k, state)))
+    for k, r in BREAD_TOP.items():
+        grid(r + ['.' * 15]).save(os.path.join(OUT, 'bread_top_%s.png' % k))
+    grid(['.################.', '#nnnnnnnnnnnnnnnn#', '#tttttttttttttttt#', '.################.']).save(os.path.join(OUT, 'tray.png'))
+    grid(['...####...', '...#..#...', '.########.', '#bbBbbBbb#', '#bbBbbBbb#', '#bbBwwBbb#', '#bbBwwBbb#', '#bbBbbBbb#', '#bbBbbBbb#', '#BBBBBBBB#', '.########.', '..#....#..']).save(os.path.join(OUT, 'suitcase.png'))
+
+
 def van(one, two):
     """The delivery van, driving to the left, in the colours of whoever sent it."""
     m = [['.'] * 44 for _ in range(24)]
@@ -461,6 +503,7 @@ LOOKS = {
     'staff-cashier': dict(hair='brown', style='tail', top='blue', apron=True),
     'staff-cook': dict(hair='black', style='cap', cap='white', top='white', apron=True, pants=('ink', 's0')),
     'staff-barista': dict(hair='chest', style='bun', top='green', apron=True, pants=('w0', 'w1')),
+    'staff-bagger': dict(hair='blond', style='tail', top='yellow', apron=True, pants=('w0', 'w1')),
     'staff-stocker': dict(hair='black', style='cap', cap='yellow', top='grey', apron=True),
 }
 
@@ -665,6 +708,35 @@ PROPS = {
     'seat_outlet': ((34, 24), [
         rect('w1', 3, 8, 4, 15, g='l1', tone=-1), rect('w1', 27, 8, 4, 15, g='l2', tone=-1), rect('w2', 1, 6, 32, 5, g='edge', tone=0), rect('w4', 1, 1, 32, 7, g='top', tone=0),
         rect('s3', 13, 12, 8, 8, g='plug', tone=0), px(15, 15, ['d..d', 'd..d'])]),
+    # the bakery
+    'kit_dough': ((34, 32), [
+        rect('w2', 1, 16, 32, 14, g='front', tone=0), rect('s3', 1, 9, 32, 9, g='top', tone=0), px(4, 21, ['DDDDDDDDDD..DDDDDDDDDD', '......................', '......................', 'DDDDDDDDDD..DDDDDDDDDD']),
+        px(22, 4, ['.....nn', '....nn.', '...nn..', '..nn...', '.nn....'])]),
+    'kit_oven': ((34, 42), [
+        rect('s1', 1, 1, 32, 40, g='body', tone=0), rect('s3', 1, 1, 32, 5, g='top', tone=0), rect('s0', 4, 12, 26, 16, g='bay', tone=-1), rect('s2', 4, 31, 26, 3, g='bar', tone=0),
+        px(5, 7, ['rr.yy.gg....bbbbbbbbbbbb', 'rr.yy.gg....bbbbbbbbbbbb']), px(5, 37, ['dddddddddddddddddddddddd'])]),
+    'kit_rack': ((18, 40), [
+        rect('s1', 1, 1, 3, 38, g='a', tone=0), rect('s1', 14, 1, 3, 38, g='b', tone=0), *[rect('s3', 1, 10 + 11 * i, 16, 3, g='l%d' % i, tone=0) for i in range(3)]]),
+    'bread_shelf': ((34, 36), [
+        rect('w1', 1, 5, 32, 30, g='body', tone=-1), rect('w3', 1, 14, 32, 4, g='l1', tone=0), rect('w3', 1, 28, 32, 7, g='l2', tone=0), rect('w4', 1, 1, 32, 5, g='top', tone=0),
+        px(12, 30, ['wwwwwwwwww', 'wDDDDwDDDw', 'wwwwwwwwww'])]),
+    'tray_stand': ((18, 32), [
+        rect('w2', 1, 14, 16, 17, g='body', tone=0), rect('w4', 1, 11, 16, 5, g='top', tone=0), *[rect('w3', 2, 8 - 3 * i, 14, 3, g='t%d' % i, tone=0) for i in range(3)],
+        px(4, 21, ['l.l..l.l', 'l.l..l.l', '.l....l.', '.l....l.'])]),
+    'door_bell': ((18, 34), [
+        rect('w2', 7, 14, 4, 17, g='pole', tone=0), rect('w1', 3, 30, 12, 3, g='foot', tone=0), ell('y2', 9, 9, 6, 6, g='bell'), rect('y2', 2, 12, 14, 3, g='rim', tone=0), px(8, 1, ['##', '##']), px(8, 15, ['DD', 'DD'])]),
+    'till_bakery': ((66, 44), [
+        rect('w2', 1, 28, 64, 14, g='front', tone=0), rect('w4', 1, 21, 64, 9, g='top', tone=0),
+        rect('s0', 8, 6, 20, 14, g='pos', tone=0), rect('b2', 10, 8, 16, 9, g='scr', tone=0, line=False), rect('s1', 15, 20, 6, 4, g='foot', tone=0),
+        px(12, 10, ['ssssss..yyyy', '............', 'ssss....yyyy', '............', 'sssss..yyyyy']),
+        rect('w3', 40, 9, 9, 14, g='bag1', tone=0), rect('w3', 51, 12, 8, 11, g='bag2', tone=0), px(43, 14, ['rrr', 'rrr'])]),
+    'wheat_frame': ((26, 24), [
+        rect('w2', 1, 1, 24, 22, g='f', tone=0), rect('w4', 4, 4, 18, 16, g='p', tone=0, line=False),
+        px(8, 5, ['....Y.....', '..Y.y.Y...', '..y.Y.y...', '...yyy.Y..', '.Y..Y..y..', '..yyYyy...', '....Y.....', '....t.....', '....t.....', '...rtr....', '....t.....'])]),
+    'bread_racks': ((44, 24), [
+        rect('w2', 1, 9, 42, 3, g='b1', tone=0), rect('w2', 1, 20, 42, 3, g='b2', tone=0),
+        px(4, 4, ['.tttt...ttttt..TTTT..', 'tnynnt.tnynnt.TttttT.', 'tnnnnt.tnnnnt.TttttT.', 'tttttt.tttttt.TTTTTT.']), px(28, 3, ['.nn..nn..nn.', '.nn..nn..nn.', '.tt..tt..tt.', '.nn..nn..nn.', '.nn..nn..nn.']),
+        px(5, 15, ['.TTTTTTTT..tttt..tttt.', 'TtTttTttTT.nynt..nynt.', 'TttTttTttT.nnnt..nnnt.', '.TTTTTTTT..tttt..tttt.'])]),
     # fixed scenery
     'fridge': ((26, 50), [
         rect('s3', 1, 1, 24, 48, g='f', tone=0), rect('b2', 4, 9, 18, 34, g='glass', tone=0), rect('r2', 3, 3, 20, 4, g='sign', tone=0),
@@ -800,6 +872,19 @@ def tiles():
             for x in range(0, 32, 8):
                 d.rectangle([x, y, x + 6, y + 6], fill=hx('#eef0ea')); d.line([x, y, x + 6, y], fill=rgba('s4'))
     tile('kitchen_wall', hx('#c5cbd8'), glazed)
+
+    # the bakery: pale yellow wall over light boards, beige flagstones
+    def oven_wall(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#fbeeb8')); d.rectangle([0, 0, 31, 1], fill=hx('#d9b56a'))
+        d.rectangle([0, 17, 31, 27], fill=rgba('w4')); d.rectangle([0, 16, 31, 17], fill=rgba('w3')); d.rectangle([0, 27, 31, 27], fill=rgba('w2'))
+        for x in range(0, 32, 8):
+            d.line([x, 18, x, 26], fill=rgba('w3'))
+    tile('wall_bakery', 'w4', oven_wall)
+
+    def flags(d):
+        for x, y, w, h, c in ((0, 0, 20, 10, '#e9d9be'), (21, 0, 10, 10, '#e4d2b4'), (0, 11, 10, 10, '#e2d0b2'), (11, 11, 20, 10, '#ebdcc3'), (0, 22, 15, 9, '#e6d5b9'), (16, 22, 15, 9, '#e9dabf')):
+            d.rectangle([x, y, x + w - 1, y + h - 1], fill=hx(c)); d.line([x, y, x + w - 1, y], fill=hx('#f3e7d0'))
+    tile('bakery_stone', hx('#cdb893'), flags)
     tile('kitchen_slate', 's1', checker('#a9b3c4', '#9ca7ba', '#b9c2d0', '#8590a6'))
 
     def red_planks(d):
@@ -842,7 +927,7 @@ def main():
         grid(r).save(os.path.join(OUT, 'icon_%s.png' % k))
     for k, r in EMOTES.items():
         grid(r).save(os.path.join(OUT, 'emote_%s.png' % k))
-    characters(); tiles(); bubble(); dishes(); props()
+    characters(); tiles(); bubble(); dishes(); bread(); props()
     building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
     building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
     building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))

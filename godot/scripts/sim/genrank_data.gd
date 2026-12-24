@@ -37,7 +37,7 @@ func measured(corner: String = "audio") -> Dictionary:
 
 
 func has_measured(sector_id: String) -> bool:
-	return sector_id in ["electronics", Diner.sector, Cafe.sector]
+	return sector_id == "electronics" or Diner.of(sector_id) != null
 
 
 ## One real counterpart per product, drawn once per playthrough: {brand_id: {"entities": [...], "questions": [...]}}.

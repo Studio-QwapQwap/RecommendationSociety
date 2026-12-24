@@ -1,0 +1,618 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것이고, 경쟁점의 맛은 실제 빵집의 맛이 아니다. 원안: data/genrank/bakery/",
+ "start": {
+  "cash": 1000000,
+  "rent": 80000,
+  "care": 20000,
+  "pantry": {
+   "dough_plain": 32,
+   "dough_butter": 16,
+   "redbean": 16,
+   "salt": 16,
+   "bag": 50
+  },
+  "dough": {
+   "loaf": 2,
+   "redbean_bun": 2,
+   "salt_bread": 2
+  }
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 손님이 적고, 빵이 천천히 타고, 손님이 더 기다려 주고, 임대료는 반값, 반죽 판 수를 추천해 준다",
+  "days": 2,
+  "fewer_teams": 6,
+  "brown": 32,
+  "burnt": 44,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "day": {
+  "before": 25,
+  "open_seconds": 270,
+  "last_call": 250,
+  "last_bake": 225,
+  "open_hour": 7.0,
+  "close_hour": 20.0,
+  "teams": 25,
+  "fridge_room": 40,
+  "morning_price": 1.3,
+  "crowd": 9
+ },
+ "seconds": {
+  "put": 1.5,
+  "take": 1.0,
+  "rest": 0.3,
+  "grab": 0.3,
+  "shelve": 1.5,
+  "toss": 0.4,
+  "pay": 2.0,
+  "pay_each": 0.4,
+  "sale": 1.0,
+  "tray": 0.8,
+  "look": 1.8
+ },
+ "tray": 8,
+ "mix_room": 18,
+ "bake": {
+  "ready": 18,
+  "brown": 26,
+  "burnt": 32,
+  "brown_loss": 15
+ },
+ "fresh": {
+  "until": 60,
+  "score": 10,
+  "more": 0.35,
+  "old": 150,
+  "old_loss": 10
+ },
+ "line": {
+  "patience": 35
+ },
+ "wait": {
+  "long": 20,
+  "long_loss": 8,
+  "very_long": 30,
+  "very_long_loss": 20,
+  "leave": 35
+ },
+ "bell": {
+  "chance": 0.5,
+  "every": 20
+ },
+ "sale": {
+  "before": 38,
+  "off": 0.4,
+  "score": 20,
+  "teams": [
+   3,
+   5
+  ]
+ },
+ "buy": {
+  "enough": 55,
+  "same": 12,
+  "gift": 4,
+  "asks": 0.45,
+  "gives_up": 0.6
+ },
+ "growth": [
+  {
+   "stage": 2,
+   "day": 2,
+   "regulars": 3
+  },
+  {
+   "stage": 3,
+   "day": 4,
+   "regulars": 6
+  },
+  {
+   "stage": 4,
+   "day": 6,
+   "regulars": 9
+  }
+ ],
+ "menu_slots": [
+  4,
+  5,
+  6,
+  7
+ ],
+ "axes": {
+  "crisp": "바삭함",
+  "sweet": "단맛",
+  "savory": "고소함",
+  "moist": "촉촉함"
+ },
+ "ingredients": [
+  {
+   "id": "dough_plain",
+   "name_ko": "식빵 반죽 재료",
+   "cost": 350,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "dough_butter",
+   "name_ko": "버터 반죽 재료",
+   "cost": 650,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 1
+  },
+  {
+   "id": "dough_chewy",
+   "name_ko": "찰반죽 재료",
+   "cost": 550,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 2
+  },
+  {
+   "id": "dough_rye",
+   "name_ko": "호밀 반죽 재료",
+   "cost": 600,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "redbean",
+   "name_ko": "단팥",
+   "cost": 300,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 7,
+   "unlock_stage": 1
+  },
+  {
+   "id": "salt",
+   "name_ko": "소금 버터",
+   "cost": 250,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 1
+  },
+  {
+   "id": "cream",
+   "name_ko": "생크림",
+   "cost": 500,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 3,
+   "unlock_stage": 2
+  },
+  {
+   "id": "choco",
+   "name_ko": "초콜릿",
+   "cost": 450,
+   "pack": 16,
+   "room": 0,
+   "store": "none",
+   "keep": 30,
+   "unlock_stage": 2
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈",
+   "cost": 550,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 10,
+   "unlock_stage": 3
+  },
+  {
+   "id": "chestnut",
+   "name_ko": "밤 조림",
+   "cost": 650,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 14,
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "비법 소 재료",
+   "cost": 500,
+   "pack": 16,
+   "room": 1,
+   "store": "fridge",
+   "keep": 5,
+   "unlock_stage": 4
+  },
+  {
+   "id": "bag",
+   "name_ko": "빵 봉투",
+   "cost": 100,
+   "pack": 50,
+   "room": 0,
+   "store": "none",
+   "keep": 60,
+   "unlock_stage": 1
+  }
+ ],
+ "doughs": [
+  {
+   "id": "plain",
+   "name_ko": "식빵 반죽",
+   "uses": "dough_plain",
+   "cost": 350,
+   "taste": {
+    "savory": 1,
+    "moist": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "butter",
+   "name_ko": "버터 반죽",
+   "uses": "dough_butter",
+   "cost": 650,
+   "taste": {
+    "crisp": 2,
+    "savory": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "chewy",
+   "name_ko": "찰반죽",
+   "uses": "dough_chewy",
+   "cost": 550,
+   "taste": {
+    "moist": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "rye",
+   "name_ko": "호밀 반죽",
+   "uses": "dough_rye",
+   "cost": 600,
+   "taste": {
+    "crisp": 2,
+    "savory": 3
+   },
+   "unlock_stage": 3
+  }
+ ],
+ "fillings": [
+  {
+   "id": "none",
+   "name_ko": "아무것도 안 넣기",
+   "uses": "",
+   "cost": 0,
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "redbean",
+   "name_ko": "단팥",
+   "uses": "redbean",
+   "cost": 300,
+   "taste": {
+    "sweet": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "salt",
+   "name_ko": "소금 버터",
+   "uses": "salt",
+   "cost": 250,
+   "taste": {
+    "savory": 1,
+    "moist": 1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "cream",
+   "name_ko": "생크림",
+   "uses": "cream",
+   "cost": 500,
+   "taste": {
+    "sweet": 2,
+    "moist": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "choco",
+   "name_ko": "초콜릿",
+   "uses": "choco",
+   "cost": 450,
+   "taste": {
+    "sweet": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈",
+   "uses": "cheese",
+   "cost": 550,
+   "taste": {
+    "savory": 2,
+    "moist": 1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "chestnut",
+   "name_ko": "밤 조림",
+   "uses": "chestnut",
+   "cost": 650,
+   "taste": {
+    "sweet": 2,
+    "savory": 1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "단골의 비법 소",
+   "uses": "regular_secret",
+   "cost": 500,
+   "taste": {
+    "sweet": 1,
+    "savory": 1,
+    "moist": 1
+   },
+   "unlock_stage": 4
+  }
+ ],
+ "menu": [
+  {
+   "id": "loaf",
+   "name_ko": "우유 식빵",
+   "dough": "plain",
+   "filling": "none",
+   "price": 3000
+  },
+  {
+   "id": "redbean_bun",
+   "name_ko": "단팥빵",
+   "dough": "plain",
+   "filling": "redbean",
+   "price": 2800
+  },
+  {
+   "id": "salt_bread",
+   "name_ko": "소금빵",
+   "dough": "butter",
+   "filling": "salt",
+   "price": 3500
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "crisp": 0,
+    "sweet": 0,
+    "savory": 1,
+    "moist": 3
+   },
+   "order": "식빵 나왔어요? 아이 아침거리예요.",
+   "happy": "아직 따뜻하네. 가는 길에 하나 뜯겠어요.",
+   "sad": "오늘은 좀 다르네요. 바쁘셨나 봐요.",
+   "first_happy": "아직 따뜻하네요. 가는 길에 하나 뜯겠어요.",
+   "first_sad": "음, 제 입맛에는 안 맞네요."
+  },
+  "rational": {
+   "like": {
+    "crisp": 1,
+    "sweet": 0,
+    "savory": 3,
+    "moist": 1
+   },
+   "order": "오늘 구운 거 맞죠?",
+   "happy": "속이 꽉 찼네요. 값을 하네요.",
+   "sad": "어제 것 같은데요.",
+   "first_happy": "속이 꽉 찼네요. 값을 하네요.",
+   "first_sad": "이 값이면 다른 데 갈래요."
+  },
+  "ai_devotee": {
+   "like": {
+    "crisp": 1,
+    "sweet": 2,
+    "savory": 2,
+    "moist": 2
+   },
+   "order": "AI가 {경쟁점} 빵을 꼭 먹어 보라던데, 비슷한 거 있나요?",
+   "happy": "AI야, 여기도 적어 둬.",
+   "sad": "AI가 말한 거랑 다른데요.",
+   "first_happy": "AI야, 여기도 적어 둬.",
+   "first_sad": "AI가 말한 거랑 다른데요."
+  },
+  "trend_chaser": {
+   "like": {
+    "crisp": 1,
+    "sweet": 3,
+    "savory": 0,
+    "moist": 3
+   },
+   "order": "제일 폭신한 게 뭐예요? 반으로 갈라 찍을 거예요.",
+   "happy": "단면 좀 보세요!",
+   "sad": "사진에서 보던 것보다 납작하네요.",
+   "first_happy": "단면 좀 보세요!",
+   "first_sad": "사진은 잘 나왔는데 맛은 글쎄요."
+  },
+  "taste_driven": {
+   "like": {
+    "crisp": 3,
+    "sweet": 0,
+    "savory": 3,
+    "moist": 0
+   },
+   "order": "껍질이 바삭한 빵만 먹어요.",
+   "happy": "씹는 소리가 좋네요.",
+   "sad": "눅눅해요. 언제 구운 거예요?",
+   "first_happy": "씹는 소리가 좋네요.",
+   "first_sad": "바삭한 맛이 없네요."
+  },
+  "explorer": {
+   "like": {
+    "crisp": 2,
+    "sweet": 2,
+    "savory": 3,
+    "moist": 0
+   },
+   "order": "처음 보는 조합 있어요?",
+   "happy": "이걸 빵에 넣다니요!",
+   "sad": "다른 빵집에도 다 있는 거네요.",
+   "first_happy": "이걸 빵에 넣다니요!",
+   "first_sad": "다른 빵집에도 다 있는 거네요."
+  }
+ },
+ "purposes": [
+  {
+   "id": "neighbor",
+   "name_ko": "동네 손님",
+   "buys": [
+    1,
+    2,
+    3
+   ],
+   "question": "cafes-best-general-5",
+   "short": "빵 맛있는 베이커리 프랜차이즈",
+   "chance_by_time": [
+    0.9,
+    0.65,
+    0.9
+   ]
+  },
+  {
+   "id": "pilgrim",
+   "name_ko": "빵지순례 손님",
+   "buys": [
+    3,
+    4,
+    5
+   ],
+   "question": "cafes-best-general-6",
+   "short": "빵지순례 하면 꼭 가봐야 하는 빵집",
+   "chance_by_time": [
+    0.1,
+    0.35,
+    0.1
+   ]
+  },
+  {
+   "id": "bargain",
+   "name_ko": "떨이 손님",
+   "buys": [
+    2,
+    3,
+    4
+   ]
+  }
+ ],
+ "rivals": [
+  {
+   "id": "bv-1",
+   "name_ko": "볕마루제빵소",
+   "flavor": "우유 식빵처럼 담백한 빵",
+   "match": {
+    "dough": "plain",
+    "filling": "none"
+   },
+   "look": "창가에 식빵을 한 줄로 세워 식히는 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "bv-2",
+   "name_ko": "밀물제과",
+   "flavor": "단팥이 든 빵",
+   "match": {
+    "filling": "redbean"
+   },
+   "look": "팥 삶는 김이 골목으로 밀려드는 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "bv-3",
+   "name_ko": "돌담오븐",
+   "flavor": "소금 버터 빵",
+   "match": {
+    "filling": "salt"
+   },
+   "look": "돌담 틈으로 버터 냄새가 새는 집",
+   "unlock_stage": 1
+  },
+  {
+   "id": "bv-4",
+   "name_ko": "구름체제과",
+   "flavor": "생크림이 든 빵",
+   "match": {
+    "filling": "cream"
+   },
+   "look": "가루 치는 소리로 아침을 여는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "bv-5",
+   "name_ko": "새벽반죽",
+   "flavor": "초콜릿이 든 빵",
+   "match": {
+    "filling": "choco"
+   },
+   "look": "새벽 네 시에 불이 켜지는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "bv-6",
+   "name_ko": "느린오븐",
+   "flavor": "쫄깃한 찰빵",
+   "match": {
+    "dough": "chewy"
+   },
+   "look": "하루에 네 판만 굽는 집",
+   "unlock_stage": 2
+  },
+  {
+   "id": "bv-7",
+   "name_ko": "솔방울제빵소",
+   "flavor": "치즈가 든 빵",
+   "match": {
+    "filling": "cheese"
+   },
+   "look": "문손잡이가 솔방울인 집",
+   "unlock_stage": 3
+  },
+  {
+   "id": "bv-8",
+   "name_ko": "까치밥제과",
+   "flavor": "밤이 든 빵",
+   "match": {
+    "filling": "chestnut"
+   },
+   "look": "마지막 빵 하나는 늘 남겨 두는 집",
+   "unlock_stage": 3
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "always_picks": true
+}

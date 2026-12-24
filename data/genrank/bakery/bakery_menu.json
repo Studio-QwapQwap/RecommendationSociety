@@ -1,0 +1,76 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "menu": [
+  {
+   "id": "loaf",
+   "name_ko": "우유 식빵",
+   "dough": "plain",
+   "filling": "none",
+   "price": 3200,
+   "food_cost": 450,
+   "taste": {
+    "crisp": 0,
+    "sweet": 0,
+    "savory": 1,
+    "moist": 2
+   },
+   "scores": {
+    "regular": 90,
+    "rational": 60,
+    "ai_devotee": 60,
+    "trend_chaser": 40,
+    "taste_driven": 30,
+    "explorer": 20
+   }
+  },
+  {
+   "id": "redbean_bun",
+   "name_ko": "단팥빵",
+   "dough": "plain",
+   "filling": "redbean",
+   "price": 2800,
+   "food_cost": 750,
+   "taste": {
+    "crisp": 0,
+    "sweet": 2,
+    "savory": 1,
+    "moist": 2
+   },
+   "scores": {
+    "regular": 70,
+    "rational": 40,
+    "ai_devotee": 80,
+    "trend_chaser": 60,
+    "taste_driven": 10,
+    "explorer": 40
+   }
+  },
+  {
+   "id": "salt_bread",
+   "name_ko": "소금빵",
+   "dough": "butter",
+   "filling": "salt",
+   "price": 3500,
+   "food_cost": 1000,
+   "taste": {
+    "crisp": 2,
+    "sweet": 0,
+    "savory": 3,
+    "moist": 1
+   },
+   "scores": {
+    "regular": 40,
+    "rational": 90,
+    "ai_devotee": 50,
+    "trend_chaser": 10,
+    "taste_driven": 80,
+    "explorer": 70
+   }
+  }
+ ],
+ "first_development_hint": {
+  "dough": "butter",
+  "filling": "redbean",
+  "why": "처음 재료만으로 만들 수 있고 탐험형 손님이 가장 좋아한다"
+ }
+}

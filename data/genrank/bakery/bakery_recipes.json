@@ -1,0 +1,159 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "axes": {
+  "crisp": "바삭함",
+  "sweet": "단맛",
+  "savory": "고소함",
+  "moist": "촉촉함"
+ },
+ "axis_range": [
+  0,
+  3
+ ],
+ "doughs": [
+  {
+   "id": "plain",
+   "name_ko": "식빵 반죽",
+   "uses": "dough_plain",
+   "cost": 350,
+   "taste": {
+    "savory": 1,
+    "moist": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "butter",
+   "name_ko": "버터 반죽",
+   "uses": "dough_butter",
+   "cost": 650,
+   "taste": {
+    "crisp": 2,
+    "savory": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "chewy",
+   "name_ko": "찰반죽",
+   "uses": "dough_chewy",
+   "cost": 550,
+   "taste": {
+    "moist": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "rye",
+   "name_ko": "호밀 반죽",
+   "uses": "dough_rye",
+   "cost": 600,
+   "taste": {
+    "crisp": 2,
+    "savory": 3
+   },
+   "unlock_stage": 3
+  }
+ ],
+ "fillings": [
+  {
+   "id": "none",
+   "name_ko": "아무것도 안 넣기",
+   "uses": "",
+   "cost": 0,
+   "taste": {},
+   "unlock_stage": 1
+  },
+  {
+   "id": "redbean",
+   "name_ko": "단팥",
+   "uses": "redbean",
+   "cost": 300,
+   "taste": {
+    "sweet": 2
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "salt",
+   "name_ko": "소금 버터",
+   "uses": "salt",
+   "cost": 250,
+   "taste": {
+    "savory": 1,
+    "moist": 1
+   },
+   "unlock_stage": 1
+  },
+  {
+   "id": "cream",
+   "name_ko": "생크림",
+   "uses": "cream",
+   "cost": 500,
+   "taste": {
+    "sweet": 2,
+    "moist": 1
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "choco",
+   "name_ko": "초콜릿",
+   "uses": "choco",
+   "cost": 450,
+   "taste": {
+    "sweet": 3
+   },
+   "unlock_stage": 2
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈",
+   "uses": "cheese",
+   "cost": 550,
+   "taste": {
+    "savory": 2,
+    "moist": 1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "chestnut",
+   "name_ko": "밤 조림",
+   "uses": "chestnut",
+   "cost": 650,
+   "taste": {
+    "sweet": 2,
+    "savory": 1
+   },
+   "unlock_stage": 3
+  },
+  {
+   "id": "regular_secret",
+   "name_ko": "단골의 비법 소",
+   "uses": "regular_secret",
+   "cost": 500,
+   "taste": {
+    "sweet": 1,
+    "savory": 1,
+    "moist": 1
+   },
+   "unlock_stage": 4
+  }
+ ],
+ "taste_rule": "반죽과 속의 taste를 더하고 축마다 0~3으로 자른다",
+ "score_rule": "100 - 10 x (손님이 좋아하는 맛과 축마다 차이의 합). 치킨집, 카페와 같은 식",
+ "menu_slots_by_stage": {
+  "1": 4,
+  "2": 5,
+  "3": 6,
+  "4": 7
+ },
+ "best_average_satisfaction": {
+  "처음 3종": 78,
+  "처음 재료 4종": 82,
+  "2단계 5종": 87,
+  "3단계 6종": 92
+ },
+ "develop_rule": "치킨집의 메뉴 개발 화면을 그대로 쓴다. 한 판(8개)을 굽고 손님에게 시식으로 낸다"
+}

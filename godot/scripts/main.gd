@@ -87,7 +87,7 @@ func _ready() -> void:
 	GameState.checkout_queue_changed.connect(_refresh_hud)
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
-	for place in [Diner, Cafe]:
+	for place in [Diner, Cafe, Bakery]:
 		place.must_choose.connect(func(team): dialogue_box.show_suggest(team))
 
 	# Check for automated live GUI capture flags
@@ -112,8 +112,8 @@ func _listen_to_world() -> void:
 
 ## A restaurant has another floor and another office than a shop. Call before starting or loading one.
 func _use_world(sector: String) -> void:
-	var diner := sector in [Diner.SECTOR, Cafe.sector]
-	var kind: Script = (CafeWorld if sector == Cafe.sector else DinerWorld) if diner else ShopWorld
+	var diner := Diner.of(sector) != null
+	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld}.get(sector, ShopWorld)
 	if world.get_script() == kind:
 		return
 	GameState.data = {}
@@ -645,7 +645,7 @@ func _build_modals() -> void:
 func _to_the_morning() -> void:
 	if Diner.on():
 		if Diner.here.kept()["evening"]:
-			office_pc.open_modal("food" if Diner.here.hq().is_empty() else "hq")
+			office_pc.open_modal(Diner.here.words.get("evening", "food") if Diner.here.hq().is_empty() else "hq")
 	elif GameState.data.get("just_grown", false):
 		GameState.data.erase("just_grown")
 		GameState.save_game()
@@ -689,7 +689,7 @@ func _refresh_hud() -> void:
 		return
 	var clock_str := "준비" if UiStyle.portrait else "개장 준비"
 	if GameState.is_open:
-		var h := int(floor(clampf(GameState.clock_hour, 9.0, 21.99)))
+		var h := int(floor(clampf(GameState.clock_hour, 0.0, 21.99)))
 		var m := 0 if (GameState.clock_hour - float(h)) < 0.5 else 30
 		clock_str = "%02d:%02d" % [h, m]
 	hud_weather_icon.texture = PixelArt.get_icon("rain" if GameState.data["weather"] == "rainy" else "sun")
@@ -848,7 +848,7 @@ func _show_receipt(receipt: Dictionary) -> void:
 			out.append("-".repeat(30 if UiStyle.portrait else 40))
 			out.append_array(receipt["news"])
 		receipt_body_lbl.text = "\n".join(out)
-		receipt_next_btn.text = _after_receipt("내일 쓸 재료 주문하기" if Diner.here.hq().is_empty() else "본사 소식 보기")
+		receipt_next_btn.text = _after_receipt(Diner.here.words.get("next", "내일 쓸 재료 주문하기") if Diner.here.hq().is_empty() else "본사 소식 보기")
 		_fit_receipt.call_deferred()
 		return
 	var lines := [

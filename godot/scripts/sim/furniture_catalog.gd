@@ -23,13 +23,19 @@ const PIECES := [
 	{"id": "table_set", "name_ko": "식탁과 의자", "kind": "table", "size": Vector2i(3, 2), "place": "", "cost": 120000, "desc": "한 팀이 앉습니다. 식탁이 늘면 손님도 조금 늘어납니다", "sector": ["chicken", "coffee"]},
 	{"id": "kit_fryer", "name_ko": "튀김기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 350000, "desc": "한 번에 두 마리를 튀깁니다", "sector": ["chicken"]},
 	{"id": "kit_pass", "name_ko": "음식 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "소스를 묻히고 접시를 세 개까지 올려 둡니다", "sector": ["chicken"]},
-	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "식재료를 40칸까지 보관합니다", "sector": ["chicken", "coffee"]},
+	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "식재료를 40칸까지 보관합니다", "sector": ["chicken", "coffee", "bakery"]},
 	{"id": "kit_prep", "name_ko": "손질대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "닭에 튀김옷을 입힙니다", "sector": ["chicken"]},
 	{"id": "kit_machine", "name_ko": "커피 머신", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 450000, "desc": "한 번에 두 잔을 내립니다. 두 대면 기다리는 시간이 크게 줄어듭니다", "sector": ["coffee"]},
 	{"id": "kit_make", "name_ko": "제조대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "우유와 시럽을 넣어 음료를 완성합니다", "sector": ["coffee"]},
 	{"id": "kit_pickup", "name_ko": "픽업대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "포장 음료를 여덟 잔까지 올려 둡니다", "sector": ["coffee"]},
 	{"id": "kit_case", "name_ko": "디저트 진열장", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 250000, "desc": "디저트를 열여덟 개까지 넣어 둡니다", "sector": ["coffee"]},
 	{"id": "seat_outlet", "name_ko": "콘센트 자리", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "노트북을 펴고 오래 앉는 손님이 먼저 고릅니다", "sector": ["coffee"]},
+	{"id": "kit_dough", "name_ko": "반죽대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "저녁에 다음 날 반죽을 열여덟 판까지 만들어 둡니다", "sector": ["bakery"]},
+	{"id": "kit_oven", "name_ko": "오븐", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 500000, "desc": "한 번에 한 판을 굽습니다. 두 대면 두 가지를 함께 구울 수 있습니다", "sector": ["bakery"]},
+	{"id": "kit_rack", "name_ko": "식힘망", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 80000, "desc": "진열할 자리가 없는 빵을 세 판까지 올려 둡니다", "sector": ["bakery"]},
+	{"id": "bread_shelf", "name_ko": "빵 진열대", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 130000, "desc": "빵 한 종류를 열여섯 개까지 놓습니다. 손님이 직접 담아 갑니다", "sector": ["bakery"]},
+	{"id": "tray_stand", "name_ko": "쟁반과 집게", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 40000, "desc": "손님이 들어와서 먼저 들르는 곳", "sector": ["bakery"]},
+	{"id": "door_bell", "name_ko": "빵 나오는 종", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 30000, "desc": "빵을 진열하면 울립니다. 지나가던 사람이 들어오기도 합니다", "sector": ["bakery"]},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
@@ -41,7 +47,7 @@ const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "s
 
 ## What can be bought for this kind of shop: its own pieces, and decoration that suits any.
 static func sold_to(sector: String) -> Array:
-	if sector in ["chicken", "coffee"]:
+	if sector in ["chicken", "coffee", "bakery"]:
 		return PIECES.filter(func(p): return sector in p.get("sector", []) or (p["kind"] == "decor" and not p.has("corner") and p["id"] != "listening_stand"))
 	return PIECES.filter(func(p): return not p.has("sector"))
 

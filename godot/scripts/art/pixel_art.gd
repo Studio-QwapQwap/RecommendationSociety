@@ -82,6 +82,18 @@ func get_dish_texture(halves: Array) -> Texture2D:
 	return _cache[key]
 
 
+## One loaf: its dough, what is in it, and how it was baked ("raw", "good", "brown", "burnt").
+func get_bread_texture(dough: String, filling: String, state: String = "good") -> Texture2D:
+	var key := "bread_%s_%s_%s" % [dough, filling, state]
+	if not _cache.has(key):
+		var img: Image = _image("bread_%s_%s" % [dough, state]).duplicate()
+		if filling != "none" and state in ["good", "brown"]:
+			var top := _image("bread_top_" + filling)
+			img.blend_rect(top, Rect2i(Vector2i.ZERO, top.get_size()), Vector2i.ZERO)
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
 func get_item_texture(brand_id: String) -> Texture2D:
 	return tex("item_" + brand_id)
 

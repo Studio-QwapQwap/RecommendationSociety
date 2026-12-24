@@ -1,10 +1,11 @@
 extends "res://tests/play_phone.gd"
-## Plays the first two days of a chicken shop (or with --cafe a café) on a phone-sized screen with finger taps only.
+## Plays the first two days of a chicken shop (or with --cafe a café, with --bakery a bakery) on a phone-sized screen with finger taps only.
 ## Run: godot --path . --fixed-fps 60 --resolution 390x844 res://tests/play_diner_phone.tscn -- --out=<dir>
 ## (use a separate APPDATA: it overwrites the save)
 
 
 var cafe := "--cafe" in OS.get_cmdline_user_args()
+var bakery := "--bakery" in OS.get_cmdline_user_args()
 var chain := "--chain" in OS.get_cmdline_user_args()
 
 
@@ -16,7 +17,7 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["coffee" if cafe else "chicken"]["name_ko"])
+	await _press(gs.SECTORS["bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
 	if chain:
 		await _press("프랜차이즈 가맹")
 		await _shot("00_chains")
@@ -27,7 +28,7 @@ func _play() -> void:
 		await _shot("02_replace")
 		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
-	_check(Diner.on() and Diner.here == (Cafe if cafe else Diner), "the shop opened")
+	_check(Diner.on() and Diner.here == (Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
 	await _shot("02_shop")
 	if Diner.here.setup_step() != "":
 		await _set_up()
@@ -95,7 +96,7 @@ func _day(day: int) -> void:
 	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])
 	_check(int(last.get("sold_count", 0)) >= 5, "enough guests ate")
 	await _shot("2%d_receipt" % day)
-	await _press("본사 소식 보기" if chain else "재료 주문하기")
+	await _press("본사 소식 보기" if chain else ("내일 반죽 정하기" if bakery else "재료 주문하기"))
 	await _wait(0.3)
 	_check(main.office_pc.visible, "the order for tomorrow opens")
 	await _shot("3%d_order" % day)
@@ -105,6 +106,12 @@ func _day(day: int) -> void:
 		await _tap(main.office_pc.tab_buttons["food"].get_global_rect().get_center())
 		_check(main.office_pc.active_tab == "food", "the ingredients tab opens")
 		await _shot("4%d_food" % day)
+	elif bakery:
+		var minus := _find(" - ")
+		_check(minus != null and minus.get_global_rect().size.y >= 40.0, "a tray fewer suits a finger")
+		await _press(" - ")
+		await _shot("4%d_dough" % day)
+		await _press("재료 사서 반죽하기" if _find("재료 사서 반죽하기") != null else "이대로 반죽하기")
 	else:
 		await _press("담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
 	if main.office_pc.visible:

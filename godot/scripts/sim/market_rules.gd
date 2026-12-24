@@ -62,6 +62,7 @@ const WAYS := {
 	"chicken": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"chicken_hq": {"trend": 0.31, "trust": 0.48, "expert": 0.36}, # expert: anything on the head office's board that made somebody very happy
 	"coffee": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
+	"bakery": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 
 ## What a customer can spend today, as a multiple of the shop's average recommended price.
@@ -108,6 +109,7 @@ const STAFF := {
 	"cashier": {"title": "계산 직원", "name": "서연", "fee": 80000, "wage": 10000},
 	"cook": {"title": "주방 직원", "name": "만수", "fee": 100000, "wage": 50000},
 	"barista": {"title": "바리스타", "name": "보리", "fee": 100000, "wage": 35000},
+	"bagger": {"title": "계산 직원", "name": "해솔", "fee": 100000, "wage": 35000},
 }
 
 

@@ -21,7 +21,7 @@ var queued: Callable = Callable() # clicked while the hands were still busy
 
 func _ready() -> void:
 	if walled():
-		wall_tile = "tile_wall_chicken"
+		wall_tile = plan().get("wall", "tile_wall_chicken")
 		var pc: Rect2 = tile_rect(plan()["pc"])
 		pc_pos = Vector2(pc.get_center().x, pc.end.y - 4.0)
 		cook_home = Vector2(150, 230)

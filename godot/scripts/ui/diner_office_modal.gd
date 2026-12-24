@@ -16,7 +16,7 @@ var renaming := "" # the dish on the board whose name is being changed
 func _tabs() -> Array:
 	if not Diner.here.hq().is_empty(): # their food, their recipes
 		return [["hq", "본사 소식"], ["food", "재료"], ["menu", "메뉴판"], ["market", "AI 추천 순위"], ["people", "단골 수첩"], ["staff", "직원 채용"], ["decor", "시설·인테리어"]]
-	return [
+	return ([["dough", "내일 반죽"]] if Diner.here == Bakery else []) + [
 		["food", "재료 사기"],
 		["menu", "메뉴판"],
 		["lab", "메뉴 개발"],
@@ -28,7 +28,7 @@ func _tabs() -> Array:
 
 
 func open_modal(tab: String = "food") -> void:
-	if tab_buttons.has("hq") == Diner.here.hq().is_empty():
+	if tab_buttons.keys() != _tabs().map(func(t): return t[0]):
 		_make_tabs()
 	basket = Diner.here.advised()
 	super(tab if tab_buttons.has(tab) else "food")
@@ -38,6 +38,8 @@ func _build_tab() -> void:
 	match active_tab:
 		"hq":
 			_build_hq_tab()
+		"dough":
+			_build_dough_tab()
 		"food":
 			_build_food_tab()
 		"menu":
@@ -144,6 +146,72 @@ func _build_hq_tab() -> void:
 			l.add_theme_color_override("font_color", Color("#1c1917"))
 			one.add_child(l)
 			goods.add_child(one)
+
+
+# === DOUGH FOR TOMORROW (the bakery) ===
+func _build_dough_tab() -> void:
+	var evening: bool = Bakery.kept()["evening"]
+	if not evening:
+		_text(content_box, "반죽은 밤새 부풀어야 해서 전날 저녁에 정합니다. 오늘 구울 수 있는 반죽이에요.", 13, "#57534e")
+	var all := Bakery.trays()
+	var room := Bakery.mix_room()
+	if evening:
+		var need := Bakery.advised()
+		var cost := Bakery.basket_cost(need)
+		var short: bool = cost > int(GameState.data["cash"]) + Bakery.CREDIT
+		var full := Bakery.fridge_used(need) > Bakery.fridge_room()
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		_card("#ffe3a8").add_child(v)
+		_text(v, "내일 구울 빵을 몇 판씩 반죽할까요? 한 판은 %d개예요.\n남은 빵은 버리고, 모자라면 손님이 그냥 돌아가요." % int(Bakery.book["tray"]), 13, "#5b3426")
+		_text(v, "모두 %d판 (%d개)  ·  반죽대는 %d판까지  ·  오븐 %d대로 하루에 %d판쯤" % [all, all * int(Bakery.book["tray"]), room, Bakery.pieces("kit_oven").size(), Bakery.oven_trays()], 13, "#b8373f" if all > Bakery.oven_trays() else "#5b3426")
+		if Bakery.first_days(): # after that it is for the shopkeeper to feel
+			_text(v, "내일은 %d팀쯤 올 것 같아요. 처음이니까 %d판쯤이 알맞아요." % [Bakery.teams_today(), Bakery.good_trays()], 12, "#2f7a45")
+		var kinds: int = Bakery.kept()["dough"].values().filter(func(n): return int(n) > 0).size()
+		if kinds > Bakery.pieces("bread_shelf").size():
+			_text(v, "빵은 %d가지인데 진열대는 %d개예요. 한 진열대에는 한 가지만 놓을 수 있어요." % [kinds, Bakery.pieces("bread_shelf").size()], 12, "#b8373f")
+		var said := "돈이 모자라요 (₩%s)" % GameState.format_won(cost) if short else ("냉장고가 꽉 찼어요" if full else ("이대로 반죽하기" if cost == 0 else "재료 사서 반죽하기 (-₩%s)" % GameState.format_won(cost)))
+		_button(v, said, "#d96b43", func():
+			if cost == 0 or Bakery.buy(need):
+				GameState.toast_emitted.emit("반죽 %d판을 만들어 뒀어요. 밤새 부풀 거예요." % all)
+				close_modal()
+		, short or full)
+	for d in Bakery.kept()["menu"]:
+		var id: String = d["id"]
+		var n := int(Bakery.kept()["dough" if evening else "risen"].get(id, 0))
+		var h := _row(10)
+		_card("#fff3d6" if n > 0 else "#fffaf0").add_child(h)
+		h.add_child(UiStyle.make_tray(Bakery.food_art(id), 3))
+		_wrap(_text(h, "%s\n%s" % [d["name_ko"], _yesterday(id)], 12, "#1c1917"))
+		if not evening:
+			_text(h, "%d판" % n, 14, "#1c1917")
+			continue
+		var stepper := HBoxContainer.new()
+		stepper.add_theme_constant_override("separation", 6)
+		h.add_child(stepper)
+		_button(stepper, " - ", "#efe7d8", func():
+			Bakery.set_trays(id, n - 1)
+			refresh()
+		, n == 0, true).tooltip_text = "%s 한 판 덜기" % d["name_ko"]
+		var count := Label.new()
+		count.text = "%d판" % n
+		count.custom_minimum_size.x = 44
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		count.add_theme_color_override("font_color", Color("#1c1917"))
+		UiStyle.set_font(count, 13)
+		stepper.add_child(count)
+		_button(stepper, " + ", "#efe7d8", func():
+			Bakery.set_trays(id, n + 1)
+			refresh()
+		, all >= room, true).tooltip_text = "%s 한 판 더하기" % d["name_ko"]
+
+
+## How the same bread did on the last day: the best hint there is for tomorrow.
+func _yesterday(id: String) -> String:
+	var by: Dictionary = Bakery.kept()["past"].get(id, {})
+	if int(by.get("made", 0)) == 0:
+		return "아직 구워 본 적이 없어요" if Bakery.kept()["past"].is_empty() or by.is_empty() else "지난번에는 굽지 않았어요"
+	return "지난번 %d개 구워 %d개 팔았어요%s" % [int(by["made"]), int(by["sold"]), "\n%s에 다 팔렸어요" % Bakery.clock_words(float(by["out"])) if float(by["out"]) >= 0.0 else ""]
 
 
 # === INGREDIENTS ===
@@ -332,7 +400,7 @@ func _build_lab_tab() -> void:
 
 func _build_lab() -> void:
 	if trial.keys() != Diner.here.made_of.map(func(m): return m[0]):
-		trial = {"coat": "crispy", "sauce": "none", "topping": "none"} if Diner.here.sector == Diner.sector else {"base": "espresso", "milk": "none", "flavor": "citrus"}
+		trial = Diner.here.first_try.duplicate()
 	var d := trial
 	var head := _row(14)
 	_card("#ffe3a8").add_child(head)
@@ -404,7 +472,7 @@ func _build_lab() -> void:
 			if Diner.here.name_error(name_edit.text, old) != "":
 				GameState.toast_emitted.emit(Diner.here.name_error(name_edit.text, old))
 			elif Diner.here.put_on_menu(d, name_edit.text, old):
-				GameState.toast_emitted.emit("메뉴판에 「%s」을(를) 올렸어요!" % name_edit.text)
+				GameState.toast_emitted.emit("메뉴판에 「%s」을(를) 올렸어요!%s" % [name_edit.text, Diner.here.words.get("added", "")])
 				tasters = []
 				typed = ""
 				basket = Diner.here.advised()
@@ -418,7 +486,7 @@ func _build_market_tab() -> void:
 	var all: Array = Diner.here.real["questions"]
 	var q: Dictionary = all[0]
 	if all.size() > 1:
-		_text(content_box, "손님은 카페에 가는 이유에 따라 AI에게 서로 다른 질문을 합니다. 그래서 순위도 저마다 다릅니다.", 12, "#57534e")
+		_text(content_box, "손님은 가게에 오는 이유에 따라 AI에게 서로 다른 질문을 합니다. 그래서 순위도 저마다 다릅니다.", 12, "#57534e")
 		var tabs := HFlowContainer.new()
 		tabs.add_theme_constant_override("h_separation", 6)
 		tabs.add_theme_constant_override("v_separation", 6)

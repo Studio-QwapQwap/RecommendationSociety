@@ -1,6 +1,6 @@
 extends Node
 ## Plays the chicken shop (or with --cafe the café) for real: walks to every job on screen, day after day, saves and reopens halfway.
-## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook] [--new] [--seed=5] [--cafe] [--stop=order]
+## Run: godot --path . --fixed-fps 60 res://tests/play_diner.tscn -- --out=<dir> [--days=3] [--react=0.4] [--cook] [--new] [--seed=5] [--cafe] [--bakery] [--stop=order]
 ## --new: somebody who has never played: slow, and takes any of the jobs on offer, not the most pressing one
 ## (use a separate APPDATA: it overwrites the save)
 
@@ -11,6 +11,7 @@ var react := 0.4 # seconds a person needs to see the next job and press it
 var with_cook := false
 var setup := false
 var cafe := false
+var bakery := false
 var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
@@ -38,6 +39,8 @@ func _ready() -> void:
 			chain = a.trim_prefix("--chain=")
 		elif a == "--setup":
 			setup = true
+		elif a == "--bakery":
+			bakery = true
 		elif a == "--cafe":
 			cafe = true
 		elif a == "--cook":
@@ -47,16 +50,16 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
+	main.title_screen.start_new_shop_requested.emit("bakery" if bakery else ("coffee" if cafe else "chicken"), "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
 	if setup:
 		await _set_up()
 	Diner.here.skip_setup()
 	add_child(watch)
 	watch.world = main.world
-	_check(main.world is CafeWorld if cafe else main.world is DinerWorld, "the restaurant has its own floor")
+	_check(main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
 	await _shot("00_morning")
-	for tab in ["hq", "food", "menu", "lab", "market", "people", "staff", "decor"]:
+	for tab in ["hq", "dough", "food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
 		await _shot("0_" + tab)
 	if not beginner and chain == "":
@@ -126,6 +129,15 @@ func _set_up() -> void:
 
 func _new_dish() -> void:
 	main.office_pc.open_modal("lab")
+	if bakery:
+		var like := {"dough": "butter", "filling": "redbean"}
+		Bakery.buy({"dough_butter": 1, "redbean": 1})
+		main.office_pc.tasters = Bakery.try_out(like)
+		main.office_pc.refresh()
+		_check(main.office_pc.tasters.size() == 3, "three people taste the new bread")
+		await _shot("0_lab2")
+		_check(Bakery.put_on_menu(like, "앙버터빵", ""), "a new bread takes the empty line")
+		return
 	if cafe:
 		main.office_pc.tasters = Cafe.try_out({"base": "espresso", "milk": "none", "flavor": "citrus"})
 		main.office_pc.refresh()
@@ -174,6 +186,15 @@ func _day(day: int) -> void:
 				await _once("5_sign_" + str(t["sign"]))
 		if cafe and Cafe.machines.values().any(func(m): return not m["cups"].is_empty() and Cafe.shot_state(m["t"]) == "good"):
 			await _once("6_shot")
+		if bakery:
+			if Bakery.ovens.values().any(func(o): return o.has("menu") and Bakery.cook_state(o["t"]) == "good"):
+				await _once("6_oven")
+			if Bakery.tally["sale"] and Bakery.seconds > 245.0:
+				await _once("8_sale")
+			if Bakery.me["hands"].has("menu"):
+				await _once("7_bread")
+			if Bakery.line().size() > 1:
+				await _once("8_line")
 		if cafe and Cafe.plates.size() > 1:
 			await _once("7_pickup")
 		if Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
@@ -209,6 +230,8 @@ func _day(day: int) -> void:
 	if chain != "":
 		print("HQ rank after %d %s royalty %d support %d checks %s" % [Diner.hq_rank(), Diner.hq(), r["royalty_cost"], r["support"], Diner.inspection()])
 	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.here.seconds, r["news"]])
+	if bakery:
+		print("     buns %d over %d unbaked %d soldout %d missed %d bell %d bargain %d ai %d revenue %d goods %d by %s" % [r["buns"], r["over"], r["unbaked"], r["sold_out"], r["missed"], r["bell"], r["bargain"], r["ai_sales"], r["gross_revenue"], r["goods_cost"], Bakery.kept()["past"]])
 	if cafe:
 		print("     cups %d extra %d takeout %d desserts %d case/seat %d ai %d revenue %d goods %d" % [r["cups"], r["extra"], r["takeout"], r["desserts"], r["lost_to_case"] + r["lost_to_seat"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	await _wait(0.5)
@@ -229,6 +252,14 @@ func _day(day: int) -> void:
 	await _once("92_order")
 	if chain != "":
 		await _once("92_evening%d" % day)
+	if bakery: # follows the advice while there is one, then looks at what was sold
+		for d in Bakery.kept()["menu"]:
+			var by: Dictionary = Bakery.kept()["past"].get(d["id"], {})
+			var sold := int(by.get("sold", 8))
+			Bakery.set_trays(d["id"], clampi(ceili(sold / 8.0) + int(float(by.get("out", -1.0)) >= 0.0), 1, 4))
+		print("     dough for tomorrow ", Bakery.kept()["dough"], " advice ", Bakery.good_trays())
+		main.office_pc.refresh()
+		main.office_pc.basket = Bakery.advised()
 	var basket: Dictionary = main.office_pc.basket
 	if Diner.here.basket_cost(basket) > 0:
 		_check(Diner.here.buy(basket), "the advised order fits the purse and the fridge")

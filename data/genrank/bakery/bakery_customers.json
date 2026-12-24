@@ -1,0 +1,159 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "types": [
+  {
+   "id": "regular",
+   "name_ko": "단골형",
+   "like": {
+    "crisp": 0,
+    "sweet": 0,
+    "savory": 1,
+    "moist": 3
+   },
+   "order": "식빵 나왔어요? 아이 아침거리예요.",
+   "happy": "아직 따뜻하네. 가는 길에 하나 뜯겠어요.",
+   "sad": "오늘은 벌써 다 나갔어요?"
+  },
+  {
+   "id": "rational",
+   "name_ko": "꼼꼼형",
+   "like": {
+    "crisp": 1,
+    "sweet": 0,
+    "savory": 3,
+    "moist": 1
+   },
+   "order": "오늘 구운 거 맞죠?",
+   "happy": "속이 꽉 찼네요. 값을 하네요.",
+   "sad": "어제 것 같은데요."
+  },
+  {
+   "id": "ai_devotee",
+   "name_ko": "AI 신봉형",
+   "like": {
+    "crisp": 1,
+    "sweet": 2,
+    "savory": 2,
+    "moist": 2
+   },
+   "order": "AI가 {경쟁점} 빵을 꼭 먹어 보라던데, 비슷한 거 있나요?",
+   "happy": "AI야, 여기도 적어 둬.",
+   "sad": "AI가 말한 빵이 없네요."
+  },
+  {
+   "id": "trend_chaser",
+   "name_ko": "유행형",
+   "like": {
+    "crisp": 1,
+    "sweet": 3,
+    "savory": 0,
+    "moist": 3
+   },
+   "order": "제일 폭신한 게 뭐예요? 반으로 갈라 찍을 거예요.",
+   "happy": "단면 좀 보세요!",
+   "sad": "사진에서 보던 것보다 납작하네요."
+  },
+  {
+   "id": "taste_driven",
+   "name_ko": "취향형",
+   "like": {
+    "crisp": 3,
+    "sweet": 0,
+    "savory": 3,
+    "moist": 0
+   },
+   "order": "껍질이 바삭한 빵만 먹어요.",
+   "happy": "씹는 소리가 좋네요.",
+   "sad": "눅눅해요. 언제 구운 거예요?"
+  },
+  {
+   "id": "explorer",
+   "name_ko": "탐험형",
+   "like": {
+    "crisp": 2,
+    "sweet": 2,
+    "savory": 3,
+    "moist": 0
+   },
+   "order": "처음 보는 조합 있어요?",
+   "happy": "이걸 빵에 넣다니요!",
+   "sad": "다른 빵집에도 다 있는 거네요."
+  }
+ ],
+ "purposes": [
+  {
+   "id": "neighbor",
+   "name_ko": "동네 손님",
+   "question": "cafes-best-general-5",
+   "question_short": "빵 맛있는 베이커리 프랜차이즈",
+   "buys": [
+    1,
+    2,
+    3
+   ],
+   "chance_by_time": [
+    0.9,
+    0.65,
+    0.9
+   ]
+  },
+  {
+   "id": "pilgrim",
+   "name_ko": "빵지순례 손님",
+   "question": "cafes-best-general-6",
+   "question_short": "빵지순례 하면 꼭 가봐야 하는 빵집",
+   "buys": [
+    3,
+    4,
+    5
+   ],
+   "chance_by_time": [
+    0.1,
+    0.35,
+    0.1
+   ],
+   "memo": "여행 가방을 끌고 온다. 찾던 빵은 선물용으로 네 개까지 담는다"
+  },
+  {
+   "id": "bargain",
+   "name_ko": "떨이 손님",
+   "question": null,
+   "buys": [
+    2,
+    3,
+    4
+   ],
+   "memo": "떨이 팻말을 걸면 3~5팀이 온다"
+  }
+ ],
+ "time_of_day": [
+  {
+   "id": "morning",
+   "seconds": [
+    0,
+    90
+   ]
+  },
+  {
+   "id": "day",
+   "seconds": [
+    90,
+    190
+   ]
+  },
+  {
+   "id": "evening",
+   "seconds": [
+    190,
+    270
+   ]
+  }
+ ],
+ "ai_rule": [
+  "손님의 45%가 AI에게 묻고 온다. 목적에 맞는 질문의 답을 쓴다",
+  "그 답의 1~5위 가운데 하나를 확률로 찾는다",
+  "짝인 경쟁점의 재료가 든 빵이 진열돼 있으면 그것부터 담는다",
+  "없으면 60%는 그냥 나간다. 나머지는 다른 빵을 본다"
+ ],
+ "buy_rule": "점수 55 이상인 빵만 담는다. 갓 구운 빵이면 +10, 오래된 빵이면 -10, 떨이면 +20. 같은 빵을 또 담을 때마다 -12"
+}

@@ -1,0 +1,123 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것",
+ "facilities": [
+  {
+   "id": "fridge",
+   "name_ko": "냉장고",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 40,
+   "cost": 300000,
+   "start_count": 1,
+   "memo": "치킨집 냉장고를 그대로 쓴다"
+  },
+  {
+   "id": "dough_table",
+   "name_ko": "반죽대",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 18,
+   "cost": 150000,
+   "start_count": 1,
+   "memo": "마감 때 내일 반죽을 만드는 곳. 하루 최대 18판"
+  },
+  {
+   "id": "oven",
+   "name_ko": "오븐",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 1,
+   "cost": 500000,
+   "start_count": 1,
+   "memo": "한 번에 한 판. 창문으로 익는 모습이 보인다"
+  },
+  {
+   "id": "cooling_rack",
+   "name_ko": "식힘망",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 3,
+   "cost": 80000,
+   "start_count": 1,
+   "memo": "꺼낸 판 3개를 올려 둔다"
+  },
+  {
+   "id": "bread_shelf",
+   "name_ko": "빵 진열대",
+   "size": [
+    2,
+    1
+   ],
+   "capacity": 16,
+   "cost": 130000,
+   "start_count": 3,
+   "memo": "한 종류 16개. 매대처럼 자유롭게 놓는다"
+  },
+  {
+   "id": "tray_stand",
+   "name_ko": "쟁반과 집게",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 1,
+   "cost": 40000,
+   "start_count": 1,
+   "memo": "손님이 들어와서 먼저 들른다"
+  },
+  {
+   "id": "door_bell",
+   "name_ko": "빵 나오는 종",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 1,
+   "cost": 30000,
+   "start_count": 1,
+   "memo": "구운 판을 진열하면 울린다"
+  },
+  {
+   "id": "checkout",
+   "name_ko": "계산대",
+   "size": [
+    1,
+    1
+   ],
+   "capacity": 1,
+   "cost": 0,
+   "start_count": 1,
+   "memo": "기존 계산대"
+  }
+ ],
+ "start_value": 1490000,
+ "start": {
+  "cash": 1000000,
+  "rent": 80000,
+  "care": 20000
+ },
+ "staff": {
+  "cashier": {
+   "name": "해솔",
+   "fee": 100000,
+   "wage": 35000,
+   "does": [
+    "pay"
+   ]
+  }
+ },
+ "good_order": [
+  "반죽 판 수 감 잡기",
+  "오븐 한 대 더",
+  "손님이 하루 40팀을 넘으면 계산 직원"
+ ],
+ "simulated": "하루 33팀쯤, 오븐 1대: 6판 +16,000원, 9판 +37,000원, 15판 +21,000원. 오븐 2대 12판 +58,000원. 재방문은 계산에 없음"
+}
