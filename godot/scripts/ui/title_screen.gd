@@ -11,6 +11,8 @@ var main_menu_layer: Control
 var deed_layer: Control
 
 var btn_continue: Button
+var replace_layer: Control # asks before a new shop takes the place of the saved one
+var replace_lbl: Label
 var board: PanelContainer
 var left_col: VBoxContainer
 var footer: Label
@@ -59,6 +61,7 @@ func _ready() -> void:
 
 	_build_main_title_layer()
 	_build_new_shop_deed_layer()
+	_build_replace_layer()
 	refresh_save_state()
 
 
@@ -111,6 +114,7 @@ func show_title() -> void:
 	visible = true
 	main_menu_layer.visible = true
 	deed_layer.visible = false
+	replace_layer.visible = false
 	refresh_save_state()
 
 
@@ -118,6 +122,7 @@ func show_deed() -> void:
 	visible = true
 	main_menu_layer.visible = false
 	deed_layer.visible = true
+	replace_layer.visible = false
 	chain_draw = randi_range(1, 1 << 30)
 	selected_chain = ""
 	_refresh_deed_ui()
@@ -130,17 +135,70 @@ func refresh_save_state() -> void:
 		btn_continue.visible = has_s
 	if continue_meta_lbl:
 		continue_meta_lbl.visible = has_s
-		if has_s:
-			var f := FileAccess.open(GameState.SAVE_PATH, FileAccess.READ)
-			if f:
-				var parsed = JSON.parse_string(f.get_as_text())
-				f.close()
-				if typeof(parsed) == TYPE_DICTIONARY and parsed.has("shop_name"):
-					continue_meta_lbl.text = "%d일차  ·  %s  ·  ₩%s" % [
-						int(parsed.get("day", 1)),
-						str(parsed.get("shop_name", "")),
-						GameState.format_won(int(parsed.get("cash", 0))),
-					]
+		if saved_shop() != "":
+			continue_meta_lbl.text = saved_shop()
+
+
+## Day, name and money of the saved shop, "" when there is none or it cannot be read.
+func saved_shop() -> String:
+	var f := FileAccess.open(GameState.SAVE_PATH, FileAccess.READ) if GameState.has_save() else null
+	var parsed = JSON.parse_string(f.get_as_text()) if f else null
+	if not parsed is Dictionary or not parsed.has("shop_name"):
+		return ""
+	return "%d일차  ·  %s  ·  ₩%s" % [int(parsed.get("day", 1)), str(parsed["shop_name"]), GameState.format_won(int(parsed.get("cash", 0)))]
+
+
+## There is one save only: signing for a new shop would wipe the old one without a word.
+func _build_replace_layer() -> void:
+	replace_layer = Control.new()
+	replace_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	replace_layer.visible = false
+	add_child(replace_layer)
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.08, 0.05, 0.04, 0.72)
+	replace_layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	replace_layer.add_child(center)
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fdf8ee"), Color("#b84c29"), 10, 3, 16))
+	center.add_child(sheet)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(320, 0)
+	v.add_theme_constant_override("separation", 10)
+	sheet.add_child(v)
+	for line in [["하던 가게가 있어요", 18, "#1c1917"], ["", 14, "#b84c29"], ["새 가게를 열면 이 가게의 저장이 지워져요.\n지운 가게는 되돌릴 수 없어요.", 13, "#57534e"]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size = Vector2(320, 0)
+		UiStyle.set_font(l, line[1])
+		l.add_theme_color_override("font_color", Color(line[2]))
+		v.add_child(l)
+		if line[0] == "":
+			replace_lbl = l
+	for choice in [["하던 가게 이어하기", "#5cae4b", "#fffdf9"], ["지우고 새 가게 열기", "#b84c29", "#fffdf9"], ["돌아가기", "#e7dfd0", "#1c1917"]]:
+		var b := Button.new()
+		b.text = choice[0]
+		b.custom_minimum_size = Vector2(0, 42)
+		UiStyle.style_button(b, Color(choice[1]), Color(choice[2]), Color.TRANSPARENT, 14, 6)
+		b.pressed.connect(func():
+			replace_layer.visible = false
+			SoundFx.play_click()
+			match choice[0]:
+				"하던 가게 이어하기":
+					continue_shop_requested.emit()
+				"지우고 새 가게 열기":
+					_sign()
+		)
+		v.add_child(b)
+
+
+func _sign() -> void:
+	SoundFx.play_doorbell()
+	start_new_shop_requested.emit(selected_sector_id, shop_name_input.text, "franchise:%s:%d" % [selected_chain, chain_draw] if chain_box.visible else selected_startup_type, selected_use_test)
 
 
 func _build_main_title_layer() -> void:
@@ -530,8 +588,12 @@ func _build_new_shop_deed_layer() -> void:
 	open_b.custom_minimum_size = Vector2(220, 46)
 	UiStyle.style_button(open_b, Color("#b84c29"), Color("#fffdf9"), Color("#7c2d12"), 15, 6)
 	open_b.pressed.connect(func():
-		SoundFx.play_doorbell()
-		start_new_shop_requested.emit(selected_sector_id, shop_name_input.text, "franchise:%s:%d" % [selected_chain, chain_draw] if chain_box.visible else selected_startup_type, selected_use_test)
+		if GameState.has_save():
+			SoundFx.play_click()
+			replace_lbl.text = saved_shop() if saved_shop() != "" else "저장된 가게"
+			replace_layer.visible = true
+		else:
+			_sign()
 	)
 	foot.add_child(open_b)
 	UiStyle.pass_drags(v)

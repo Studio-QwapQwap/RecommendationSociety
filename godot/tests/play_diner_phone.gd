@@ -23,6 +23,9 @@ func _play() -> void:
 		await _press(" · 3위")
 	await _shot("01_deed")
 	await _press("계약 날인")
+	if main.title_screen.replace_layer.visible:
+		await _shot("02_replace")
+		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
 	_check(Diner.on() and Diner.here == (Cafe if cafe else Diner), "the shop opened")
 	await _shot("02_shop")

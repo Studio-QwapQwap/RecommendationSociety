@@ -33,6 +33,9 @@ func _play() -> void:
 	await _press("새 가게 열기")
 	await _shot("02_deed")
 	await _press("계약 날인")
+	if main.title_screen.replace_layer.visible:
+		await _shot("02_replace")
+		await _press("지우고 새 가게 열기")
 	await _shot("03_shop")
 	_check(int(gs.data.get("day", 0)) == 1, "shop started")
 

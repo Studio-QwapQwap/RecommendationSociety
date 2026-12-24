@@ -45,6 +45,8 @@ func _play() -> void:
 		await _click_button("테스트 스냅샷")
 	await _shot("00_deed")
 	await _click_button("계약 날인")
+	if main.title_screen.replace_layer.visible:
+		await _click_button("지우고 새 가게 열기")
 	_check(gs.is_measured_shop() == use_real, "shop runs on %s" % gs.data_label())
 	_check(int(gs.data.get("day", 0)) == 1, "new shop starts on Day 1")
 	var d1_week := str(gs.data["active_edition_week"])
