@@ -80,7 +80,9 @@ func _build_hq_tab() -> void:
 		roundi(at.royalty_rate() * 100), roundi((float(rules["supply"]) - 1.0) * 100)], 13, "#5b3426")
 
 	if at.lent_until() > 0:
-		_text(_card("#e6f4dd"), "본사 주방 직원이 %d일차까지 무료로 일해 줘요. 그 뒤에는 직접 고용할 수 있어요." % at.lent_until(), 12, "#5b3426")
+		_text(_card("#e6f4dd"), "본사 주방 직원이 %d일차까지 무료로 일해 줘요. 그 뒤에는 %s" % [at.lent_until(), "하루 ₩%s에 계속 함께할 수 있어요. 나머지는 본사가 내요." % GameState.format_won(at.wage_of(at.role)) if at.wage_of(at.role) < int(MarketRules.STAFF[at.role]["wage"]) else "직접 고용할 수 있어요."], 12, "#5b3426")
+	elif float(at.hq().get("wage_share", 0.0)) > 0.0:
+		_text(_card("#e6f4dd"), "본사가 주방 직원 일급의 %d%%를 내요. 우리 가게는 하루 ₩%s만 내면 돼요." % [roundi(float(at.hq()["wage_share"]) * 100), GameState.format_won(at.wage_of(at.role))], 12, "#5b3426")
 	var special := VBoxContainer.new()
 	special.add_theme_constant_override("separation", 6)
 	if at.event_on(day):

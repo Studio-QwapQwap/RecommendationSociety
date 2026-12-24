@@ -67,7 +67,7 @@ func _ready() -> void:
 		gs.hire_staff(Diner.here.role)
 	for day in range(1, days + 1):
 		await _day(day)
-	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000), "the shop makes money")
+	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000) - (150000 if with_cook else 0), "the shop makes money")
 	print(watch.report())
 	_check(watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
@@ -237,6 +237,36 @@ func _day(day: int) -> void:
 	main.office_pc.close_modal()
 	await _wait(0.2)
 	_check(not Diner.here.kept()["evening"], "it is morning again")
+	if Diner.here.short_of_hands() and Diner.here.lent_until() == 0:
+		await _find_help()
+
+
+## The morning after the kitchen fell short: a button leads straight to where people are hired.
+func _find_help() -> void:
+	await _wait(0.5)
+	await _once("95_help")
+	var b: Array = main.quick_actions_v.get_children().filter(func(n): return n is Button and n.text.contains("직원 구하러"))
+	_check(b.size() == 1, "a button says that a hand is missing")
+	if b.is_empty():
+		return
+	b[0].pressed.emit()
+	for i in range(60):
+		await _wait(0.1)
+		if main.office_pc.visible:
+			break
+	_check(main.office_pc.visible and main.office_pc.active_tab == "staff", "it opens the page for hiring")
+	await _once("96_staff")
+	var before := int(GameState.data["cash"])
+	var fee := Diner.here.fee_of(Diner.here.role)
+	_check(GameState.hire_staff(Diner.here.role) and int(GameState.data["cash"]) == before - fee, "the fee is what the page says")
+	print("HIRED fee %d wage %d" % [fee, Diner.here.costs()["wages"]])
+	with_cook = true
+	if chain != "":
+		main.office_pc.open_modal("hq")
+		await _once("97_hq")
+	main.office_pc.close_modal()
+	await _wait(0.4)
+	_check(not Diner.here.short_of_hands(), "the reminder is gone")
 
 
 func _grow() -> void:

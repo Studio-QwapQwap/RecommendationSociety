@@ -104,6 +104,7 @@ func _ready() -> void:
 
 func _listen_to_world() -> void:
 	world.request_open_office_pc.connect(func(): office_pc.open_modal("order"))
+	world.request_office_tab.connect(func(tab: String): office_pc.open_modal(tab))
 	world.request_open_shelf.connect(func(shelf): shelf_modal.open_modal(shelf))
 	world.request_open_checkout.connect(func(): checkout_pos.open_modal())
 	world.nearby_prompt_changed.connect(_on_nearby_prompt_changed)
@@ -781,7 +782,7 @@ func _diner_actions() -> void:
 	var jobs: Array = []
 	if GameState.build_mode == "none" and GameState.is_open:
 		jobs = world.actions()
-	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.here.runs_short(), Diner.here.setup_step()])
+	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.here.runs_short(), Diner.here.short_of_hands(), Diner.here.setup_step()])
 	if key == quick_actions_key:
 		return
 	quick_actions_key = key
@@ -793,14 +794,17 @@ func _diner_actions() -> void:
 			jobs = [{"id": setup, "label": {"put": "상자 풀고 놓기", "practice": "옆 가게 사장님 맞이하기", "pc": "발주 PC 켜기", "door": "가게 문 열기"}[setup]}]
 			if setup in ["put", "practice"]:
 				jobs.append({"id": "skip", "label": "알아서 놓아 주세요"})
-	elif not GameState.is_open and GameState.build_mode == "none" and Diner.here.runs_short() != "":
-		jobs = [{"id": "fridge", "label": Diner.here.runs_short()}]
+	elif not GameState.is_open and GameState.build_mode == "none":
+		if Diner.here.runs_short() != "":
+			jobs.append({"id": "fridge", "label": Diner.here.runs_short()})
+		if Diner.here.short_of_hands():
+			jobs.append({"id": "help", "label": "일손이 모자라요. 직원 구하러 가기"})
 	for t in jobs:
 		var b := Button.new()
 		b.text = t["label"]
 		UiStyle.style_button(b, Color(TASK_COLORS.get(t["id"], "#d97706")), Color.WHITE, Color(TASK_COLORS.get(t["id"], "#d97706")).darkened(0.25), 13)
 		b.pressed.connect(func():
-			if t["id"] in ["fridge", "pc", "door"]:
+			if t["id"] in ["fridge", "pc", "door", "help"]:
 				world.walk_and_do(t["id"])
 			elif t["id"] == "put":
 				Diner.here.next_box()

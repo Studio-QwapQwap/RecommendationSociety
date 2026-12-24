@@ -413,6 +413,9 @@ func walk_and_do(spot: String) -> void:
 		var id: String = Diner.here.pieces("kit_fridge")[0]["id"]
 		player.follow_path(find_path(player.position, stands[id]), func(): request_open_office_pc.emit())
 		return
+	if spot == "help" and not player.input_blocked: # to the PC, straight to where people are hired
+		player.follow_path(find_path(player.position, pc_pos + Vector2(-12, 20)), func(): request_office_tab.emit("staff"))
+		return
 	super(spot)
 
 

@@ -4,6 +4,7 @@ class_name ShopWorld
 ## Unified 3/4 oblique top-down tiles, Y-sorted furniture & characters, soft 2D lamps & day->sunset lighting.
 
 signal request_open_office_pc
+signal request_office_tab(tab: String)
 signal request_open_checkout
 signal request_open_shelf(shelf: Dictionary)
 signal nearby_prompt_changed(prompt: String)

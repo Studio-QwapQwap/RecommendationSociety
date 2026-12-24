@@ -659,6 +659,7 @@ func _judge(team: Dictionary, cup: Dictionary) -> void:
 		team["cold"] = true
 	if fault > 0.0:
 		team["fault"] = shot_state(cup["shot"]) if team.get("fault", "") != "burnt" else "burnt"
+	team["late"] = team.get("late", false) or team["wait"] > patience("very_long")
 	n -= float(book["wait"]["very_long_loss"]) if team["wait"] > patience("very_long") else (float(book["wait"]["long_loss"]) if team["wait"] > patience("long") else 0.0)
 	team["slow"] = team.get("slow", false) or team["wait"] > patience("long")
 	n -= 10.0 if team["hoped"] and cup == team["cups"][0] else 0.0
@@ -711,6 +712,7 @@ func _leave_happy(team: Dictionary) -> void:
 	_add_up(team)
 	var mood := verdict(team)
 	tally["scores"].append(int(team["score"]))
+	tally["late"] = int(tally.get("late", 0)) + int(team.get("late", false))
 	var by_ai := str(team["ask"].get("rival", "")) != ""
 	var story := ""
 	if team["hoped"]:

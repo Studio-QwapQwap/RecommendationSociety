@@ -498,7 +498,9 @@ func _build_staff_tab() -> void:
 		card.add_child(h)
 		h.add_child(UiStyle.make_picture(PixelArt.get_character_frames("staff-" + role_info[0]).get_frame_texture("idle_down", 0), 2))
 		var l := Label.new()
-		l.text = "%s · 계약금 ₩%s · 일급 ₩%s\n%s" % [role_info[1], GameState.format_won(MarketRules.STAFF[role_info[0]]["fee"]), GameState.format_won(MarketRules.STAFF[role_info[0]]["wage"]), role_info[2]]
+		l.text = "%s · 계약금 ₩%s · 일급 ₩%s\n%s" % [role_info[1], GameState.format_won(Diner.here.fee_of(role_info[0]) if Diner.on() else MarketRules.STAFF[role_info[0]]["fee"]), GameState.format_won(Diner.here.wage_of(role_info[0]) if Diner.on() else MarketRules.STAFF[role_info[0]]["wage"]), role_info[2]]
+		if Diner.on() and Diner.here.wage_of(role_info[0]) < int(MarketRules.STAFF[role_info[0]]["wage"]):
+			l.text += "\n본사가 계약금을 내고 일급의 %d%%를 나눠 내요." % roundi(float(Diner.here.hq()["wage_share"]) * 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
 		UiStyle.set_font(l, 12)

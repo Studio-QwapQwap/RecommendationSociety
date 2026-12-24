@@ -11,6 +11,7 @@ signal must_choose(team: Dictionary) # their AI's favourite is not on our menu: 
 signal delivered(goods: Array) # [[ingredient id, how many]]
 
 const SECTOR := "chicken"
+const CROWD := 12 # teams a day from which a cook is a great help
 const CREDIT := 300000 # what the wholesaler lets a short shop owe
 
 var here: Eatery:
@@ -340,6 +341,7 @@ func _sign_with(id: String) -> void:
 	for d in menu:
 		d["price"] = fair_price(d)
 	kept().merge({"hq": {"id": id, "load": 1, "event": true, "warned": false, "lorry_day": 1}, "menu": menu}, true)
+	hq()["wage_share"] = wage_share(hq_rank())
 	GameState.data["cash"] = int(GameState.data["cash"]) - joining_fee(hq_rank())
 	var lent := lent_days(hq_rank())
 	if lent > 0:
@@ -357,6 +359,21 @@ func _sign_with(id: String) -> void:
 ## A well-known chain fills the shop from the first day, so it lends a cook for that long, at its own cost.
 func lent_days(place: int) -> int:
 	return int(book["franchise"]["lent_cook"][place - 1]) if place > 0 else 0
+
+
+## The part of a cook's pay a well-known chain goes on paying for as long as the contract runs: its name brings more
+## guests than one pair of hands can serve. Settled at signing, whatever the AIs say later.
+func wage_share(place: int) -> float:
+	return float(book["franchise"]["wage_share"][place - 1]) if place > 0 else 0.0
+
+
+## What somebody costs this shop a day, and to hire. Whoever the chain helps to pay needs no hiring fee either.
+func wage_of(who: String) -> int:
+	return roundi(int(MarketRules.STAFF[who]["wage"]) * (1.0 - (float(hq().get("wage_share", 0.0)) if who == role else 0.0)))
+
+
+func fee_of(who: String) -> int:
+	return 0 if who == role and float(hq().get("wage_share", 0.0)) > 0.0 else int(MarketRules.STAFF[who]["fee"])
 
 
 ## The last day the head office's cook works here, 0 when the shop has none on loan.
@@ -381,10 +398,10 @@ func chains(draw: int, use_test_data: bool) -> Array:
 	GameState.data = {"use_test_data": use_test_data, "diner": {"owners": _owners(rng)}}
 	var first: Array = _snapshot()["entries"]
 	GameState.data = before
-	var out: Array = first.map(func(e): return {"id": e["entity_id"], "place": int(e["rank"]), "fee": joining_fee(int(e["rank"])), "lent": lent_days(int(e["rank"]))})
+	var out: Array = first.map(func(e): return {"id": e["entity_id"], "place": int(e["rank"]), "fee": joining_fee(int(e["rank"])), "lent": lent_days(int(e["rank"])), "share": wage_share(int(e["rank"]))})
 	for r in book["rivals"]:
 		if not out.any(func(o): return o["id"] == r["id"]):
-			out.append({"id": r["id"], "place": 0, "fee": joining_fee(0), "lent": lent_days(0)})
+			out.append({"id": r["id"], "place": 0, "fee": joining_fee(0), "lent": lent_days(0), "share": 0.0})
 	return out
 
 
@@ -1396,6 +1413,7 @@ func rate(team: Dictionary, plate: Dictionary) -> int:
 	n -= float(book["cold"]["loss"]) if _is_cold(team["menu"], plate) else 0.0
 	n -= float(book.get("orders", {}).get("missing_loss", 0)) if team.get("missing", false) else 0.0
 	n += float(book["effects"]["share"]["score"]) if str(team["friend"]) != "" and has_effect(team["menu"], "share") else 0.0
+	team["late"] = team["wait"] > patience("very_long")
 	n -= float(book["wait"]["very_long_loss"]) if team["wait"] > patience("very_long") else (float(book["wait"]["long_loss"]) if team["wait"] > patience("long") else 0.0)
 	n -= 10.0 if team["hoped"] else 0.0
 	var decor := {}
@@ -1474,6 +1492,7 @@ func _pay(team: Dictionary) -> void:
 	tally["revenue"] += gain
 	tally["sold"] += 1
 	tally["scores"].append(int(team["score"]))
+	tally["late"] = int(tally.get("late", 0)) + int(team.get("late", false))
 	if not str(team["ask"].get("rival", "")) == "":
 		tally["ai"] += 1
 	var d := dish(team["menu"])
@@ -1532,7 +1551,7 @@ func _remember(team: Dictionary, mood: String) -> void:
 func costs() -> Dictionary:
 	var wages := 0
 	for s in GameState.data["staff"]:
-		wages += 0 if s.has("lent_until") else int(MarketRules.STAFF[s["role"]]["wage"])
+		wages += 0 if s.has("lent_until") else wage_of(s["role"])
 	return {"rent": roundi(int(book["start"]["rent"]) * (float(book["first_days"]["rent"]) if first_days() else 1.0)), "care": int(book["start"]["care"]), "wages": wages}
 
 
@@ -1577,7 +1596,7 @@ func close_day() -> Dictionary:
 		"gross_revenue": tally["revenue"], "goods_cost": tally["cost"], "rent_cost": c["rent"], "staff_cost": c["care"] + c["wages"],
 		"net_profit": profit, "ending_cash": int(GameState.data["cash"]), "mean_score": roundi(mean), "news": news,
 		"lost_to_line": tally["line"], "lost_to_wait": tally["left"], "lost_to_menu": tally["none"], "tossed": tally["burnt"], "ai_sales": tally["ai"],
-		"royalty_cost": royalty, "support": int(tally.get("support", 0)), "sides": int(tally.get("sides", 0)), "drinks": int(tally.get("drinks", 0)),
+		"late": int(tally.get("late", 0)), "royalty_cost": royalty, "support": int(tally.get("support", 0)), "sides": int(tally.get("sides", 0)), "drinks": int(tally.get("drinks", 0)),
 	}
 	GameState.data["receipts"].append(receipt)
 	return receipt
@@ -1610,21 +1629,34 @@ func _settle_with_hq(day: int, news: Array) -> int:
 ## Says when a hand in the kitchen would have been worth its pay, and when the borrowed one goes home.
 func _talk_of_help(day: int, news: Array) -> void:
 	var job: Dictionary = MarketRules.STAFF[role]
-	var pay := "하루 ₩%s" % GameState.format_won(int(job["wage"]))
+	var wage := wage_of(role)
+	var pay := "하루 ₩%s" % GameState.format_won(wage)
+	kept()["help"] = false
 	if lent_until() > 0:
 		if day >= lent_until():
 			GameState.data["staff"] = GameState.data["staff"].filter(func(s): return not s.has("lent_until"))
-			news.append("본사가 보내 준 %s 지원은 오늘까지예요. 계속 함께하려면 사무실 '직원 채용'에서 고용하세요. (%s)" % [job["title"], pay])
+			# With this many guests one pair of hands is not enough; with fewer the shopkeeper should see for themself first
+			kept()["help"] = tally["visitors"] >= CROWD
+			news.push_front("본사가 보내 준 %s 지원은 오늘까지예요. %s (%s%s)" % [job["title"],
+				"오늘 손님이 %d팀이라 혼자서는 벅차요. 사무실 '직원 채용'에서 계속 함께하세요." % tally["visitors"] if kept()["help"] else "내일은 혼자 해 보고, 벅차면 사무실 '직원 채용'에서 고용하세요.",
+				pay, ", 나머지는 본사가 내요" if wage < int(job["wage"]) else ""])
 		return
 	if GameState.has_staff(role):
 		return
 	var lost: int = tally["line"] + tally["left"]
 	var past: Array = GameState.data["receipts"]
-	if past.is_empty() or _missed(lost, tally["revenue"] - tally["cost"], tally["sold"]) <= int(job["wage"]):
+	var late := int(tally.get("late", 0))
+	if past.is_empty() or not _too_much(lost, late, tally["revenue"] - tally["cost"], tally["sold"], wage):
 		return
 	var y: Dictionary = past[-1] # one crowded day is no reason to hire: it has to happen two days running
-	if _missed(int(y["lost_to_line"]) + int(y["lost_to_wait"]), int(y["gross_revenue"]) - int(y["goods_cost"]), int(y["sold_count"])) > int(job["wage"]):
-		news.append("이틀째 일손이 모자라요. 오늘은 %d팀을 놓쳤어요. 사무실 '직원 채용'에서 도와줄 사람을 구할 수 있어요. (%s, %s)" % [lost, job["title"], pay])
+	if _too_much(int(y["lost_to_line"]) + int(y["lost_to_wait"]), int(y.get("late", 0)), int(y["gross_revenue"]) - int(y["goods_cost"]), int(y["sold_count"]), wage):
+		kept()["help"] = true
+		news.push_front("이틀째 일손이 모자라요. 오늘은 %s. 사무실 '직원 채용'에서 도와줄 사람을 구할 수 있어요. (%s, %s)" % ["%d팀을 놓쳤어요" % lost if lost > 0 else "%d팀이 너무 오래 기다렸어요" % late, job["title"], pay])
+
+
+## Guests turned away are worth more than the pay, or a quarter of those who stayed waited far too long.
+func _too_much(lost: int, late: int, earned: int, sold: int, wage: int) -> bool:
+	return _missed(lost, earned, sold) > wage or (late >= 3 and late * 4 >= sold)
 
 
 ## What the teams that were turned away would have left in the till.
@@ -1803,6 +1835,11 @@ func _good_morning() -> String:
 ## What the shop will run out of today, "" when there is enough.
 func runs_short() -> String:
 	return "닭이 모자라요 (%d마리). 재료 사러 가기" % left("chicken") if left("chicken") < teams_today() and (hq().is_empty() or not kept()["evening"]) else ""
+
+
+## Whether the last days showed that the kitchen needs somebody, and nobody has been hired yet.
+func short_of_hands() -> bool:
+	return kept().get("help", false) and not GameState.has_staff(role)
 
 
 ## What the fridge says when somebody stands at it.

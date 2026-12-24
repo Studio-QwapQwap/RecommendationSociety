@@ -1334,7 +1334,7 @@ func hire_staff(role: String) -> bool:
 		if s["role"] == role:
 			toast_emitted.emit("이미 해당 직원이 근무 중입니다.")
 			return false
-	var fee := int(MarketRules.STAFF[role]["fee"])
+	var fee := Diner.here.fee_of(role) if Diner.on() else int(MarketRules.STAFF[role]["fee"])
 	if int(data["cash"]) < fee:
 		toast_emitted.emit("채용 계약금(₩%s)이 부족합니다." % format_won(fee))
 		return false
