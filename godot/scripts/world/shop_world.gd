@@ -14,6 +14,7 @@ const TILE := 16.0
 const FLOOR_ORIGIN := Vector2(40.0, 184.0)
 
 const DELIVERY_POS := Vector2(98.0, 166.0)
+const ROOM_DARK := 0.2 # how dim the room is before opening time
 const DOOR_POS := Vector2(320.0, 146.0)
 const INSIDE := Vector2(320.0, 160.0) # the first step inside the door
 const STREET_Y := 98.0 # where people walk past
@@ -59,6 +60,9 @@ var door_status_lbl: Label
 var wall_tile := "tile_wall"
 var pc_pos := OFFICE_PC_POS # where the office PC stands
 var door_plate: ColorRect
+var door_sign: Node2D # plate and words, turned over when the shop opens
+var sign_open := false # what the sign says; it turns a moment after the lights
+var room_dark: Array = [] # three strips over the room, taken away one after the other when the lights go on
 var evening_lights: Array = []
 var last_night: Node2D # stars and street light while people say what the week was like
 var consult_bubble: Sprite2D
@@ -342,9 +346,16 @@ func _build_static_backdrop() -> void:
 	_rect(bg_layer, Rect2(302, 122, 36, 30), Color("#d9c7ae"))
 	_rect(bg_layer, Rect2(302, 122, 5, 30), PixelArt.WOOD_MID)
 	_rect(bg_layer, Rect2(333, 122, 5, 30), PixelArt.WOOD_MID)
-	door_plate = _rect(bg_layer, Rect2(346, 131, 40, 11), PixelArt.TERRA_MID)
-	door_status_lbl = _make_world_label("", Vector2(346, 131), 7, Color.WHITE, Vector2(40, 11))
-	bg_layer.add_child(door_status_lbl)
+	door_sign = Node2D.new()
+	door_sign.position = Vector2(366, 136)
+	bg_layer.add_child(door_sign)
+	door_plate = _rect(door_sign, Rect2(-20, -5, 40, 11), PixelArt.TERRA_MID)
+	door_status_lbl = _make_world_label("", Vector2(-20, -5), 7, Color.WHITE, Vector2(40, 11))
+	door_sign.add_child(door_status_lbl)
+	for i in range(3):
+		var dark := _rect(fx_layer, Rect2([0, 213, 426][i], 124, [213, 213, 214][i], 100), Color(PixelArt.INK, 0.0))
+		dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		room_dark.append(dark)
 	for d in _wall_things():
 		_sprite(bg_layer, d[0], Vector2(d[1], d[2]))
 
@@ -738,11 +749,53 @@ func _refresh_dynamic_signs() -> void:
 	rival_sign.visible = rival > 0
 	rival_lbl.text = "%s %s원" % [GameState.short_name(top), GameState.format_won(rival)]
 	shop_sign_lbl.text = str(GameState.data["shop_name"])
-	door_plate.color = PixelArt.LEAF_MID if GameState.is_open else PixelArt.TERRA_MID
-	door_status_lbl.text = "영업 중" if GameState.is_open else "준비 중"
+	_write_door_sign()
+
+
+func _write_door_sign() -> void:
+	door_plate.color = PixelArt.LEAF_MID if sign_open else PixelArt.TERRA_MID
+	door_status_lbl.text = "영업 중" if sign_open else "준비 중"
+
+
+## Lights on from left to right, then the sign turns over and the bell rings. At closing time the other way round.
+func _open_or_close(open: bool) -> void:
+	sign_open = open
+	for i in range(3):
+		var strip := create_tween()
+		strip.tween_interval(0.16 * i if open else 0.5)
+		if open:
+			strip.tween_callback(SoundFx.play_click)
+			strip.tween_property(room_dark[i], "color:a", 0.0, 0.05)
+			strip.tween_property(room_dark[i], "color:a", ROOM_DARK * 0.6, 0.05) # a tube that flickers once
+		strip.tween_property(room_dark[i], "color:a", 0.0 if open else ROOM_DARK, 0.08 if open else 0.6)
+	var turn := create_tween()
+	turn.tween_interval(0.55 if open else 0.1)
+	turn.tween_property(door_sign, "scale:x", 0.0, 0.12)
+	turn.tween_callback(func():
+		_write_door_sign()
+		if open:
+			SoundFx.play_doorbell()
+			_say_open()
+	)
+	turn.tween_property(door_sign, "scale:x", 1.0, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _say_open() -> void:
+	var l := _make_world_label("영업 시작!", door_sign.position + Vector2(-50, -8), 11, Color("#fff0a0"), Vector2(100, 16))
+	l.add_theme_color_override("font_outline_color", PixelArt.INK)
+	l.add_theme_constant_override("outline_size", 10)
+	fx_layer.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 16.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 
 func _on_shop_started() -> void:
+	sign_open = GameState.is_open
+	for d in room_dark:
+		d.color.a = 0.0 if sign_open else ROOM_DARK
 	if player:
 		player.position = Vector2(320.0, 168.0)
 		player.facing = "down"
@@ -956,6 +1009,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	aim_camera(minf(delta, 0.1))
+	if GameState.is_open != sign_open and not GameState.data.is_empty():
+		_open_or_close(GameState.is_open)
+	for d in room_dark:
+		d.size.y = world_h() - 124.0
 	sign_clock += delta
 	if sign_clock > 6.0:
 		sign_clock = 0.0

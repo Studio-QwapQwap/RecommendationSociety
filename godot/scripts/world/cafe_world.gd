@@ -26,6 +26,7 @@ func _ready() -> void:
 	step_words = CAFE_WORDS
 	super()
 	Cafe.team_came.connect(_on_team_came)
+	Cafe.delivered.connect(_on_delivered)
 
 
 func plan() -> Dictionary:

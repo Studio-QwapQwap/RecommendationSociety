@@ -40,6 +40,7 @@ func _ready() -> void:
 	gauges.draw.connect(_draw_gauges)
 	fx_layer.add_child(gauges)
 	Diner.here.team_came.connect(_on_team_came)
+	Diner.here.delivered.connect(_on_delivered)
 
 
 ## The kitchen of this kind of restaurant, see Eatery.plan. Asked before a game is loaded too, so not through Diner.here.
@@ -280,6 +281,23 @@ func _new_guest() -> DinerGuest:
 	return DinerGuest.new()
 
 
+## What was ordered comes in through the door. It is in the fridge already, this only shows it.
+func _on_delivered(goods: Array) -> void:
+	var there := bodies.keys().filter(func(k): return _def(k) == "kit_fridge")
+	if there.is_empty():
+		return
+	for ch in ysort_layer.get_children():
+		if ch is Courier and ch.stage in ["wait", "in", "unpack"]:
+			ch.goods.append_array(goods)
+			return
+	var man := Courier.new()
+	man.world = self
+	man.goods = goods
+	man.fridge = there[0]
+	man.set_meta("fixture", true)
+	ysort_layer.add_child(man)
+
+
 func _on_team_came(team: Dictionary) -> void:
 	var from_left := randi() % 2 == 0
 	for i in range(1 if str(team["friend"]) == "" else 2):
@@ -485,8 +503,7 @@ func _refresh_dynamic_signs() -> void:
 		billboard_main_lbl.text += "  ·  우리 본사 %s" % ("%d위" % Diner.here.hq_rank() if Diner.here.hq_rank() > 0 else "순위 밖")
 	rival_sign.visible = false
 	shop_sign_lbl.text = str(GameState.data["shop_name"])
-	door_plate.color = PixelArt.LEAF_MID if GameState.is_open else PixelArt.TERRA_MID
-	door_status_lbl.text = "영업 중" if GameState.is_open else "준비 중"
+	_write_door_sign()
 
 
 func _process(delta: float) -> void:

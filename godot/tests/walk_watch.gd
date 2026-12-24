@@ -21,7 +21,7 @@ func _process(delta: float) -> void:
 			in_wall[who] = p
 		if last.has(who):
 			var far: float = p.distance_to(last[who])
-			if far > Walker.WALK * delta * GameState.sim_speed * 1.05 + 0.05:
+			if far > (Courier.PACE if n is Courier else Walker.WALK * GameState.sim_speed) * delta * 1.05 + 0.05:
 				jumps[who] = [last[who], p]
 		last[who] = p
 

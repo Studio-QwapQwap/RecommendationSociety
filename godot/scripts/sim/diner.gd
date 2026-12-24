@@ -8,6 +8,7 @@ class_name Eatery
 
 signal team_came(team: Dictionary)
 signal must_choose(team: Dictionary) # their AI's favourite is not on our menu: the shopkeeper suggests something
+signal delivered(goods: Array) # [[ingredient id, how many]]
 
 const SECTOR := "chicken"
 const CREDIT := 300000 # what the wholesaler lets a short shop owe
@@ -65,6 +66,7 @@ func kept() -> Dictionary:
 # === A NEW RESTAURANT ===
 ## head_office: the made-up chain to sign with, "" for a shop of one's own. draw: the seed its offer was made with, see chains().
 func start(shop_name: String, use_test_data: bool, head_office: String = "", draw: int = 0) -> void:
+	arriving = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = draw if draw != 0 else (hash(shop_name) if use_test_data else randi())
 	var owners := _owners(rng)
@@ -126,6 +128,7 @@ func _first_pieces() -> Array:
 # === SETTING UP: the first pieces come in boxes and the player puts them down ===
 ## A meal for the shopkeeper next door before the first day. Nothing that happens in it counts.
 var practice := false
+var arriving := {} # bought but not yet seen coming in: ingredient id -> how many
 var before_practice := {}
 
 
@@ -1756,10 +1759,19 @@ func buy(basket: Dictionary) -> bool:
 func _put_away(basket: Dictionary) -> void:
 	for id in basket:
 		if int(basket[id]) > 0:
+			arriving[id] = int(arriving.get(id, 0)) + int(basket[id]) * int(ingredient(id)["pack"])
 			kept()["pantry"].get_or_add(id, []).append([int(GameState.data["day"]), int(basket[id]) * int(ingredient(id)["pack"])])
 
 
+## Called whenever the office closes before opening time.
 func morning() -> void:
+	_new_morning()
+	if not arriving.is_empty():
+		delivered.emit(arriving.keys().map(func(id): return [id, arriving[id]]))
+		arriving = {}
+
+
+func _new_morning() -> void:
 	if setup_step() == "pc":
 		kept()["setup"]["pc"] = true
 		GameState.save_game()

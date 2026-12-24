@@ -233,12 +233,40 @@ BIRD = ['..####....', '.#1112##..', '#111222##.', '#1122223##', '.#22233#w#', '.
 BIRD_LOOK = {'raw': 'WaK', 'good': 'cyY', 'brown': 'ytT', 'burnt': 'TDN'}
 
 
+def van(one, two):
+    """The delivery van, driving to the left, in the colours of whoever sent it."""
+    m = [['.'] * 44 for _ in range(24)]
+
+    def box(x, y, w, h, fill, edge='#'):
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                m[yy][xx] = edge if edge and (yy in (y, y + h - 1) or xx in (x, x + w - 1)) else fill
+    box(14, 0, 30, 20, 'w'); box(1, 6, 14, 14, 'w')
+    box(15, 5, 28, 7, one, None); box(15, 12, 28, 1, two, None)          # stripe along the side
+    box(15, 17, 28, 2, 'l', None)
+    box(2, 13, 12, 4, one, None); box(2, 17, 12, 2, two, None)
+    box(3, 8, 6, 5, 's'); m[9][4] = m[10][5] = 'w'                       # windscreen and side window
+    box(9, 8, 5, 5, 's'); m[9][11] = 'w'
+    m[14][1] = m[15][1] = 'y'
+    m[6][1] = '.'; m[0][14] = m[0][43] = '.'
+    box(25, 3, 8, 9, 'a'); m[5][28] = m[5][29] = m[6][28] = m[6][29] = 'r'   # a box painted on it
+    for x in range(26, 32): m[7][x] = 'n'
+    for cx in (8, 35):
+        for yy in range(16, 24):
+            for xx in range(cx - 4, cx + 4):
+                far = (xx - cx + 0.5) ** 2 + (yy - 19.5) ** 2
+                if far < 17: m[yy][xx] = '#' if far > 5 else ('l' if far < 1.5 else 'd')
+    return grid([''.join(r) for r in m])
+
+
 def dishes():
     for k, r in INGREDIENTS.items():
         grid(r).save(os.path.join(OUT, 'ing_%s.png' % k))
     for art, looks, name in ((FOOD, FOOD_LOOK, 'food'), (BIRD, BIRD_LOOK, 'bird')):
         for k, (a, b, c) in looks.items():
             grid([r.replace('1', a).replace('2', b).replace('3', c) for r in art]).save(os.path.join(OUT, '%s_%s.png' % (name, k)))
+    for name, one, two in (('market', 'g', 'G'), ('chain', 'r', 'R')):
+        van(one, two).save(os.path.join(OUT, 'van_%s.png' % name))
     for k, r in FOOD_TOP.items():
         grid(r + ['.' * 14] * 5).save(os.path.join(OUT, 'food_top_%s.png' % k))
     for n, c in (('1', 'r'), ('2', 'g'), ('3', 'b')): # the three layers, tinted in the game
