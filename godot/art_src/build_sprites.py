@@ -175,6 +175,26 @@ INGREDIENTS = {
     'cola': ['...###....', '...#r#....', '...#D#....', '..#DDT#...', '..#rrr#...', '..#wrw#...', '..#rrr#...', '..#DDT#...', '..####....', '..........'],
     'sikhye': ['..........', '..#####...', '.#lllll#..', '.#aaaan#..', '.#awaan#..', '.#aaawn#..', '.#awaan#..', '.#aaann#..', '..#####...', '..........'],
 }
+INGREDIENTS.update({  # new batters, sauces and toppings, and what is ordered with the chicken
+    'coat_rice': ['..........', '..######..', '..#wwww#..', '.#WWWWWW#.', '.#WDDDDW#.', '.#WWWWWW#.', '.#WWaaWW#.', '.#WWWWWl#.', '.########.', '..........'],
+    'coat_hot': ['..........', '..######..', '..#RRRR#..', '.#oooooo#.', '.#oDDDDo#.', '.#oooooo#.', '.#ooRRoo#.', '.#oooooR#.', '.########.', '..........'],
+    'sauce_curry': ['...###....', '...#w#....', '..#####...', '.#YYYYT#..', '.#YwwYT#..', '.#YwYYT#..', '.#YwwYT#..', '.#YYYTT#..', '..#####...', '..........'],
+    'sauce_yuja': ['...###....', '...#w#....', '..#####...', '.#ccccy#..', '.#cwwcy#..', '.#cwccy#..', '.#cwwcy#..', '.#cccyy#..', '..#####...', '..........'],
+    'top_scallion': ['..........', '.g..e..g..', '.#g.e.g#..', '..#geg#...', '..#gGg#...', '..#rrr#...', '..#wWw#...', '..#wWw#...', '...###....', '..........'],
+    'top_ricecake': ['..........', '...####...', '..#wwwl#..', '.######l#.', '#wwwwl###.', '.#######..', '..#wwwwl#.', '..######..', '..........', '..........'],
+    'top_garlic_chip': ['..........', '..##......', '.#ay#.##..', '.#yn##ay#.', '..##.#yn#.', '.##...##..', '#ay#.##...', '#yn##ay#..', '.##.#yn#..', '.....##...'],
+    'top_cheese': ['..........', '...####...', '..#dddd#..', '..######..', '..#yccy#..', '..#cyyy#..', '..#yycy#..', '..#yyyY#..', '..######..', '..........'],
+    'top_peanut': ['..........', '...##.....', '..#nt#....', '..#tn#....', '..#nt###..', '...#n#nt#.', '....##tn#.', '....#tnt#.', '.....###..', '..........'],
+    'top_pepper': ['..........', '......#G#.', '.....#gG#.', '....#gg#..', '...#eg#...', '..#eg#....', '.#eg#.....', '.#g#......', '..#.......', '..........'],
+    'cider': ['...###....', '...#g#....', '...#s#....', '..#ggG#...', '..#www#...', '..#wgw#...', '..#www#...', '..#ggG#...', '..####....', '..........'],
+    'lemonade': ['......#...', '.....#r#..', '.######r..', '.#wycyr#..', '.#yyyyY#..', '.#ycwyY#..', '.#yyyyY#..', '..#yyY#...', '..#####...', '..........'],
+    'fries': ['..#.#.#...', '.#y#y#y#..', '.#y#y#y#..', '.#yyyyY#..', '.#rrrrR#..', '.#rwwrR#..', '.#rwwrR#..', '..#rrR#...', '..####....', '..........'],
+    'cheese_ball': ['..........', '...####...', '..#ycyY#..', '.###yyY##.', '#ycy##ycY#', '#yyyY#yyY#', '.#YY##YY#.', '##########', '.#wwwwll#.', '..######..'],
+    'salad': ['..........', '..........', '..#yy#g#..', '.#ygyeyg#.', '.#cyrycy#.', '##########', '#wwwwwwll#', '.#wwwwll#.', '..######..', '..........'],
+    'egg': ['..........', '...####...', '..#cyyc#..', '.#cygycy#.', '.#yycyyY#.', '##########', '#TTTTTTDD#', '.#TTTTDD#.', '..######..', '..........'],
+    'draft_beer': ['..........', '..#####...', '.#wwwww#..', '.#wwwww##.', '.#yywyY#y#', '.#ycyyY#.#', '.#ycyyY##.', '.#yyyyY#..', '..#####...', '..........'],
+    'highball': ['.....#....', '.#####Y#..', '.#wswsY#..', '.#cwcsw#..', '.#ccwcy#..', '.#cwccy#..', '.#cccyy#..', '.#ccyyy#..', '..#####...', '..........'],
+})
 # What the café works with. Cups are coloured by what is in them, see PixelArt.get_cup_texture
 INGREDIENTS.update({
     'beans': ['..........', '..######..', '.#tttttT#.', '.#tnnnnT#.', '.#tnDDnT#.', '.#tnDDnT#.', '.#tnnnnT#.', '.#tttttT#.', '.########.', '..........'],
@@ -197,9 +217,17 @@ INGREDIENTS.update({
 CUP = ['.....##...', '.....#r...', '.########.', '.#wwwwwl#.', '.#111111#.', '.#1w1111#.', '.#222222#.', '.#2w2222#.', '..#2222#..', '..#3333#..', '..#3333#..', '..######..']
 EMPTY = ['..............', '.......####...', '.####.#llll#..', '#llll##wTTw##.', '#wTTw##wwww#w#', '#wwww#.#ww###.', '.####...##....']
 FOOD = ['....####......', '..##1112####..', '.#1112#112233#', '.#1122#122233#', '#1#12##12233##', '#ww#########w#', '#wwwwwwwwwwwl#', '.#lllllllllm#.', '..##########..']
-FOOD_LOOK = {  # light, middle, dark
-    'thin_none': 'ayt', 'crispy_none': 'cyY', 'thin_spicy': 'orR', 'crispy_spicy': 'yrR', 'thin_soy_garlic': 'ntT', 'crispy_soy_garlic': 'ytT',
-    'crispy_honey_butter': 'wyY', 'crispy_cheongyang_mayo': 'wgn',
+COAT_LIGHT = {'thin': 'a', 'crispy': 'c', 'rice': 'w', 'hot': 'o'}
+SAUCE_LOOK = {'none': None, 'spicy': 'rR', 'soy_garlic': 'tT', 'honey_butter': 'yY', 'cheongyang_mayo': 'gn', 'curry': 'YT', 'yuja': 'cy'}
+PLAIN_LOOK = {'thin': 'ayt', 'crispy': 'cyY', 'rice': 'wan', 'hot': 'orR'}
+FOOD_LOOK = {'%s_%s' % (c, s): PLAIN_LOOK[c] if v is None else COAT_LIGHT[c] + v for c in COAT_LIGHT for s, v in SAUCE_LOOK.items()}  # light, middle, dark
+FOOD_TOP = {  # laid over the plate
+    'scallion': ['....g.e.......', '...e.g.e.g....', '..g.e..g.e.g..', '...g..e.g..e..'],
+    'ricecake': ['..............', '......ww......', '..ww..wl..ww..', '..wl......wl..'],
+    'garlic_chip': ['..............', '.....a...a....', '...a...a...a..', '..a..a...a....'],
+    'cheese': ['.....ww.......', '...w.w.w.w....', '..w.ww.w.ww...', '...w..w.w..w..'],
+    'peanut': ['..............', '....n..T.n....', '...T.n..n..T..', '..n..T.n..n...'],
+    'pepper': ['..............', '.....G..G.....', '...G..eG..G...', '..eG....eG....'],
 }
 BIRD = ['..####....', '.#1112##..', '#111222##.', '#1122223##', '.#22233#w#', '..####..#.']
 BIRD_LOOK = {'raw': 'WaK', 'good': 'cyY', 'brown': 'ytT', 'burnt': 'TDN'}
@@ -211,6 +239,8 @@ def dishes():
     for art, looks, name in ((FOOD, FOOD_LOOK, 'food'), (BIRD, BIRD_LOOK, 'bird')):
         for k, (a, b, c) in looks.items():
             grid([r.replace('1', a).replace('2', b).replace('3', c) for r in art]).save(os.path.join(OUT, '%s_%s.png' % (name, k)))
+    for k, r in FOOD_TOP.items():
+        grid(r + ['.' * 14] * 5).save(os.path.join(OUT, 'food_top_%s.png' % k))
     for n, c in (('1', 'r'), ('2', 'g'), ('3', 'b')): # the three layers, tinted in the game
         grid([''.join('w' if x == n else '.' for x in r) for r in CUP]).save(os.path.join(OUT, 'cup_layer%s.png' % n))
     grid([r.replace('1', '.').replace('2', '.').replace('3', '.') for r in CUP]).save(os.path.join(OUT, 'cup_glass.png'))

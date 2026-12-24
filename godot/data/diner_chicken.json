@@ -11,7 +11,18 @@
    "sauce_spicy": 10,
    "sauce_soy_garlic": 10,
    "cola": 10,
-   "sikhye": 10
+   "sikhye": 10,
+   "coat_crispy": 10,
+   "cider": 10,
+   "lemonade": 5,
+   "fries": 5,
+   "cheese_ball": 5,
+   "salad": 5,
+   "egg": 5,
+   "draft_beer": 10,
+   "highball": 5,
+   "top_scallion": 3,
+   "top_ricecake": 3
   }
  },
  "day": {
@@ -33,7 +44,8 @@
   "eat": 22,
   "pay": 2,
   "clear": 3,
-  "toss": 0.5
+  "toss": 0.5,
+  "side": 1
  },
  "first_days": {
   "note": "개업 첫 이틀: 손님이 적고, 닭이 천천히 타고, 손님이 더 기다려 주고, 임대료는 반값",
@@ -103,7 +115,8 @@
    "cost": 500,
    "pack": 10,
    "room": 0,
-   "keep": 14
+   "keep": 14,
+   "from_day": 1
   },
   {
    "id": "coat_crispy",
@@ -111,7 +124,8 @@
    "cost": 700,
    "pack": 10,
    "room": 0,
-   "keep": 14
+   "keep": 14,
+   "from_day": 1
   },
   {
    "id": "sauce_spicy",
@@ -119,7 +133,8 @@
    "cost": 900,
    "pack": 10,
    "room": 2,
-   "keep": 7
+   "keep": 7,
+   "from_day": 1
   },
   {
    "id": "sauce_soy_garlic",
@@ -127,7 +142,8 @@
    "cost": 900,
    "pack": 10,
    "room": 2,
-   "keep": 7
+   "keep": 7,
+   "from_day": 1
   },
   {
    "id": "sauce_honey_butter",
@@ -136,7 +152,7 @@
    "pack": 10,
    "room": 2,
    "keep": 7,
-   "hq_only": true
+   "from_day": 3
   },
   {
    "id": "sauce_cheongyang_mayo",
@@ -145,25 +161,221 @@
    "pack": 10,
    "room": 2,
    "keep": 7,
-   "hq_only": true
+   "from_day": 5
   },
   {
    "id": "cola",
    "name_ko": "콜라",
    "cost": 900,
    "pack": 10,
-   "room": 2,
+   "room": 0,
    "keep": 30,
-   "price": 2500
+   "price": 2500,
+   "kind": "drink",
+   "weight": 0.35,
+   "per_team": 0.45
   },
   {
    "id": "sikhye",
    "name_ko": "식혜",
    "cost": 1300,
    "pack": 10,
-   "room": 2,
+   "room": 0,
    "keep": 10,
-   "price": 3500
+   "price": 3500,
+   "kind": "drink",
+   "weight": 0.2,
+   "per_team": 0.25
+  },
+  {
+   "id": "coat_rice",
+   "name_ko": "쌀가루 옷 가루",
+   "cost": 900,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "from_day": 5
+  },
+  {
+   "id": "coat_hot",
+   "name_ko": "매운 옷 가루",
+   "cost": 900,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "from_day": 7
+  },
+  {
+   "id": "sauce_curry",
+   "name_ko": "카레 소스",
+   "cost": 1100,
+   "pack": 10,
+   "room": 2,
+   "keep": 7,
+   "from_day": 7
+  },
+  {
+   "id": "sauce_yuja",
+   "name_ko": "유자청",
+   "cost": 1200,
+   "pack": 10,
+   "room": 2,
+   "keep": 7,
+   "from_day": 7
+  },
+  {
+   "id": "top_scallion",
+   "name_ko": "파채",
+   "cost": 500,
+   "pack": 10,
+   "room": 1,
+   "keep": 2,
+   "from_day": 1
+  },
+  {
+   "id": "top_ricecake",
+   "name_ko": "떡",
+   "cost": 600,
+   "pack": 10,
+   "room": 1,
+   "keep": 5,
+   "from_day": 1
+  },
+  {
+   "id": "top_garlic_chip",
+   "name_ko": "마늘칩",
+   "cost": 600,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "from_day": 3
+  },
+  {
+   "id": "top_cheese",
+   "name_ko": "치즈가루",
+   "cost": 800,
+   "pack": 10,
+   "room": 1,
+   "keep": 10,
+   "from_day": 3
+  },
+  {
+   "id": "top_peanut",
+   "name_ko": "땅콩가루",
+   "cost": 600,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "from_day": 7
+  },
+  {
+   "id": "top_pepper",
+   "name_ko": "청양고추",
+   "cost": 400,
+   "pack": 10,
+   "room": 1,
+   "keep": 5,
+   "from_day": 7
+  },
+  {
+   "id": "cider",
+   "name_ko": "사이다",
+   "cost": 900,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "price": 2500,
+   "kind": "drink",
+   "weight": 0.28,
+   "per_team": 0.35
+  },
+  {
+   "id": "lemonade",
+   "name_ko": "레몬에이드",
+   "cost": 1500,
+   "pack": 10,
+   "room": 0,
+   "keep": 10,
+   "price": 4500,
+   "kind": "drink",
+   "weight": 0.17,
+   "per_team": 0.2
+  },
+  {
+   "id": "fries",
+   "name_ko": "감자튀김",
+   "cost": 1500,
+   "pack": 5,
+   "room": 1,
+   "keep": 7,
+   "price": 4500,
+   "kind": "side",
+   "weight": 0.35,
+   "per_team": 0.14,
+   "fry": 8
+  },
+  {
+   "id": "cheese_ball",
+   "name_ko": "치즈볼",
+   "cost": 1900,
+   "pack": 5,
+   "room": 1,
+   "keep": 7,
+   "price": 5000,
+   "kind": "side",
+   "weight": 0.3,
+   "per_team": 0.12,
+   "fry": 8
+  },
+  {
+   "id": "salad",
+   "name_ko": "콘샐러드",
+   "cost": 1200,
+   "pack": 5,
+   "room": 1,
+   "keep": 7,
+   "price": 3500,
+   "kind": "side",
+   "weight": 0.2,
+   "per_team": 0.08,
+   "fry": 0
+  },
+  {
+   "id": "egg",
+   "name_ko": "계란찜",
+   "cost": 1200,
+   "pack": 5,
+   "room": 1,
+   "keep": 7,
+   "price": 4000,
+   "kind": "side",
+   "weight": 0.15,
+   "per_team": 0.07,
+   "fry": 0
+  },
+  {
+   "id": "draft_beer",
+   "name_ko": "생맥주",
+   "cost": 1600,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "price": 4500,
+   "kind": "alcohol",
+   "weight": 0.65,
+   "per_team": 0.25
+  },
+  {
+   "id": "highball",
+   "name_ko": "하이볼",
+   "cost": 2100,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "price": 6000,
+   "kind": "alcohol",
+   "weight": 0.35,
+   "per_team": 0.12
   }
  ],
  "coats": [
@@ -174,7 +386,8 @@
    "taste": {
     "crisp": 1,
     "savory": 2
-   }
+   },
+   "from_day": 1
   },
   {
    "id": "crispy",
@@ -183,7 +396,29 @@
    "taste": {
     "crisp": 3,
     "savory": 1
-   }
+   },
+   "from_day": 1
+  },
+  {
+   "id": "rice",
+   "name_ko": "쌀가루 옷",
+   "uses": "coat_rice",
+   "taste": {
+    "crisp": 2,
+    "sweet": 1,
+    "savory": 1
+   },
+   "from_day": 5
+  },
+  {
+   "id": "hot",
+   "name_ko": "매운 옷",
+   "uses": "coat_hot",
+   "taste": {
+    "crisp": 2,
+    "spicy": 2
+   },
+   "from_day": 7
   }
  ],
  "sauces": [
@@ -191,49 +426,73 @@
    "id": "none",
    "name_ko": "소스 없음",
    "uses": "",
-   "taste": {}
+   "taste": {},
+   "from_day": 1
   },
   {
    "id": "spicy",
    "name_ko": "매콤양념",
    "uses": "sauce_spicy",
    "taste": {
+    "crisp": -1,
     "spicy": 2,
-    "sweet": 1,
-    "crisp": -1
-   }
+    "sweet": 1
+   },
+   "from_day": 1
   },
   {
    "id": "soy_garlic",
    "name_ko": "마늘간장",
    "uses": "sauce_soy_garlic",
    "taste": {
-    "savory": 2,
+    "crisp": -1,
     "sweet": 1,
-    "crisp": -1
-   }
+    "savory": 2
+   },
+   "from_day": 1
   },
   {
    "id": "honey_butter",
    "name_ko": "꿀버터",
    "uses": "sauce_honey_butter",
    "taste": {
+    "crisp": -1,
     "sweet": 3,
-    "savory": 1,
-    "crisp": -1
+    "savory": 1
    },
-   "hq_only": true
+   "from_day": 3
   },
   {
    "id": "cheongyang_mayo",
    "name_ko": "청양마요",
    "uses": "sauce_cheongyang_mayo",
    "taste": {
+    "crisp": -1,
     "spicy": 1,
-    "savory": 2,
-    "crisp": -1
+    "savory": 2
    },
-   "hq_only": true
+   "from_day": 5
+  },
+  {
+   "id": "curry",
+   "name_ko": "카레 소스",
+   "uses": "sauce_curry",
+   "taste": {
+    "crisp": -1,
+    "spicy": 1,
+    "savory": 2
+   },
+   "from_day": 7
+  },
+  {
+   "id": "yuja",
+   "name_ko": "유자청",
+   "uses": "sauce_yuja",
+   "taste": {
+    "crisp": -1,
+    "sweet": 2
+   },
+   "from_day": 7
   }
  ],
  "menu": [
@@ -270,7 +529,7 @@
     "sweet": 1,
     "savory": 3
    },
-   "order": "늘 먹던 걸로 주세요.",
+   "order": "여기는 뭐가 제일 잘 나가요?",
    "happy": "이 맛이지. 다음 주에도 올게요.",
    "sad": "어, 맛이 좀 바뀌었네요?",
    "first_happy": "동네에 이런 집이 생기다니! 또 올게요.",
@@ -393,7 +652,14 @@
    100000,
    50000
   ],
-  "lent_cook": [7, 5, 3, 0, 0, 0],
+  "lent_cook": [
+   7,
+   5,
+   3,
+   0,
+   0,
+   0
+  ],
   "royalty": 0.05,
   "royalty_warned": 0.08,
   "supply": 1.05,
@@ -558,5 +824,367 @@
     }
    ]
   }
+ },
+ "toppings": [
+  {
+   "id": "none",
+   "name_ko": "토핑 없음",
+   "uses": "",
+   "taste": {},
+   "from_day": 1
+  },
+  {
+   "id": "scallion",
+   "name_ko": "파채",
+   "uses": "top_scallion",
+   "taste": {
+    "spicy": 1,
+    "savory": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "ricecake",
+   "name_ko": "떡",
+   "uses": "top_ricecake",
+   "taste": {
+    "sweet": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "garlic_chip",
+   "name_ko": "마늘칩",
+   "uses": "top_garlic_chip",
+   "taste": {
+    "crisp": 1,
+    "savory": 1
+   },
+   "from_day": 3
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈가루",
+   "uses": "top_cheese",
+   "taste": {
+    "sweet": 1,
+    "savory": 1
+   },
+   "from_day": 3
+  },
+  {
+   "id": "peanut",
+   "name_ko": "땅콩가루",
+   "uses": "top_peanut",
+   "taste": {
+    "crisp": 1,
+    "savory": 1
+   },
+   "from_day": 7
+  },
+  {
+   "id": "pepper",
+   "name_ko": "청양고추",
+   "uses": "top_pepper",
+   "taste": {
+    "spicy": 2
+   },
+   "from_day": 7
+  }
+ ],
+ "menu_room": [
+  [
+   1,
+   4
+  ],
+  [
+   3,
+   5
+  ],
+  [
+   7,
+   6
+  ]
+ ],
+ "specials": [
+  {
+   "id": "sp-1",
+   "coat": "crispy",
+   "sauce": "none",
+   "topping": "scallion",
+   "name_ko": "대파숲 후라이드",
+   "effect": "beer",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "튀김에는 파를 산처럼 올려야지.",
+   "from_day": 1
+  },
+  {
+   "id": "sp-2",
+   "coat": "thin",
+   "sauce": "spicy",
+   "topping": "ricecake",
+   "name_ko": "하굣길 떡닭",
+   "effect": "share",
+   "fans": [
+    "ai_devotee",
+    "explorer"
+   ],
+   "hint": "학교 앞에서 떡이랑 닭을 같이 팔았는데.",
+   "from_day": 1
+  },
+  {
+   "id": "sp-3",
+   "coat": "crispy",
+   "sauce": "spicy",
+   "topping": "ricecake",
+   "name_ko": "시장통 닭강정",
+   "effect": "no_cold",
+   "fans": [
+    "ai_devotee",
+    "rational"
+   ],
+   "hint": "바삭한 옷에 빨간 양념, 거기에 떡. 식어도 팔려.",
+   "from_day": 1
+  },
+  {
+   "id": "sp-4",
+   "coat": "thin",
+   "sauce": "soy_garlic",
+   "topping": "scallion",
+   "name_ko": "퇴근길 간장파닭",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "taste_driven"
+   ],
+   "hint": "간장 냄새에 파 향이 나면 발이 멈춰요.",
+   "from_day": 1
+  },
+  {
+   "id": "sp-5",
+   "coat": "crispy",
+   "sauce": "honey_butter",
+   "topping": "cheese",
+   "name_ko": "함박눈 꿀버터",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "hint": "달콤한 치킨에 눈이 내리면 예쁘겠다.",
+   "from_day": 3
+  },
+  {
+   "id": "sp-6",
+   "coat": "crispy",
+   "sauce": "soy_garlic",
+   "topping": "garlic_chip",
+   "name_ko": "마늘밭 간장치킨",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "taste_driven"
+   ],
+   "hint": "마늘간장에 마늘을 또 올리면 안 되나?",
+   "from_day": 3
+  },
+  {
+   "id": "sp-7",
+   "coat": "crispy",
+   "sauce": "cheongyang_mayo",
+   "topping": "scallion",
+   "name_ko": "언덕배기 파마요",
+   "effect": "beer",
+   "fans": [
+    "explorer",
+    "rational"
+   ],
+   "hint": "매콤하고 하얀 소스에 파 듬뿍. 내려와서 한잔.",
+   "from_day": 5
+  },
+  {
+   "id": "sp-8",
+   "coat": "rice",
+   "sauce": "soy_garlic",
+   "topping": "cheese",
+   "name_ko": "할머니 쌀강정",
+   "effect": "no_cold",
+   "fans": [
+    "regular",
+    "trend_chaser"
+   ],
+   "hint": "옛날엔 쌀가루로 튀겨서 간장에 버무렸지.",
+   "from_day": 5
+  },
+  {
+   "id": "sp-9",
+   "coat": "hot",
+   "sauce": "spicy",
+   "topping": "pepper",
+   "name_ko": "눈물 콧물 치킨",
+   "effect": "thirst",
+   "fans": [
+    "explorer",
+    "ai_devotee"
+   ],
+   "hint": "옷도 소스도 고추도, 전부 맵게 돼요?",
+   "from_day": 7
+  },
+  {
+   "id": "sp-10",
+   "coat": "hot",
+   "sauce": "cheongyang_mayo",
+   "topping": "cheese",
+   "name_ko": "화산에 눈 온 날",
+   "effect": "photo",
+   "fans": [
+    "explorer",
+    "trend_chaser"
+   ],
+   "hint": "빨간 산에 하얀 눈이 쌓인 그림 그렸어요.",
+   "from_day": 7
+  },
+  {
+   "id": "sp-11",
+   "coat": "crispy",
+   "sauce": "curry",
+   "topping": "peanut",
+   "name_ko": "간이역 카레치킨",
+   "effect": "share",
+   "fans": [
+    "taste_driven",
+    "explorer"
+   ],
+   "hint": "기차역에서 먹던 카레 냄새, 고소한 가루도 있었어요.",
+   "from_day": 7
+  },
+  {
+   "id": "sp-12",
+   "coat": "rice",
+   "sauce": "yuja",
+   "topping": "peanut",
+   "name_ko": "유자나무 아래",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "regular"
+   ],
+   "hint": "유자랑 땅콩이 은근히 친해.",
+   "from_day": 7
+  }
+ ],
+ "special_score": {
+  "fans": 20,
+  "others": 5
+ },
+ "effects": {
+  "beer": {
+   "text": "술이나 탄산음료를 더 시켜요",
+   "p": 0.3
+  },
+  "share": {
+   "text": "둘이 온 손님이 더 좋아하고 곁들임도 더 시켜요",
+   "score": 10,
+   "p": 0.2
+  },
+  "no_cold": {
+   "text": "식어도 맛있어요"
+  },
+  "trust": {
+   "text": "맛있게 먹은 손님이 더 빨리 단골이 돼요",
+   "trust": 0.05
+  },
+  "photo": {
+   "text": "손님이 사진을 찍어서 다음 날 한 팀이 더 와요",
+   "teams": 1
+  },
+  "thirst": {
+   "text": "모두가 음료를 시켜요"
+  }
+ },
+ "odd": {
+  "score": -20,
+  "pairs": [
+   {
+    "sauce": "yuja",
+    "topping": "cheese",
+    "words": "치즈가 새콤해졌어요. 왜죠?"
+   },
+   {
+    "sauce": "honey_butter",
+    "topping": "pepper",
+    "words": "달다가 갑자기 화가 나요."
+   },
+   {
+    "sauce": "curry",
+    "topping": "ricecake",
+    "words": "떡이 카레에 숨었어요. 못 찾겠어요."
+   }
+  ]
+ },
+ "orders": {
+  "types": {
+   "regular": {
+    "half": 0.25,
+    "side": 0.35,
+    "alcohol": 0.45,
+    "soft_drink": 0.8
+   },
+   "rational": {
+    "half": 0.15,
+    "side": 0.2,
+    "alcohol": 0.2,
+    "soft_drink": 0.6
+   },
+   "ai_devotee": {
+    "half": 0.35,
+    "side": 0.35,
+    "alcohol": 0.2,
+    "soft_drink": 0.9
+   },
+   "trend_chaser": {
+    "half": 0.4,
+    "side": 0.5,
+    "alcohol": 0.3,
+    "soft_drink": 0.9
+   },
+   "taste_driven": {
+    "half": 0.1,
+    "side": 0.25,
+    "alcohol": 0.45,
+    "soft_drink": 0.7
+   },
+   "explorer": {
+    "half": 0.5,
+    "side": 0.5,
+    "alcohol": 0.4,
+    "soft_drink": 0.8
+   }
+  },
+  "half": {
+   "price": 1000,
+   "seconds": 1
+  },
+  "missing_loss": 5,
+  "each_seconds": 0.3
+ },
+ "alcohol": {
+  "on": true,
+  "note": "false로 바꾸면 술이 모두 빠지고 그 자리에 레몬에이드를 시킨다. 어른으로 정한 주민만 시킨다",
+  "adults": [
+   "민수",
+   "도윤",
+   "수빈",
+   "현우",
+   "소연",
+   "태현",
+   "지훈",
+   "성호",
+   "은주",
+   "보람"
+  ]
  }
 }

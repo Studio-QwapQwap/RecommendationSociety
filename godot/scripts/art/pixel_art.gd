@@ -67,6 +67,21 @@ func get_floor_tile(theme_id: String) -> Texture2D:
 	return tex("tile_" + theme_id)
 
 
+## A plate of chicken: [[coat, sauce, topping]], or two of them for half and half.
+func get_dish_texture(halves: Array) -> Texture2D:
+	var key := "dish_%s" % str(halves)
+	if not _cache.has(key):
+		var looks: Array = halves.map(func(h):
+			var one: Image = _image("food_%s_%s" % [h[0], h[1]]).duplicate()
+			if h[2] != "none":
+				one.blend_rect(_image("food_top_" + h[2]), Rect2i(Vector2i.ZERO, one.get_size()), Vector2i.ZERO)
+			return one)
+		if looks.size() > 1:
+			looks[0].blit_rect(looks[1], Rect2i(7, 0, 7, looks[1].get_height()), Vector2i(7, 0))
+		_cache[key] = _to_tex(looks[0])
+	return _cache[key]
+
+
 func get_item_texture(brand_id: String) -> Texture2D:
 	return tex("item_" + brand_id)
 
@@ -134,7 +149,8 @@ func get_furniture_texture(def_id: String, rot: int) -> Texture2D:
 	if SHELF_SPOTS.has(def_id):
 		return get_shelf_texture(def_id, rot, [])
 	if def_id == "counter":
-		return tex(Diner.here.plan.get("till", "prop_counter") if Diner.on() else "prop_counter")
+		var eatery := get_node_or_null("/root/Diner") # looked up by path: scripts run without the game have no Diner
+		return tex(eatery.here.plan.get("till", "prop_counter") if eatery != null and eatery.on() else "prop_counter")
 	if rot == 0:
 		return tex("prop_" + def_id)
 	var key := "turned_" + def_id

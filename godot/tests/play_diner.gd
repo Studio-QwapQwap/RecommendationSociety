@@ -78,11 +78,18 @@ func _new_dish() -> void:
 		_check(Cafe.put_on_menu({"base": "espresso", "milk": "none", "flavor": "citrus"}, "유자 커피", ""), "a new drink takes the empty line")
 		return
 	Diner.here.kept()["pantry"]["coat_crispy"] = [[1, 10]]
-	main.office_pc.tasters = Diner.here.try_out({"coat": "crispy", "sauce": "none"})
+	main.office_pc.tasters = Diner.here.try_out({"coat": "crispy", "sauce": "spicy", "topping": "ricecake"})
+	main.office_pc.trial = {"coat": "crispy", "sauce": "spicy", "topping": "ricecake"}
 	main.office_pc.refresh()
 	_check(main.office_pc.tasters.size() == 3, "three people taste the new dish")
 	await _shot("0_lab2")
-	_check(Diner.here.put_on_menu({"coat": "crispy", "sauce": "none"}, "바삭 후라이드", "fried"), "a new dish goes on the menu")
+	_check(Diner.here.kept()["book"].has("sp-3"), "the special dish is in the book")
+	_check(Diner.here.put_on_menu(main.office_pc.trial, "시장통 닭강정", ""), "a new dish goes on the menu")
+	_check(not Diner.here.rename_dish("fried", " ") and not Diner.here.rename_dish("fried", "시장통 닭강정") and not Diner.here.rename_dish("fried", "치킨🍗"), "empty, taken and unprintable names are refused")
+	_check(Diner.here.rename_dish("fried", "사비네 첫 치킨 최고야요"), "a dish on the board gets another name")
+	main.office_pc.renaming = "spicy"
+	main.office_pc.open_modal("menu")
+	await _shot("0_rename")
 
 
 func _day(day: int) -> void:
@@ -132,7 +139,7 @@ func _day(day: int) -> void:
 			idle += 0.1
 			var jobs: Array = world.actions()
 			if with_cook:
-				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "pull", "brew"])
+				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "side", "pull", "brew"])
 			if idle >= react and not jobs.is_empty():
 				idle = 0.0
 				world.do_task(jobs.pick_random() if beginner else jobs[0])

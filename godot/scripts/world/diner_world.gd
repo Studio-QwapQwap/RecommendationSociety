@@ -210,6 +210,8 @@ func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
 				_top(body, Vector2(-10 + i * 10, high + 11), func(): return Diner.here.food_art(Diner.here.plates[n]["menu"]) if Diner.here.plates.size() > n else null)
 		"table_set":
 			_top(body, Vector2(0, high + 14), func(): return _table_texture(id))
+			for i in range(3): # the side dish at the back, a glass for each of them in front
+				_top(body, Vector2([0, -9, 9][i], high + [8, 17, 17][i]), func(): return _extra_texture(id, i), 0.8)
 
 
 func _def(id: String) -> String:
@@ -229,7 +231,9 @@ func _top(body: Node2D, at: Vector2, look: Callable, size: float = 1.0) -> void:
 
 func _bird_texture(fryer: String, i: int) -> Texture2D:
 	var birds: Array = Diner.here.fryers.get(fryer, [])
-	return PixelArt.tex("bird_" + Diner.here.cook_state(birds[i]["t"])) if GameState.is_open and birds.size() > i else null
+	if not GameState.is_open or birds.size() <= i:
+		return null
+	return PixelArt.tex("ing_" + str(birds[i]["side"])) if birds[i].has("side") else PixelArt.tex("bird_" + Diner.here.cook_state(birds[i]["t"]))
 
 
 func _table_texture(id: String) -> Texture2D:
@@ -241,6 +245,17 @@ func _table_texture(id: String) -> Texture2D:
 	for team in Diner.here.teams:
 		if team["id"] == t["team"] and team["phase"] == "eat":
 			return Diner.here.food_art(team["menu"])
+	return null
+
+
+func _extra_texture(id: String, i: int) -> Texture2D:
+	var t: Dictionary = Diner.here.tables.get(id, {})
+	if not GameState.is_open or t.is_empty():
+		return null
+	for team in Diner.here.teams:
+		if team["id"] == t["team"] and team["phase"] == "eat":
+			var what: String = str(team.get("side", "")) if i == 0 else (str(team["drinks"][i - 1]) if team.get("drinks", []).size() >= i else "")
+			return PixelArt.tex("ing_" + what) if what != "" else null
 	return null
 
 
@@ -339,6 +354,7 @@ const STEP_WORDS := {
 	"fry": "튀김옷 입힌 닭을 튀김기에 넣으세요.",
 	"lift": "닭이 노릇해요! 막대가 초록색일 때 건지세요.",
 	"sauce": "카운터의 체크무늬 칸에서 접시에 담으세요.",
+	"side": "함께 시킨 곁들임이 있어요. 튀김기에 넣으면 다 됐을 때 저절로 올라와요.",
 	"take": "다 된 접시를 들고 나가세요.",
 	"serve": "주문한 손님의 식탁으로 가져다주세요.",
 	"pay": "계산대에서 기다리는 손님의 계산을 도와주세요.",
@@ -360,7 +376,7 @@ func guide_step() -> Dictionary:
 	var jobs := actions() if Diner.here.me["work"].is_empty() else [Diner.here.me["work"]]
 	if not jobs.is_empty():
 		var id := str(jobs[0]["id"])
-		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
+		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift", "side": "fry"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
 	return idle_step()
 
 
@@ -508,11 +524,14 @@ func _draw_kitchen() -> void:
 		for i in range(birds.size()):
 			var t := float(birds[i]["t"])
 			var at := top - Vector2(0, 7 * i)
+			if birds[i].has("side"):
+				_bar(at, 24, t / float(Diner.here.ingredient(birds[i]["side"])["fry"]), Color("#4a9fdf"))
+				continue
 			var full := float(fry["burnt"])
 			var state := Diner.here.cook_state(t)
 			_bar(at, 24, t / full, {"raw": Color("#f7d9a0"), "good": Color("#5cae4b"), "brown": Color("#e8743b"), "burnt": Color("#b8373f")}[state])
 			gauges.draw_rect(Rect2(at.x - 12 + 24 * float(fry["ready"]) / full, at.y - 1, 1, 5), Color.WHITE) # golden from here
-		if birds.any(func(b): return Diner.here.cook_state(b["t"]) in ["good", "brown"]):
+		if birds.any(func(b): return not b.has("side") and Diner.here.cook_state(b["t"]) in ["good", "brown"]):
 			var hop := 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.5)
 			gauges.draw_texture(PixelArt.get_bubble_texture("emote_ready"), top + Vector2(-9, -24 - 7 * (birds.size() - 1) - hop))
 
@@ -542,8 +561,20 @@ func _draw_orders() -> void:
 	for team in Diner.here.teams:
 		if team["phase"] == "food" and rects.has(team["table"]):
 			var c: Vector2 = Vector2(rects[team["table"]].get_center().x, rects[team["table"]].end.y - 40.0)
-			gauges.draw_rect(Rect2(c + Vector2(-10, -3), Vector2(20, 14)), PixelArt.INK)
-			gauges.draw_rect(Rect2(c + Vector2(-9, -2), Vector2(18, 12)), Color("#fffdf0"))
-			gauges.draw_texture(Diner.here.food_art(team["menu"]), c + Vector2(-7, -1))
+			var more := Diner.here.extras(team)
+			var w := 18.0 + 11.0 * more.size()
+			var x := c.x - w * 0.5
+			gauges.draw_rect(Rect2(x - 1, c.y - 3, w + 2, 14), PixelArt.INK)
+			gauges.draw_rect(Rect2(x, c.y - 2, w, 12), Color("#fffdf0"))
+			gauges.draw_texture(Diner.here.food_art(team["menu"]), Vector2(x + 2, c.y - 1).round())
+			for i in range(more.size()):
+				gauges.draw_texture(PixelArt.tex("ing_" + more[i]), Vector2(x + 17 + 11 * i, c.y - 2))
 			var left := 1.0 - float(team["wait"]) / Diner.here.patience("leave")
-			gauges.draw_rect(Rect2(c + Vector2(-9, 9), Vector2(18 * clampf(left, 0.0, 1.0), 2)), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))
+			gauges.draw_rect(Rect2(x, c.y + 9, w * clampf(left, 0.0, 1.0), 2), Color("#5cae4b") if left > 0.55 else (Color("#f7c53b") if left > 0.28 else Color("#b8373f")))
+	# Fried side dishes that are done, on the bar next to the pass
+	var at := 0
+	for id in Diner.here.sides_done:
+		for k in range(int(Diner.here.sides_done[id])):
+			var pass_id: String = Diner.here.pieces("kit_pass")[0]["id"]
+			gauges.draw_texture(PixelArt.tex("ing_" + id), Vector2(rects[pass_id].position.x - 12 - 11 * at, rects[pass_id].end.y - 28))
+			at += 1

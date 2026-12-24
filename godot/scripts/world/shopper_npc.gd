@@ -77,6 +77,10 @@ func speak(line: String, seconds: float = 2.6) -> void:
 	l.text = line
 	l.add_theme_color_override("font_color", Color("#3a2430"))
 	UiStyle.set_font(l, 12)
+	if l.get_combined_minimum_size().x > 300.0: # long orders take two lines, a phone is hardly wider than this
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 300.0
+		l.size.x = 300.0
 	speech.add_child(l)
 	add_child(speech)
 	var size := speech.get_combined_minimum_size() * 0.5

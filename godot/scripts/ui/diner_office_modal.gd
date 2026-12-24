@@ -10,6 +10,7 @@ var question := "" # which of the questions the ranking answers
 var tasters: Array = [] # what they said about the last dish that was made
 var name_edit: LineEdit
 var typed := ""
+var renaming := "" # the dish on the board whose name is being changed
 
 
 func _tabs() -> Array:
@@ -240,7 +241,8 @@ func _build_menu_tab() -> void:
 		_card().add_child(h)
 		h.add_child(UiStyle.make_tray(Diner.here.food_art(d["id"]), 3))
 		var fair := Diner.here.fair_price(d)
-		_wrap(_text(h, "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.parts(d).reduce(func(sum, id): return sum + Diner.here.cost_of(id), 0)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
+		var known := Diner.here.special(d)
+		_wrap(_text(h, ("특별 메뉴 · %s\n" % Diner.here.book["effects"][known["effect"]]["text"] if not known.is_empty() else "") + "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.parts(d).reduce(func(sum, id): return sum + Diner.here.cost_of(id), 0)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
 		var id: String = d["id"]
 		var price := int(d["price"])
 		var stepper := HBoxContainer.new()
@@ -253,12 +255,82 @@ func _build_menu_tab() -> void:
 		UiStyle.set_font(pl, 13)
 		stepper.add_child(pl)
 		_button(stepper, "+500", "#efe7d8", func(): Diner.here.set_price(id, price + 500), GameState.is_open, true)
+		if Diner.here.hq().is_empty():
+			_button(stepper, "이름 바꾸기" if renaming != id else "그만두기", "#efe7d8", func():
+				renaming = id if renaming != id else ""
+				typed = ""
+				refresh()
+			, GameState.is_open, true)
+		if renaming == id:
+			var line := _row(8)
+			_card("#fff3d6").add_child(line)
+			var box := _name_box(typed if typed != "" else d["name_ko"])
+			line.add_child(box)
+			var save := func():
+				var wrong := Diner.here.name_error(box.text, id)
+				if wrong != "":
+					GameState.toast_emitted.emit(wrong)
+				elif Diner.here.rename_dish(id, box.text):
+					GameState.toast_emitted.emit("이제 메뉴 이름은 「%s」이에요." % box.text.strip_edges())
+					renaming = ""
+					typed = ""
+					refresh()
+			box.text_submitted.connect(func(_t): save.call())
+			_button(line, "이 이름으로", "#d96b43", save)
+
+
+func _name_box(txt: String) -> LineEdit:
+	var box := LineEdit.new()
+	box.max_length = Eatery.NAME_LONG
+	box.text = txt
+	box.custom_minimum_size = Vector2(220, 40)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiStyle.set_font(box, 14)
+	box.add_theme_stylebox_override("normal", UiStyle.make_panel(Color.WHITE, Color("#b8a890"), 6, 2, 8))
+	box.add_theme_color_override("font_color", Color("#1c1917"))
+	box.add_theme_color_override("caret_color", Color("#1c1917"))
+	box.text_changed.connect(func(t): typed = t)
+	return box
+
+
+## Twelve dishes to find. What nobody has found yet is a shadow, with the hint of a guest once one has talked about it.
+func _build_book() -> void:
+	var list: Array = Diner.here.book.get("specials", [])
+	if list.is_empty() or not Diner.here.hq().is_empty():
+		return
+	var found: Dictionary = Diner.here.kept().get("book", {})
+	var hints: Array = Diner.here.kept().get("hints", [])
+	_text(content_box, "메뉴 도감  %d / %d" % [found.size(), list.size()], 14, "#5b3426")
+	var cells := HFlowContainer.new()
+	cells.add_theme_constant_override("h_separation", 8)
+	cells.add_theme_constant_override("v_separation", 8)
+	content_box.add_child(cells)
+	for s in list:
+		var has: bool = found.has(s["id"])
+		var card := PanelContainer.new()
+		card.custom_minimum_size.x = 168
+		card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#ffe3a8" if has else ("#fff3d6" if hints.has(s["id"]) else "#efe7d8")), Color("#c99a66"), 8, 1, 6))
+		cells.add_child(card)
+		var v := VBoxContainer.new()
+		card.add_child(v)
+		var pic := UiStyle.make_picture(Diner.here.dish_art(s), 3)
+		pic.modulate = Color.WHITE if has else Color(0.23, 0.14, 0.19, 0.55)
+		v.add_child(pic)
+		var words: String = "%s\n%s" % [s["name_ko"], Diner.here.book["effects"][s["effect"]]["text"]] if has else ("\"%s\"" % s["hint"] if hints.has(s["id"]) else "아직 못 찾았어요")
+		var l := _text(v, words, 11, "#5b3426" if has else "#57534e")
+		l.custom_minimum_size.x = 152
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 # === TRYING OUT A DISH ===
 func _build_lab_tab() -> void:
+	_build_lab()
+	_build_book()
+
+
+func _build_lab() -> void:
 	if trial.keys() != Diner.here.made_of.map(func(m): return m[0]):
-		trial = {"coat": "crispy", "sauce": "none"} if Diner.here.sector == Diner.sector else {"base": "espresso", "milk": "none", "flavor": "citrus"}
+		trial = {"coat": "crispy", "sauce": "none", "topping": "none"} if Diner.here.sector == Diner.sector else {"base": "espresso", "milk": "none", "flavor": "citrus"}
 	var d := trial
 	var head := _row(14)
 	_card("#ffe3a8").add_child(head)
@@ -278,6 +350,7 @@ func _build_lab_tab() -> void:
 			var on: bool = trial[m[0]] == id
 			_button(line, x["name_ko"], "#5cae4b" if on else "#fffaf0", func():
 				trial[m[0]] = id
+				renaming = ""
 				tasters = []
 				typed = ""
 				SoundFx.play_click()
@@ -297,6 +370,14 @@ func _build_lab_tab() -> void:
 			refresh()
 		, not missing.is_empty() or GameState.is_open)
 		return
+	var found := Diner.here.special(d)
+	if not found.is_empty():
+		var win := _row(14)
+		_card("#ffe08a").add_child(win)
+		win.add_child(UiStyle.make_tray(Diner.here.dish_art(d), 6))
+		_wrap(_text(win, "특별 메뉴를 찾았어요!\n「%s」\n%s" % [found["name_ko"], Diner.here.book["effects"][found["effect"]]["text"]], 14, "#5b3426"))
+	elif not Diner.here.odd(d).is_empty():
+		_text(_card("#e9dcec"), "이 조합은 이상해요...\n\"%s\"" % Diner.here.odd(d)["words"], 13, "#5b3426")
 	for t in tasters:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 12)
@@ -309,14 +390,7 @@ func _build_lab_tab() -> void:
 	end.add_theme_constant_override("separation", 8)
 	_card("#fff3d6").add_child(end)
 	_text(end, "메뉴판에 올릴 이름을 지어 주세요. " + ("빈 줄이 있어서 바로 올릴 수 있습니다." if room else "자리가 다 차서 하나와 바꿔야 합니다."), 12, "#5b3426")
-	name_edit = LineEdit.new()
-	name_edit.max_length = 14
-	name_edit.text = typed if typed != "" else Diner.here.dish_name_idea(d)
-	name_edit.custom_minimum_size.y = 40
-	UiStyle.set_font(name_edit, 14)
-	name_edit.add_theme_stylebox_override("normal", UiStyle.make_panel(Color.WHITE, Color("#b8a890"), 6, 2, 8))
-	name_edit.add_theme_color_override("font_color", Color("#1c1917"))
-	name_edit.text_changed.connect(func(t): typed = t)
+	name_edit = _name_box(typed if typed != "" else Diner.here.dish_name_idea(d))
 	end.add_child(name_edit)
 	var line := HFlowContainer.new()
 	line.add_theme_constant_override("h_separation", 6)
@@ -325,8 +399,8 @@ func _build_lab_tab() -> void:
 	for m in ([{"id": ""}] if room else Diner.here.kept()["menu"]):
 		var old: String = m["id"]
 		_button(line, "메뉴판에 올리기" if old == "" else "%s 대신 올리기" % m["name_ko"], "#d96b43", func():
-			if name_edit.text.strip_edges() == "":
-				GameState.toast_emitted.emit("이름을 먼저 지어 주세요.")
+			if Diner.here.name_error(name_edit.text, old) != "":
+				GameState.toast_emitted.emit(Diner.here.name_error(name_edit.text, old))
 			elif Diner.here.put_on_menu(d, name_edit.text, old):
 				GameState.toast_emitted.emit("메뉴판에 「%s」을(를) 올렸어요!" % name_edit.text)
 				tasters = []

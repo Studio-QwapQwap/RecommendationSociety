@@ -60,6 +60,11 @@ static func pass_drags(root: Node) -> void:
 
 
 ## Picks the face whose native size is nearest to the requested one.
+## Whether every size of our lettering has this character: browsers have nothing else to fall back on.
+static func can_draw(c: String) -> bool:
+	return [FONT_9, FONT_11, FONT_BOLD].all(func(f): return f.has_char(c.unicode_at(0)))
+
+
 static func set_font(c: Control, size: int) -> void:
 	var font: Font = FONT_11
 	var px := 12
