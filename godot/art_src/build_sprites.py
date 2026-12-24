@@ -403,6 +403,7 @@ LOOKS = {
     'cit-9': dict(hair='chest', style='cap', cap='blue', top='yellow', phone=True, stripe='y1'),
     'cit-10': dict(hair='grey', style='bun', top='violet', skirt=True, pants=('v1', 'v1'), glasses=True),
     'cit-11': dict(hair='blond', style='spiky', top='green', open='s4', skin=1, pants=('w0', 'w1')),
+    'cit-next-door': dict(hair='chest', style='bun', top='wood', apron=True, skirt=True, pants=('g0', 'g1')),  # keeps the shop next door
     # They come once the shop has grown
     'cit-12': dict(hair='navy', style='bob', top='blue', phone=True, skirt=True, pants=('b0', 'b1')),
     'cit-13': dict(hair='grey', style='short', top='wood', glasses=True, open='s4', pants=('s0', 's1')),

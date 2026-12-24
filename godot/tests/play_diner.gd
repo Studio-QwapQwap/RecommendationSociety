@@ -9,6 +9,7 @@ var out := ""
 var days := 3
 var react := 0.4 # seconds a person needs to see the next job and press it
 var with_cook := false
+var setup := false
 var cafe := false
 var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
@@ -35,6 +36,8 @@ func _ready() -> void:
 			grow = true
 		elif a.begins_with("--chain="):
 			chain = a.trim_prefix("--chain=")
+		elif a == "--setup":
+			setup = true
 		elif a == "--cafe":
 			cafe = true
 		elif a == "--cook":
@@ -46,6 +49,9 @@ func _ready() -> void:
 	seed(start_seed)
 	main.title_screen.start_new_shop_requested.emit("coffee" if cafe else "chicken", "쾁쾁 커피" if cafe else "쾁쾁 치킨", "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
+	if setup:
+		await _set_up()
+	Diner.here.skip_setup()
 	add_child(watch)
 	watch.world = main.world
 	_check(main.world is CafeWorld if cafe else main.world is DinerWorld, "the restaurant has its own floor")
@@ -66,6 +72,56 @@ func _ready() -> void:
 	_check(watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
+
+
+## Unpacks the boxes on the glowing spots, cooks for the neighbour and looks at the order PC.
+func _set_up() -> void:
+	var gs := GameState
+	var cash := int(gs.data["cash"])
+	var stock := str(Diner.here.kept()["pantry"])
+	_check(Diner.here.setup_step() == "put" and gs.build_mode == "place", "the fridge is in hand")
+	await _shot("s0_first")
+	gs.open_business_day()
+	_check(not gs.is_open, "the door stays shut while there are boxes")
+	var n := 0
+	while Diner.here.setup_step() == "put" and n < 12:
+		var at: Vector2i = main.build_overlay.good
+		_check(at.x >= 0 and gs.handle_floor_tile_click(at.x, at.y), "box %d goes on the glowing spot" % n)
+		n += 1
+		await _wait(0.2)
+		await _shot("s1_box%d" % n)
+		if Diner.here.practice:
+			_check(n == 5 and gs.is_open, "the neighbour comes once there is a table")
+			gs.save_game()
+			var guard := 0
+			while gs.is_open and guard < 3000:
+				guard += 1
+				await _wait(0.1)
+				if main.guide_panel.visible:
+					await _once("s2_" + str(main.world.guide_step().get("id", "")))
+				if Diner.here.me["work"].is_empty() and not main.world.player.has_move_target:
+					var jobs: Array = main.world.actions()
+					if not jobs.is_empty():
+						main.world.do_task(jobs[0])
+			_check(Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
+			_check(int(gs.data["cash"]) == cash and str(Diner.here.kept()["pantry"]) == stock and gs.find_citizen("cit-next-door").is_empty(), "practice costs and earns nothing")
+			await _shot("s3_after")
+	_check(Diner.here.setup_step() == "pc", "the order PC is next")
+	_check(gs.data["layout"]["objects"].size() == (9 if chain == "" else 10), "everything is unpacked")
+	await _wait(0.4)
+	await _shot("s4_pc")
+	main.title_screen.continue_shop_requested.emit()
+	await _wait(0.3)
+	_check(Diner.here.setup_step() == "pc", "a saved game goes on at the same step")
+	main.world.walk_and_do("pc")
+	var guard := 0
+	while not main.office_pc.visible and guard < 100:
+		guard += 1
+		await _wait(0.1)
+	main.office_pc.close_modal()
+	await _wait(0.3)
+	_check(Diner.here.setup_step() == "door", "the door is last")
+	await _shot("s5_door")
 
 
 func _new_dish() -> void:

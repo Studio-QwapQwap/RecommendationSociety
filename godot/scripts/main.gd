@@ -22,6 +22,9 @@ var btn_mute: Button
 
 var build_bar: PanelContainer
 var build_bar_hint: Label
+var btn_remove: Button
+var build_buttons: Array = [] # not needed while the opening boxes are unpacked
+var btn_skip: Button
 var build_overlay: BuildOverlay
 var interact_chip: PanelContainer
 var interact_lbl: Label
@@ -153,10 +156,12 @@ func _show_guide() -> void:
 	var words := str(step.get("words", ""))
 	if UiStyle.portrait:
 		words = words.replace(". ", ".\n").replace("! ", "!\n")
+	if build_bar.visible:
+		words += " " # another place on the screen than without the bar
 	if step.is_empty() or guide_lbl.text == words:
 		return
 	guide_lbl.text = words
-	guide_row.visible = not step.get("inspection", false)
+	guide_row.visible = not step.get("inspection", false) and GameState.is_open
 	if guide_steps.keys() != world.steps.map(func(s): return s[0]): # another kind of kitchen
 		for l in guide_steps.values():
 			l.free()
@@ -185,7 +190,7 @@ func _show_guide() -> void:
 	guide_panel.offset_left = -wide * 0.5
 	guide_panel.offset_right = wide * 0.5
 	guide_panel.grow_vertical = Control.GROW_DIRECTION_END
-	guide_panel.offset_top = hud_bar.position.y + hud_bar.size.y + 6.0
+	guide_panel.offset_top = hud_bar.position.y + hud_bar.size.y + 6.0 + (build_bar.size.y + 6.0 if build_bar.visible and not UiStyle.compact else 0.0)
 	guide_panel.offset_bottom = guide_panel.offset_top
 
 
@@ -395,6 +400,7 @@ func _build_hud() -> void:
 	var b_r := Button.new()
 	b_r.text = "철거"
 	UiStyle.style_button(b_r, Color("#44403c"), Color.WHITE, Color.TRANSPARENT, 12)
+	btn_remove = b_r
 	b_r.pressed.connect(func(): GameState.set_build_mode("remove"))
 	bbh.add_child(b_r)
 	var b_done := Button.new()
@@ -402,6 +408,12 @@ func _build_hud() -> void:
 	UiStyle.style_button(b_done, Color("#16a34a"), Color.WHITE, Color.TRANSPARENT, 12)
 	b_done.pressed.connect(func(): GameState.set_build_mode("none"))
 	bbh.add_child(b_done)
+	btn_skip = Button.new()
+	btn_skip.text = "알아서 놓아 주세요"
+	UiStyle.style_button(btn_skip, Color("#44403c"), Color.WHITE, Color.TRANSPARENT, 12)
+	btn_skip.pressed.connect(func(): Diner.here.skip_setup())
+	bbh.add_child(btn_skip)
+	build_buttons = [b_m, b_done]
 	build_bar_hint = Label.new()
 	build_bar_hint.text = "옮길 매대를 클릭한 뒤 빈 초록 타일을 클릭하세요!"
 	build_bar_hint.add_theme_color_override("font_color", Color("#fef3c7"))
@@ -529,6 +541,10 @@ func _build_grid_overlay() -> void:
 func _rebuild_build_grid() -> void:
 	var active := (not GameState.is_open) and (GameState.build_mode != "none") and not GameState.data.is_empty()
 	build_bar.visible = active
+	btn_remove.visible = not Diner.on() or Diner.here.setup_step() == "" # nothing of the opening gift can be sold
+	btn_skip.visible = active and Diner.on() and Diner.here.unpacking()
+	for b in build_buttons:
+		b.visible = not btn_skip.visible
 	build_overlay.visible = active
 	feed_panel.visible = not active and not UiStyle.compact
 	btn_put.visible = UiStyle.touch and not GameState.get_build_held().is_empty()
@@ -642,6 +658,9 @@ func _build_title_overlay() -> void:
 		GameState.start_new_shop(sid, sname, stype, use_t)
 		title_screen.visible = false
 		hud_container.visible = true
+		if Diner.on():
+			Diner.here.practice = false
+			Diner.here.begin_setup()
 	)
 	title_screen.continue_shop_requested.connect(func():
 		_use_world(GameState.saved_sector())
@@ -762,21 +781,33 @@ func _diner_actions() -> void:
 	var jobs: Array = []
 	if GameState.build_mode == "none" and GameState.is_open:
 		jobs = world.actions()
-	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.here.runs_short()])
+	var key := str([GameState.is_open, GameState.build_mode, jobs.map(func(t): return [t["id"], t["at"], t["label"]]), Diner.here.runs_short(), Diner.here.setup_step()])
 	if key == quick_actions_key:
 		return
 	quick_actions_key = key
 	for ch in quick_actions_v.get_children():
 		ch.queue_free()
-	if not GameState.is_open and GameState.build_mode == "none" and Diner.here.runs_short() != "":
+	var setup := Diner.here.setup_step()
+	if setup != "" and not GameState.is_open:
+		if GameState.build_mode == "none":
+			jobs = [{"id": setup, "label": {"put": "상자 풀고 놓기", "practice": "옆 가게 사장님 맞이하기", "pc": "발주 PC 켜기", "door": "가게 문 열기"}[setup]}]
+			if setup in ["put", "practice"]:
+				jobs.append({"id": "skip", "label": "알아서 놓아 주세요"})
+	elif not GameState.is_open and GameState.build_mode == "none" and Diner.here.runs_short() != "":
 		jobs = [{"id": "fridge", "label": Diner.here.runs_short()}]
 	for t in jobs:
 		var b := Button.new()
 		b.text = t["label"]
 		UiStyle.style_button(b, Color(TASK_COLORS.get(t["id"], "#d97706")), Color.WHITE, Color(TASK_COLORS.get(t["id"], "#d97706")).darkened(0.25), 13)
 		b.pressed.connect(func():
-			if t["id"] == "fridge":
-				world.walk_and_do("fridge")
+			if t["id"] in ["fridge", "pc", "door"]:
+				world.walk_and_do(t["id"])
+			elif t["id"] == "put":
+				Diner.here.next_box()
+			elif t["id"] == "practice":
+				GameState.open_business_day()
+			elif t["id"] == "skip":
+				Diner.here.skip_setup()
 			else:
 				world.do_task(t)
 		)

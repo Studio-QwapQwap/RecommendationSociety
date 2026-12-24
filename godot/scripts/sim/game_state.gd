@@ -611,7 +611,7 @@ func get_top_trend_item(corner: String = "") -> Dictionary:
 
 
 func save_game() -> void:
-	if data.is_empty():
+	if data.is_empty() or (Diner.on() and Diner.here.practice): # what is on disk stays from before the practice meal
 		return
 	if is_open:
 		data["live"] = _capture_live_day()
@@ -643,6 +643,8 @@ func load_game() -> bool:
 		return false
 	# IMPORTANT: Reloading on the same day preserves locked active_edition_week & item ai_visibility!
 	data = parsed
+	if Diner.on():
+		Diner.here.practice = false
 	_migrate_layout()
 	if Diner.on():
 		Diner.here.fit_layout()
@@ -1030,6 +1032,9 @@ func handle_floor_tile_click(col: int, row: int) -> bool:
 		if err != "":
 			toast_emitted.emit(err)
 			return false
+		if Diner.on() and Diner.here.unpacking():
+			Diner.here.unpack(col, row, build_rot)
+			return true
 		var cost: int = int(def["cost"])
 		if int(data["cash"]) < cost:
 			toast_emitted.emit("설치 자금(₩%s)이 부족합니다." % format_won(cost))
@@ -1350,6 +1355,8 @@ func hire_staff(role: String) -> bool:
 # === OPEN BUSINESS DAY (09:00 ~ 21:00) ===
 func open_business_day() -> void:
 	if is_open or data.is_empty() or is_closed_down():
+		return
+	if Diner.on() and not Diner.here.practice and not Diner.here.may_open():
 		return
 	build_mode = "none"
 	build_moving_obj_id = ""
@@ -1978,6 +1985,9 @@ func request_close() -> void:
 	if not is_open:
 		return
 	if Diner.on():
+		if Diner.here.practice:
+			Diner.here.end_practice()
+			return
 		Diner.here.last_call()
 		return
 	if active_visits.is_empty():

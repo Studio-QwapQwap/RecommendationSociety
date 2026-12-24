@@ -24,6 +24,8 @@ func _ready() -> void:
 	seed(5)
 	main.title_screen.start_new_shop_requested.emit(sector, "결말 시험", "franchise:rv-2:77" if chain else "independent", false)
 	await _wait(0.3)
+	if Diner.on():
+		Diner.here.skip_setup()
 	for day in range(1, 8):
 		_check(not gs.data.has("ending"), "no ending before day %d is over" % day)
 		if sector == "electronics":

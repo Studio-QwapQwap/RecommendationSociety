@@ -366,6 +366,10 @@ const STEP_WORDS := {
 
 ## What somebody who has never cooked here should do next: {id, at, words}. {} once the first days are over.
 func guide_step() -> Dictionary:
+	if Diner.on() and not GameState.is_open and Diner.here.setup_step() != "":
+		var out := {"id": "", "words": Diner.here.setup_words()}
+		var spot: Vector2 = {"pc": pc_pos + Vector2(0, -34), "door": DOOR_POS + Vector2(0, -8)}.get(Diner.here.setup_step(), Vector2.INF)
+		return out.merged({"spot": spot}) if spot != Vector2.INF and GameState.build_mode == "none" else out
 	if not Diner.on() or not GameState.is_open:
 		return {}
 	if Diner.here.inspection_on(int(GameState.data["day"])):
@@ -507,7 +511,10 @@ func _bar(at: Vector2, w: float, part: float, col: Color) -> void:
 
 
 func _draw_gauges() -> void:
-	if not GameState.is_open or not Diner.on():
+	if not Diner.on():
+		return
+	if not GameState.is_open:
+		_draw_arrow()
 		return
 	_draw_kitchen()
 	_draw_work()
@@ -541,10 +548,14 @@ func _draw_work() -> void:
 		var work: Dictionary = pair[0]["work"]
 		if not work.is_empty():
 			_bar(pair[1] + Vector2(0, -42), 22, 1.0 - float(work["left"]) / float(work["total"]), Color("#f7c53b"))
-	# The first days: an arrow over the place where the next step happens
+	_draw_arrow()
+
+
+## The first days: an arrow over the place where the next step happens
+func _draw_arrow() -> void:
 	var next := guide_step()
-	if next.has("at") and rects.has(next["at"]):
-		var c := _arrow_spot(str(next["at"]))
+	if next.has("spot") or (next.has("at") and rects.has(next["at"])):
+		var c: Vector2 = next["spot"] if next.has("spot") else _arrow_spot(str(next["at"]))
 		c.y += 1.0 - cos(Time.get_ticks_msec() / 1000.0 * TAU / 0.7)
 		for pair in [[1.0, PixelArt.INK], [0.0, Color("#f7c53b")]]:
 			var g: float = pair[0]

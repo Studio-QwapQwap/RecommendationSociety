@@ -167,6 +167,10 @@ func pan(by: Vector2) -> void:
 	aim_camera()
 
 
+func look_at_spot(at: Vector2) -> void:
+	pan(at - camera.position)
+
+
 func set_input_blocked(blocked: bool) -> void:
 	if player:
 		player.input_blocked = blocked

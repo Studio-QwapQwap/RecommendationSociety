@@ -123,6 +123,147 @@ func _first_pieces() -> Array:
 	]
 
 
+# === SETTING UP: the first pieces come in boxes and the player puts them down ===
+## A meal for the shopkeeper next door before the first day. Nothing that happens in it counts.
+var practice := false
+var before_practice := {}
+
+
+## Packs up everything but the till. Only a kind of restaurant with words for it in its book does this.
+func begin_setup() -> void:
+	if not book.has("setup"):
+		return
+	var objs: Array = GameState.data["layout"]["objects"]
+	kept()["setup"] = {"boxes": objs.filter(func(o): return o["def_id"] != "counter"), "practiced": false, "pc": false}
+	GameState.data["layout"]["objects"] = objs.filter(func(o): return o["def_id"] == "counter")
+	GameState.save_game()
+	next_box()
+	GameState.toast_emitted.emit("개업 선물이 도착했어요! 상자를 풀어 가게를 차려 보세요.")
+
+
+## "put", "practice", "pc", "door", or "" once the shop has opened for the first time.
+func setup_step() -> String:
+	if GameState.data.is_empty() or not kept().has("setup"):
+		return ""
+	var s: Dictionary = kept()["setup"]
+	if not s["practiced"] and not pieces("table_set").is_empty():
+		return "practice"
+	return "put" if not s["boxes"].is_empty() else ("pc" if not s["pc"] else "door")
+
+
+func setup_words() -> String:
+	var step := setup_step()
+	if step != "put":
+		return book["setup"][step]
+	var id: String = kept()["setup"]["boxes"][0]["def_id"]
+	var n: int = kept()["setup"]["boxes"].size()
+	return "식탁을 %d개 더 놓아요. 돌려서 놓아도 돼요." % n if kept()["setup"]["practiced"] else str(book["setup"]["put"][id])
+
+
+## Takes the next piece in hand.
+func next_box() -> void:
+	if setup_step() == "put":
+		GameState.set_build_mode("place", str(kept()["setup"]["boxes"][0]["def_id"]))
+	else:
+		GameState.set_build_mode("none")
+
+
+func unpacking() -> bool:
+	return Diner.on() and setup_step() == "put" and GameState.build_mode == "place" and GameState.build_place_def_id == kept()["setup"]["boxes"][0]["def_id"]
+
+
+## A good place for the piece in hand, (-1, -1) if there is none.
+func good_spot() -> Vector2i:
+	var o: Dictionary = kept()["setup"]["boxes"][0]
+	for s in [[int(o["tx"]), int(o["ty"])]] + SPOTS.get(o["def_id"], []):
+		if GameState.placement_error(o["def_id"], s[0], s[1], 0) == "":
+			return Vector2i(s[0], s[1])
+	for y in range(GameState.floor_rows()):
+		for x in range(GameState.FLOOR_COLS):
+			if GameState.placement_error(o["def_id"], x, y, 0) == "":
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
+## The place has been checked already.
+func unpack(tx: int, ty: int, rot: int) -> void:
+	var o: Dictionary = kept()["setup"]["boxes"].pop_front()
+	o.merge({"tx": tx, "ty": ty, "rot": rot}, true)
+	GameState.data["layout"]["objects"].append(o)
+	GameState.save_game()
+	SoundFx.play_shelf_stock()
+	if setup_step() == "practice":
+		start_practice()
+	else:
+		next_box()
+
+
+func skip_setup() -> void:
+	if practice:
+		end_practice()
+	if setup_step() == "":
+		return
+	while not kept()["setup"]["boxes"].is_empty():
+		var at := good_spot()
+		var o: Dictionary = kept()["setup"]["boxes"].pop_front()
+		if at.x < 0:
+			continue
+		o.merge({"tx": at.x, "ty": at.y, "rot": 0}, true)
+		GameState.data["layout"]["objects"].append(o)
+	kept().erase("setup")
+	GameState.set_build_mode("none")
+	GameState.save_game()
+
+
+## Whether the door may open now. Says what is missing if not.
+func may_open() -> bool:
+	match setup_step():
+		"put":
+			GameState.toast_emitted.emit("아직 놓을 시설이 있어요. 상자부터 풀어 주세요.")
+			next_box()
+			return false
+		"practice":
+			start_practice()
+			return false
+	kept().erase("setup")
+	return true
+
+
+func start_practice() -> void:
+	before_practice = GameState.data.duplicate(true)
+	practice = true
+	GameState.data["staff"] = [] # nobody else does the work
+	var who: Dictionary = GameState._new_citizen(4, str(book["setup"]["neighbour"]["name"]), GenRankData.AI_SURFACES[0], 20000)
+	who["id"] = "cit-next-door"
+	GameState.data["citizens"].append(who)
+	GameState.open_business_day()
+
+
+func _practice_guest() -> Array:
+	return [{"id": "t-practice", "at": 0.5, "citizen_id": "cit-next-door", "citizen_name": book["setup"]["neighbour"]["name"], "archetype": "regular", "kind": "eat", "friend": "",
+		"hello": book["setup"]["neighbour"]["hello"], "first": true, "ask": {}, "phase": "come", "table": "", "wait": 0.0, "t": 0.0, "menu": "", "drink": "", "hoped": false, "refused": 0}]
+
+
+## Everything is as it was before the meal, except that it has been practised.
+func end_practice() -> void:
+	practice = false
+	GameState.is_open = false
+	GameState.data = before_practice
+	before_practice = {}
+	kept()["setup"]["practiced"] = true
+	teams = []
+	coming = []
+	plates = []
+	fryers = {}
+	tables = {}
+	me = {"hands": {}, "work": {}}
+	cook = {"hands": {}, "work": {}}
+	GameState.live_logs = []
+	GameState.save_game()
+	next_box()
+	GameState.toast_emitted.emit(book["setup"]["neighbour"]["done"])
+
+
 ## Where things go when nobody has chosen a place: the spots to try first, by kind of piece.
 const SPOTS := {
 	"kit_fridge": [[0, 0], [1, 0]], "kit_prep": [[2, 0], [4, 0]], "kit_fryer": [[6, 0], [8, 0], [10, 0]], "kit_pass": [[10, 4], [8, 4]], "counter": [[4, 4]],
@@ -659,7 +800,7 @@ func open_day() -> void:
 		tables[o["id"]] = {"team": "", "dirty": false}
 	for o in pieces("kit_fryer"):
 		fryers[o["id"]] = []
-	coming = _guests()
+	coming = _practice_guest() if practice else _guests()
 
 
 func teams_today() -> int:
@@ -735,6 +876,12 @@ func tick(delta: float) -> void:
 				_finish(who, task)
 	for team in teams.duplicate():
 		_tick_team(team, d)
+	if practice:
+		if teams.is_empty() and coming.is_empty() and me["work"].is_empty() and not tables.values().any(func(t): return t["dirty"]):
+			end_practice()
+		else:
+			GameState.tell_later(delta)
+		return
 	if seconds >= float(day["open_seconds"]) and teams.is_empty():
 		GameState.close_business_day()
 		return
@@ -770,7 +917,7 @@ func _tick_team(team: Dictionary, d: float) -> void:
 				tally["line"] += 1
 				_go(team, "waited", "자리가 안 나네요. 다음에 올게요.")
 		"order", "food":
-			team["wait"] += d
+			team["wait"] += d if not practice else 0.0
 			if team["wait"] > patience("leave"):
 				tally["left"] += 1
 				_go(team, "waited", "너무 오래 걸리네요...")
@@ -1613,6 +1760,10 @@ func _put_away(basket: Dictionary) -> void:
 
 
 func morning() -> void:
+	if setup_step() == "pc":
+		kept()["setup"]["pc"] = true
+		GameState.save_game()
+		GameState.state_changed.emit()
 	if kept()["evening"]:
 		kept()["evening"] = false
 		_unload()

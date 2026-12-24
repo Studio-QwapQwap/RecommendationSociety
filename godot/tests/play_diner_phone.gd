@@ -26,14 +26,35 @@ func _play() -> void:
 	await _wait(0.4)
 	_check(Diner.on() and Diner.here == (Cafe if cafe else Diner), "the shop opened")
 	await _shot("02_shop")
+	if Diner.here.setup_step() != "":
+		await _set_up()
 	for day in [1, 2]:
 		await _day(day)
 
 
-func _day(day: int) -> void:
+## Every box where it glows, the meal for the neighbour, the order PC.
+func _set_up() -> void:
+	var n := 0
+	while Diner.here.setup_step() == "put" and n < 12:
+		n += 1
+		await _shot("03_box%d" % n)
+		await _press("여기에 놓기")
+		await _wait(0.3)
+		if Diner.here.practice:
+			await _serve_until_closed()
+	_check(Diner.here.setup_step() == "pc", "every box is unpacked with a finger")
+	await _wait(0.4)
+	await _shot("04_pc")
+	await _press("발주 PC 켜기")
+	await _until(func(): return main.office_pc.visible)
+	await _press("전원 끄기")
+	await _wait(0.4)
+	_check(Diner.here.setup_step() == "door", "only the door is left")
+	await _shot("05_door")
+
+
+func _serve_until_closed() -> void:
 	var gs := GameState
-	await _press("영업 시작")
-	await _until(func(): return gs.is_open)
 	var guard := 0
 	while gs.is_open and guard < 4000:
 		guard += 1
@@ -58,6 +79,13 @@ func _day(day: int) -> void:
 					_check(false, "'%s' suits a finger: %s" % [b.text, r])
 				await _tap(r.get_center())
 				break
+
+
+func _day(day: int) -> void:
+	var gs := GameState
+	await _press("영업 시작")
+	await _until(func(): return gs.is_open)
+	await _serve_until_closed()
 	await _wait(0.5)
 	var last: Dictionary = gs.data["receipts"][-1] if not gs.data["receipts"].is_empty() else {}
 	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])

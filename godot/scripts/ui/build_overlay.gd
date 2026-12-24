@@ -8,6 +8,9 @@ var hover := Vector2i(-1, -1)
 var world: ShopWorld
 var drag_from := Vector2.ZERO
 var dragged := false
+var touching := false # a finger that went down on the floor, not on a button
+var good := Vector2i(-1, -1) # where the piece from the box would stand well
+var shown := "" # the piece the view has been moved for
 
 
 ## Stays glued to the floor while the camera moves.
@@ -18,8 +21,10 @@ func _process(delta: float) -> void:
 	position = view * ShopWorld.FLOOR_ORIGIN
 	scale = view.get_scale() * 0.5
 	size = Vector2(GameState.FLOOR_COLS, GameState.floor_rows()) * PX
+	if good.x >= 0:
+		queue_redraw() # it glows
 	# A piece carried to the edge of a small screen takes the view with it
-	if UiStyle.touch and not GameState.get_build_held().is_empty() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if UiStyle.touch and touching and not GameState.get_build_held().is_empty() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var at := get_viewport().get_mouse_position()
 		var full := UiStyle.screen()
 		var push := Vector2(float(at.x > full.x - 44) - float(at.x < 44), float(at.y > full.y - 130) - float(at.y < 100))
@@ -30,7 +35,29 @@ func _process(delta: float) -> void:
 
 func _ready() -> void:
 	visible = false
-	GameState.layout_changed.connect(queue_redraw)
+	GameState.layout_changed.connect(func():
+		_find_good_spot()
+		queue_redraw()
+	)
+
+
+func _find_good_spot() -> void:
+	good = Vector2i(-1, -1)
+	if GameState.data.is_empty() or not Diner.on() or not Diner.here.unpacking():
+		shown = ""
+		return
+	good = Diner.here.good_spot()
+	var key := str(Diner.here.kept()["setup"]["boxes"][0]["id"])
+	if good.x < 0 or shown == key:
+		return
+	shown = key
+	var fp := _good_rect()
+	hover = good + (fp.size - Vector2i.ONE) / 2
+	world.look_at_spot(ShopWorld.FLOOR_ORIGIN + (Vector2(fp.position) + fp.size * 0.5) * ShopWorld.TILE)
+
+
+func _good_rect() -> Rect2i:
+	return GameState.footprint(GameState.build_place_def_id, good.x, good.y, 0)
 
 
 ## Tile for the piece's top-left corner so that the piece sits centred under the cursor.
@@ -85,6 +112,7 @@ func _gui_input(event: InputEvent) -> void:
 func _touch_input(event: InputEvent) -> void:
 	var holding := not GameState.get_build_held().is_empty()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		touching = event.pressed
 		if event.pressed:
 			drag_from = event.global_position
 			dragged = false
@@ -115,6 +143,12 @@ func _draw() -> void:
 		draw_rect(Rect2(x * PX - 1, 0, 2, size.y), Color(1, 1, 1, 0.22))
 	for y in range(GameState.floor_rows() + 1):
 		draw_rect(Rect2(0, y * PX - 1, size.x, 2), Color(1, 1, 1, 0.22))
+
+	if good.x >= 0:
+		var glow := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * TAU / 1.2)
+		var px := Rect2(Vector2(_good_rect().position) * PX, Vector2(_good_rect().size) * PX)
+		draw_rect(px, Color(1.0, 0.94, 0.5, 0.25 + 0.35 * glow))
+		draw_rect(px.grow(2.0 + 2.0 * glow), Color("#fff0a0"), false, 3.0)
 
 	var held := GameState.get_build_held()
 	if held.is_empty():
