@@ -35,7 +35,17 @@ const BAKERY_CARDS := {
 	"expert": "어디에도 없는 빵을 사장님이 직접 구웠어요.\n그 빵이 나오는 시간에 맞춰 먼 동네에서도 와요.",
 	"mixed": "추천을 보고 온 손님도, 냄새를 따라 들어온 손님도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
 }
+const PIZZA_CARDS := {
+	"trend": "AI가 말한 피자를 찾아온 손님이 많았어요.\n찾던 맛을 만나 기뻐한 손님도, 기대와 달라 아쉬워한 손님도 있었어요.",
+	"expert": "어디에도 없는 피자를 사장님이 직접 구웠어요.\n그 한 판을 나눠 먹으러 먼 동네에서도 와요.",
+	"mixed": "추천을 보고 온 손님도, 나눠 먹다가 새로 반한 손님도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
+}
 const STORIES := {
+	"pizza": {
+		"helped": "AI가 말한 피자를 찾다가 %s 먹었는데, 딱이었어요.",
+		"misfit": "AI가 말한 피자를 기대했는데, %s 맛은 좀 달랐어요.",
+		"found": "%s, 여기 안 왔으면 몰랐을 맛이에요.",
+	},
 	"bakery": {
 		"helped": "AI가 말한 빵을 찾다가 %s 골랐는데, 딱이었어요.",
 		"misfit": "AI가 말한 빵을 기대했는데, %s 맛은 좀 달랐어요.",
@@ -84,7 +94,12 @@ const BAKERY_VOICES := {
 	"expert": ["버스를 두 번 갈아타고 왔어요!", "이 빵은 여기밖에 없어요."],
 	"mixed": ["추천받은 빵도 좋고, 처음 먹어 본 빵도 좋았어요.", "다음 주엔 뭐 구워요?"],
 }
-const OF := {"bakery": [BAKERY_CARDS, BAKERY_VOICES], "chicken_hq": [HQ_CARDS, HQ_VOICES], "chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
+const PIZZA_VOICES := {
+	"trend": ["요즘 제일 유명한 피자집 맞죠? 그런데 가게 이름이 뭐였더라...", "AI가 말한 피자가 여기 있네요!"],
+	"expert": ["버스를 두 번 갈아타고 왔어요!", "이 피자는 여기밖에 없어요."],
+	"mixed": ["우리는 입맛이 다 다른데 한 판이면 돼요.", "다음 주엔 뭐 구워요?"],
+}
+const OF := {"pizza": [PIZZA_CARDS, PIZZA_VOICES], "bakery": [BAKERY_CARDS, BAKERY_VOICES], "chicken_hq": [HQ_CARDS, HQ_VOICES], "chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
 const BARS := [["trend", "추천", "#4a9fdf"], ["trust", "단골", "#e2604a"], ["expert", "안목", "#5cae4b"]]
 
 var hint: PanelContainer

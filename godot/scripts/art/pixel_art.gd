@@ -82,6 +82,40 @@ func get_dish_texture(halves: Array) -> Texture2D:
 	return _cache[key]
 
 
+## A pizza from above, cut into 1, 2 or 4 cells of [dough, sauce, topping]. size: "s", "m" or "l".
+## state: as the oven left it. eaten: how many quarters are gone.
+func get_pie_texture(cells: Array, size: String, state: String = "good", eaten: int = 0) -> Texture2D:
+	var key := "pie_%s_%s_%s_%d" % [size, state, str(cells), eaten]
+	if not _cache.has(key):
+		var parts: Array = cells.map(func(c):
+			var one: Image = _image("pie_%s_crust_%s" % [size, c[0]]).duplicate()
+			for layer in ["sauce_" + str(c[1]), "top_" + str(c[2])]:
+				if not layer.ends_with("_"):
+					one.blend_rect(_image("pie_%s_%s" % [size, layer]), Rect2i(Vector2i.ZERO, one.get_size()), Vector2i.ZERO)
+			return one)
+		var img: Image = parts[0].duplicate()
+		var half: Vector2i = img.get_size() / 2
+		if parts.size() == 2:
+			img.blit_rect(parts[1], Rect2i(half.x, 0, half.x, half.y * 2), Vector2i(half.x, 0))
+		elif parts.size() == 4:
+			for i in range(1, 4):
+				var at := Vector2i(half.x * (i % 2), half.y * (i / 2))
+				img.blit_rect(parts[i], Rect2i(at, half), at)
+		var tint: Color = {"raw": Color("#fff6dc"), "good": Color.WHITE, "brown": Color("#7a4420"), "burnt": Color("#241418")}[state]
+		var much: float = {"raw": 0.45, "good": 0.0, "brown": 0.4, "burnt": 0.72}[state]
+		if much > 0.0:
+			for y in range(img.get_height()):
+				for x in range(img.get_width()):
+					var c := img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, c.lerp(Color(tint, c.a), much))
+		for i in range(mini(eaten, 4)):
+			var at := Vector2i(half.x * [1, 1, 0, 0][i], half.y * [0, 1, 1, 0][i])
+			img.fill_rect(Rect2i(at, half), Color.TRANSPARENT)
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
 ## One loaf: its dough, what is in it, and how it was baked ("raw", "good", "brown", "burnt").
 func get_bread_texture(dough: String, filling: String, state: String = "good") -> Texture2D:
 	var key := "bread_%s_%s_%s" % [dough, filling, state]

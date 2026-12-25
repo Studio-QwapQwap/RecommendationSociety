@@ -5,7 +5,8 @@
  *
  * In:  data/genrank/<corner>/<corner>_weekly.json, data/genrank/<corner>/product_mapping_draft.json
  * Out: godot/data/genrank_<corner>.json
- * Each AI answer keeps its first five products as ids. Real product names stay out: the shop never shows them.
+ * Each AI answer keeps its first five products as ids. Real product names stay out of these: the shop never shows them.
+ *      godot/data/genrank_names.json, the real names, only for the window that shows what the AIs really said.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -72,10 +73,10 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   console.log(`${corner}: ${out.weeks.length} weeks, ${products.length} products`);
 }
 
-// The chicken shop: whole brands instead of products. Shared places keep the same rank; names stay out here too.
-{
-  const weekly = read('data/genrank/chicken/chicken_weekly.json');
-  const rivals = read('data/genrank/chicken/chicken_rivals.json');
+// The chicken and the pizza shop: whole brands instead of products. Shared places keep the same rank; names stay out here too.
+for (const corner of ['chicken', 'pizza']) {
+  const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
+  const rivals = read(`data/genrank/${corner}/${corner}_rivals.json`);
   const answers = {};
   for (const a of weekly.answers) {
     if (!AIS[a.ai]) continue;
@@ -93,8 +94,8 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
     groups: rivals.real_groups.map((g) => g.entities.map((e) => e.entity)),
     answers,
   };
-  fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_chicken.json'), JSON.stringify(out) + '\n');
-  console.log(`chicken: ${out.weeks.length} weeks, ${out.groups.length} brands`);
+  fs.writeFileSync(path.join(ROOT, `godot/data/genrank_${corner}.json`), JSON.stringify(out) + '\n');
+  console.log(`${corner}: ${out.weeks.length} weeks, ${out.groups.length} brands`);
 }
 
 // The café and the bakery: one question per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
@@ -130,4 +131,45 @@ for (const corner of ['cafe', 'bakery']) {
   };
   fs.writeFileSync(path.join(ROOT, `godot/data/genrank_${corner}.json`), JSON.stringify(out) + '\n');
   console.log(`${corner}: ${out.weeks.length} weeks, ${out.groups.length} brands, ${unranked} answers without a ranking`);
+}
+
+// What the AIs really said, with the real names. Only the source window of the game reads this.
+{
+  const names = [];
+  const at = new Map();
+  const indexOf = (real) => {
+    const name = real.replace(/α\s*/g, '알파 ').replace(/μ/g, 'u'); // not in the game's pixel font
+    if (!at.has(name)) at.set(name, names.push(name) - 1);
+    return at.get(name);
+  };
+  const corners = [];
+  for (const [id, title, shop] of [
+    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
+    ['audio', '이어폰과 헤드폰', 'electronics'], ['gaming', '게임 기기', 'electronics'], ['studio', '카메라와 방송 장비', 'electronics'], ['daily', '일상 기기', 'electronics'],
+  ]) {
+    const weekly = read(`data/genrank/${id}/${id}_weekly.json`);
+    const file = `data/genrank/${id}/${id}_rivals.json`;
+    const same = {}; // places GenRank keeps under several names, put together by hand
+    for (const g of fs.existsSync(path.join(ROOT, file)) ? read(file).real_groups : []) {
+      const ids = g.entities.map((e) => e.entity).filter((e) => weekly.entities[e]);
+      const main = [...ids].sort((a, b) => weekly.entities[a].name.length - weekly.entities[b].name.length)[0];
+      for (const e of ids) same[e] ??= main;
+    }
+    const said = {};
+    for (const a of weekly.answers) {
+      if (!AIS[a.ai]) continue;
+      const seen = new Set();
+      const picks = [];
+      for (const p of [...(a.picks ?? [])].sort((x, y) => x.rank - y.rank)) {
+        const name = weekly.entities[same[p.entity] ?? p.entity]?.name;
+        if (!name || seen.has(name) || p.rank < 1 || p.rank > SCAN) continue;
+        seen.add(name);
+        picks.push([indexOf(name), p.rank]);
+      }
+      if (picks.length) ((said[a.question] ??= {})[a.week] ??= {})[AIS[a.ai]] = picks;
+    }
+    corners.push({ id, title, shop, weeks: weekly.weeks.map((w) => w.week_start), questions: weekly.questions.map((q) => ({ slug: q.slug, text: q.text, page: q.genrank_page })), said });
+  }
+  fs.writeFileSync(path.join(ROOT, 'godot/data/genrank_names.json'), JSON.stringify({ source: 'GenRank.com', corners, names }) + '\n');
+  console.log(`names: ${names.length}`);
 }

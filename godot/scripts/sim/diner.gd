@@ -24,6 +24,7 @@ var made_of := [["coat", "coats"], ["sauce", "sauces"], ["topping", "toppings"]]
 var always := ["chicken", "kit"] # in every dish
 var first_try := {"coat": "crispy", "sauce": "none", "topping": "none"} # on the test table before anything is chosen
 var food_word := "치킨"
+var axis_words := {"crisp": "바삭한", "spicy": "매콤한", "sweet": "달콤한", "savory": "짭짤한"}
 ## What the office says about this kind of kitchen.
 var words := {
 	"keeps": "닭은 이틀, 소스는 이레가 지나면 버려야 합니다.", "axes": {"crisp": "바삭함", "spicy": "매콤함", "sweet": "달콤함", "savory": "짭짤함"}, "sold": "지금까지 %d마리",
@@ -59,7 +60,7 @@ func _ready() -> void:
 
 ## The restaurant of this kind, null for a shop.
 func of(kind: String) -> Eatery:
-	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery"}.get(kind, "")
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza"}.get(kind, "")
 	return get_node("/root/" + place) if place != "" else null
 
 
@@ -531,6 +532,11 @@ func answer(week: String, ai: String, question: String = "") -> Array:
 	return out
 
 
+## A newer file with more weeks at its end.
+func renew(fresh: Dictionary) -> void:
+	real = fresh
+
+
 func _said(_question: String) -> Dictionary:
 	return real["answers"]
 
@@ -709,8 +715,23 @@ func parts(d: Dictionary) -> Array:
 	return out
 
 
+## How much of an ingredient goes into one dish.
+func amount(_d: Dictionary, _id: String) -> int:
+	return 1
+
+
 func food_cost(d: Dictionary) -> int:
-	return parts(d).reduce(func(sum, id): return sum + int(ingredient(id)["cost"]), 0)
+	return parts(d).reduce(func(sum, id): return sum + int(ingredient(id)["cost"]) * amount(d, id), 0)
+
+
+## The same at what this shop pays.
+func own_cost(d: Dictionary) -> int:
+	return parts(d).reduce(func(sum, id): return sum + cost_of(id) * amount(d, id), 0)
+
+
+## What is missing to make this right now.
+func missing_for(d: Dictionary) -> Array:
+	return parts(d).filter(func(id): return left(id) < amount(d, id))
 
 
 ## What people expect such a dish to cost.
@@ -983,6 +1004,11 @@ func free_table() -> String:
 		if tables[id]["team"] == "" and not tables[id]["dirty"]:
 			return id
 	return ""
+
+
+## Everybody who came together, the one who orders first.
+func party(team: Dictionary) -> Array:
+	return team.get("people", [team["citizen_id"]] + ([team["friend"]] if str(team["friend"]) != "" else []))
 
 
 ## The guests are through the door.
@@ -1352,11 +1378,10 @@ func _price_loss(d: Dictionary) -> float:
 ## What this kind of guest likes, in their own words.
 func likes(archetype: String) -> String:
 	var like: Dictionary = book["types"][archetype]["like"]
-	var words := {"crisp": "바삭한", "spicy": "매콤한", "sweet": "달콤한", "savory": "짭짤한"}
 	var axes: Array = like.keys().filter(func(a): return int(like[a]) >= 2)
 	axes.sort_custom(func(a, b): return int(like[a]) > int(like[b]))
 	var last: String = axes.pop_back()
-	return " ".join(axes.map(func(a): return str(words[a]).trim_suffix("한") + "하고") + [words[last]]) + " 게 좋아요."
+	return " ".join(axes.map(func(a): return str(axis_words[a]).trim_suffix("한") + "하고") + [axis_words[last]]) + " 게 좋아요."
 
 
 ## The shopkeeper suggests a dish. True when they take it; the second refusal sends them home.
@@ -1394,8 +1419,9 @@ func _order(team: Dictionary, menu_id: String) -> void:
 		team["missing"] = team["side"] == ""
 		if team["side"] != "":
 			_use(team["side"])
-	for i in range(2 if two else 1):
-		var person := GameState.find_citizen(who if i == 0 else str(team["friend"]))
+	var people := party(team)
+	for i in range(people.size()):
+		var person := GameState.find_citizen(str(people[i]))
 		var likes_beer := has_effect(menu_id, "beer")
 		var p := roll.call("drink", i) as float
 		var kind := ""
@@ -1426,17 +1452,23 @@ func _order_words(team: Dictionary) -> String:
 	for id in team["drinks"]:
 		var name: String = ingredient(id)["name_ko"]
 		var n: int = team["drinks"].count(id)
-		var line := "%s %s 잔" % [name, "두" if n == 2 else "한"]
+		var line := "%s %s 잔" % [name, ["한", "두", "세", "네"][n - 1]]
 		if not list.has(line):
 			list.append(line)
 	var main: String = d["name_ko"] if d.has("halves") else "%s 하나" % d["name_ko"]
 	return main + (" 주세요!" if list.is_empty() else ("에 " if d.has("halves") else "랑 ") + ", ".join(list) + " 주세요!")
 
 
+## 0 to 100: how well the dish itself suits whoever eats it.
+func _liking(team: Dictionary, d: Dictionary) -> float:
+	return suits(team["archetype"], d)
+
+
 ## 0 to 100 for the whole visit: taste, frying, warmth, the wait, the price and what their AI promised.
 func rate(team: Dictionary, plate: Dictionary) -> int:
 	var d := dish(team["menu"])
-	var n := suits(team["archetype"], d) - _price_loss(d)
+	var n := _liking(team, d) - _price_loss(d)
+	n -= float(plate.get("turn", 0))
 	var fry: Dictionary = book["fry"]
 	n -= {"raw": fry["raw_loss"], "good": 0, "brown": fry["brown_loss"], "burnt": fry["burnt_loss"]}[cook_state(plate["cooked"])]
 	n -= float(book["cold"]["loss"]) if _is_cold(team["menu"], plate) else 0.0
@@ -1525,8 +1557,11 @@ func _pay(team: Dictionary) -> void:
 	if not str(team["ask"].get("rival", "")) == "":
 		tally["ai"] += 1
 	var d := dish(team["menu"])
+	var counted := {}
 	for one in d.get("halves", [d]):
-		one["sold"] = int(one.get("sold", 0)) + 1
+		if not counted.has(one["id"]):
+			counted[one["id"]] = true
+			one["sold"] = int(one.get("sold", 0)) + 1
 	if verdict(team) == "happy" and has_effect(team["menu"], "photo") and int(kept().get("photo_day", 0)) != int(GameState.data["day"]) + 1:
 		kept()["photo_day"] = int(GameState.data["day"]) + 1
 	_maybe_tip(team)
@@ -1536,7 +1571,7 @@ func _pay(team: Dictionary) -> void:
 		story = {"happy": "helped", "okay": "helped", "sad": "misfit", "meh": "misfit"}[verdict(team)]
 	elif verdict(team) == "happy" or (by_ai and verdict(team) == "okay"): # what they came for was not here, and they liked this
 		story = "found"
-	GameState._keep_story(team["hoped"], (str(d["id"]).begins_with("own-") or not hq().is_empty()) and verdict(team) == "happy", story, team, str(d["name_ko"]))
+	GameState._keep_story(team["hoped"], (str(d["id"]).contains("own-") or not hq().is_empty()) and verdict(team) == "happy", story, team, str(d["name_ko"]))
 	SoundFx.play_coin()
 	GameState.sale_completed.emit(gain)
 	_go(team, verdict(team), "")
@@ -1700,7 +1735,7 @@ func receipt_lines(r: Dictionary) -> Array:
 	]
 	if int(r.get("sides", 0)) + int(r.get("drinks", 0)) > 0:
 		out.append("함께 나간 것: 곁들임 %d개, 음료 %d잔" % [r["sides"], r["drinks"]])
-	for pair in [["lost_to_line", "자리가 없어 돌아간 손님: %d팀"], ["lost_to_wait", "음식을 기다리다 나간 손님: %d팀"], ["lost_to_menu", "맞는 메뉴가 없어 나간 손님: %d팀"], ["tossed", "버린 닭: %d마리"]]:
+	for pair in [["lost_to_line", "자리가 없어 돌아간 손님: %d팀"], ["lost_to_wait", "음식을 기다리다 나간 손님: %d팀"], ["lost_to_menu", "맞는 메뉴가 없어 나간 손님: %d팀"], ["tossed", words.get("tossed", "버린 닭: %d마리")]]:
 		if int(r[pair[0]]) > 0:
 			out.append(pair[1] % int(r[pair[0]]))
 	out.append_array([
@@ -1853,8 +1888,13 @@ func _samples() -> String:
 	kept()["sampled"] = day
 	var fresh: Array = book["ingredients"].filter(func(x): return int(x.get("from_day", 1)) == day)
 	for x in fresh:
-		kept()["pantry"].get_or_add(x["id"], []).append([day, 1])
+		kept()["pantry"].get_or_add(x["id"], []).append([day, sample_of(x)])
 	return "" if fresh.is_empty() else "도매상이 새 재료를 들고 왔어요! %s 맛보기를 받았어요." % ", ".join(fresh.map(func(x): return x["name_ko"]))
+
+
+## Enough for one dish.
+func sample_of(_x: Dictionary) -> int:
+	return 1
 
 
 func _good_morning() -> String:
@@ -1889,11 +1929,12 @@ func set_price(menu_id: String, price: int) -> void:
 
 ## Makes one for up to three tasters. Nobody comes when an ingredient is missing.
 func try_out(d: Dictionary) -> Array:
-	if GameState.is_open or parts(d).any(func(id): return left(id) < 1):
+	if GameState.is_open or not missing_for(d).is_empty():
 		return []
 	tally["cost"] = 0
 	for id in parts(d):
-		_use(id)
+		for k in range(amount(d, id)):
+			_use(id)
 	kept()["made"] = int(kept()["made"]) + 1
 	if not special(d).is_empty():
 		kept().get_or_add("book", {}).get_or_add(special(d)["id"], int(GameState.data["day"]))

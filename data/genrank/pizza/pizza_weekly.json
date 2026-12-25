@@ -1,0 +1,4311 @@
+{
+ "source": "GenRank.com",
+ "kind": "real",
+ "note": "출처: GenRank.com. 피자 질문 1개의 순위와 출처만 추린 자료이며 AI 답변 원문은 포함하지 않음. 공동 순위와 순위가 없는 답이 있음",
+ "retrieved": "2026-12-24",
+ "questions": [
+  {
+   "slug": "restaurant-brands-best-general-2",
+   "text": "피자 프랜차이즈 어디가 맛있어?",
+   "genrank_page": "https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-2"
+  }
+ ],
+ "weeks": [
+  {
+   "week_start": "2026-10-25",
+   "methodology_version": "4.0",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-11-01",
+   "methodology_version": "4.2",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-11-08",
+   "methodology_version": "4.2",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-11-15",
+   "methodology_version": "4.3",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-11-22",
+   "methodology_version": "4.3",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-11-29",
+   "methodology_version": "4.3",
+   "weights": {
+    "claude": 0.18,
+    "gemini": 0.15,
+    "chatgpt": 0.24,
+    "copilot": 0.03,
+    "google_ai_mode": 0.03,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.07,
+    "naver_briefing": 0.21
+   }
+  },
+  {
+   "week_start": "2026-12-06",
+   "methodology_version": "7.0",
+   "weights": {
+    "claude": 0.19,
+    "gemini": 0.16,
+    "chatgpt": 0.25,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.08,
+    "naver_briefing": 0.23
+   }
+  },
+  {
+   "week_start": "2026-12-13",
+   "methodology_version": "7.1",
+   "weights": {
+    "claude": 0.19,
+    "gemini": 0.16,
+    "chatgpt": 0.25,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.08,
+    "naver_briefing": 0.23
+   }
+  },
+  {
+   "week_start": "2026-12-20",
+   "methodology_version": "7.2",
+   "weights": {
+    "claude": 0.19,
+    "gemini": 0.16,
+    "chatgpt": 0.25,
+    "google_overview": 0.09,
+    "naver_ai_tab": 0.08,
+    "naver_briefing": 0.23
+   }
+  }
+ ],
+ "entities": {
+  "637c108c-e84a-4647-be8f-f06d3712ac67": {
+   "name": "청년피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/청년피자"
+  },
+  "fe9851bd-9751-46dd-b16f-c939a5170a8b": {
+   "name": "오구피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/오구피자"
+  },
+  "e3ec80c3-1fa4-4962-be2c-0c36484edb2d": {
+   "name": "피자스쿨",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자스쿨"
+  },
+  "3afd66bf-69c3-4dcb-9c65-d31550198a03": {
+   "name": "도미노피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/도미노피자"
+  },
+  "05fae5bb-79a2-4cdd-84f1-59411c023de5": {
+   "name": "피자헛",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자헛"
+  },
+  "3716d595-a6b4-4bfc-ae4c-66d1d1d62335": {
+   "name": "파파존스",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/파파존스"
+  },
+  "7305fc8e-769a-48ea-8773-70c5e2202337": {
+   "name": "피자알볼로",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자알볼로"
+  },
+  "a8643915-e398-432a-ad08-253677d377eb": {
+   "name": "잭슨피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/잭슨피자"
+  },
+  "fec3589b-7711-4461-b54b-4835dea836df": {
+   "name": "노모어피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/노모어피자"
+  },
+  "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2": {
+   "name": "반올림피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/반올림피자"
+  },
+  "0f62cc82-827c-4a77-8fad-82bc54e7f26e": {
+   "name": "꿈을피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/꿈을피자"
+  },
+  "184126cb-e54c-49bf-be00-a8293721e82a": {
+   "name": "핏제리아오",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/핏제리아오-restaurant-brand"
+  },
+  "32a90218-bd40-4412-8aa5-5c8815513762": {
+   "name": "아메리칸피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/아메리칸피자"
+  },
+  "f3854d4e-dddf-4300-824e-8e3fbaf614c5": {
+   "name": "피자마루",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자마루"
+  },
+  "a7121fb9-9f93-40f2-80e7-b0c92648db45": {
+   "name": "피자나라치킨공주",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자나라치킨공주"
+  },
+  "fe965951-0f87-4ef4-a9ea-0edd525056ad": {
+   "name": "리골레토 시카고피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/리골레토-시카고피자"
+  },
+  "0576884e-3bc8-4ae0-a990-15d4f5718447": {
+   "name": "7번가피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/7번가피자"
+  },
+  "248c0a15-78b6-40a9-9d3d-e8bf53bbb1cd": {
+   "name": "자가제빵 선명희",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/자가제빵-선명희"
+  },
+  "9db8c842-c141-404c-8e9c-67981f07f3a8": {
+   "name": "서오릉피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/서오릉피자"
+  },
+  "92e60cd2-e9f0-4d1b-9a9f-fb9fd25a3a18": {
+   "name": "황철수피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/황철수피자"
+  },
+  "72800bc5-231e-47bd-9847-bbacb95d27a0": {
+   "name": "셔우드",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/셔우드"
+  },
+  "aabac70e-b1f7-421e-8bb4-77c2e8227166": {
+   "name": "오르노",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/오르노"
+  },
+  "9b448383-4f23-4315-869d-8416187f2e8c": {
+   "name": "메종 파이프그라운드",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/메종-파이프그라운드"
+  },
+  "cbb1811d-647c-42b5-ba5f-1172cf67a5cf": {
+   "name": "도우개러지",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/도우개러지"
+  },
+  "681c4fb8-b6c2-433f-866b-24c5f014bd0d": {
+   "name": "프리윌피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/프리윌피자"
+  },
+  "496c1368-643a-4775-8215-cd07edc1ab8d": {
+   "name": "이재모 피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/이재모-피자"
+  },
+  "9192160f-3282-4c4e-aef0-c1294fd41f85": {
+   "name": "피자옥",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자옥"
+  },
+  "fdeef96b-6119-4cf5-b8e6-d26b8d2b28ae": {
+   "name": "네이버 예약",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/네이버-예약"
+  },
+  "62a58cea-d17b-4aaf-944f-c35d7d270522": {
+   "name": "피자덕",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자덕"
+  },
+  "d17ff319-0549-4a2c-b5d1-67640dd5453b": {
+   "name": "고피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/고피자"
+  },
+  "0cfc96c0-d6f1-47cb-a549-7e3e205a1005": {
+   "name": "빽보이피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/빽보이피자"
+  },
+  "8802b550-45d9-4764-b5f8-d57ee6077079": {
+   "name": "피자네버슬립스",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자네버슬립스"
+  },
+  "ab465082-c708-49d0-9414-46bb43bc895e": {
+   "name": "리꼬 피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/리꼬-피자"
+  },
+  "928adef5-1aba-4b6e-9c0f-0d2a1037f6b5": {
+   "name": "존앤진피자펍",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/존앤진피자펍"
+  },
+  "1aff3fba-7306-40b6-83fb-532720e6b455": {
+   "name": "도미노 (피자 프랜차이즈)",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/도미노-피자-프랜차이즈"
+  },
+  "f1cc6614-5f74-4697-973b-2842b34eb496": {
+   "name": "미스터피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/미스터피자"
+  },
+  "c10702e9-5323-4add-a926-8f5e9e46393e": {
+   "name": "Domino’s",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/domino-s-3"
+  },
+  "d5e5e111-2007-4b44-bb20-08d0a2a22d39": {
+   "name": "Pizza Hut",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/pizza-hut-3"
+  },
+  "e3a88e23-20bc-4a62-a262-785889e81e3a": {
+   "name": "MOD Pizza",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/mod-pizza-2"
+  },
+  "4fe89b24-edbb-4b03-b967-0ef633a318a0": {
+   "name": "나폴리 피자 (拿坡里披薩)",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/나폴리-피자-拿坡里披薩"
+  },
+  "360f3ec3-cf01-4358-8010-6e9d264aaaa1": {
+   "name": "피자베이",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자베이"
+  },
+  "859eba33-985c-4c17-8e3e-857f8e13bd1b": {
+   "name": "프레드피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/프레드피자"
+  },
+  "1caad697-399e-4bf4-a22c-4602417403bc": {
+   "name": "피자스몰",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자스몰"
+  },
+  "d338f964-5acc-4b93-a156-b7b7f337f238": {
+   "name": "이석민 피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/이석민-피자"
+  },
+  "25b441a8-76d4-4deb-bdef-f4987ef0ec9e": {
+   "name": "블랙맘마스",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/블랙맘마스"
+  },
+  "fb2b6ab1-023d-4c62-b68d-3f31c6f7f543": {
+   "name": "이마트피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/이마트피자"
+  },
+  "4df1b093-69df-4c89-b386-1fc50d82bbdd": {
+   "name": "피자에땅",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자에땅"
+  },
+  "67860a29-14e5-4f31-a450-73cc7785bb45": {
+   "name": "59 쌀피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/59-쌀피자"
+  },
+  "57953045-d50e-4d74-8b5c-7dd0aaa45e8a": {
+   "name": "Little Caesars",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/little-caesars-2"
+  },
+  "7d7ae794-8917-4d00-af5b-fb98f5b93941": {
+   "name": "Casey’s Pizza",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/casey-s-pizza"
+  },
+  "1d5d10ff-c7bc-4f7f-89e7-2e857f3d9178": {
+   "name": "반올림 P.I.Z.Z.A",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/반올림-p-i-z-z-a"
+  },
+  "e3ee2f34-90c7-4d27-b38a-c0b783a44b7a": {
+   "name": "미친피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/미친피자"
+  },
+  "e7b78577-ccc1-49e8-aafd-d1aba17d6f10": {
+   "name": "도우개러지 피자 전포점",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/도우개러지-피자-전포점"
+  },
+  "dca13c35-d8ff-4526-9836-5dff53e2b680": {
+   "name": "리꼬 피자 (이탈리아식 피자 전문점)",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/리꼬-피자-이탈리아식-피자-전문점"
+  },
+  "c6f41544-9e1c-45aa-ab8c-b09cacf50ffc": {
+   "name": "오르노 합정점",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/오르노-합정점"
+  },
+  "a56674a9-b84b-4a1b-94fd-6fc1e988c589": {
+   "name": "피클스",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피클스"
+  },
+  "b9ccffe5-974a-4a12-8568-db8810613953": {
+   "name": "피자드시우",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/피자드시우"
+  },
+  "6decb801-2324-4ec9-ba4f-a226f6503823": {
+   "name": "엉클피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/엉클피자"
+  },
+  "bc3b7b89-7db7-4c0c-9e8d-2af452d654da": {
+   "name": "디마떼오",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/디마떼오"
+  },
+  "5e64d558-9374-4474-870f-258d5ea5767f": {
+   "name": "라오니피자",
+   "type": "brand",
+   "genrank_page": "https://www.genrank.com/ko-kr/e/라오니피자"
+  }
+ },
+ "answers": [
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 1
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "v.daum.net",
+     "url": "https://v.daum.net/v/uzP9oATsWF"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.6-flash",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 5
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 9
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 12
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 16
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 20
+    },
+    {
+     "entity": "0f62cc82-827c-4a77-8fad-82bc54e7f26e",
+     "rank": 22
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 24
+    }
+   ],
+   "sources": []
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "pc.pji.co.kr",
+     "url": "https://pc.pji.co.kr/"
+    },
+    {
+     "domain": "web.dominos.co.kr",
+     "url": "https://web.dominos.co.kr/goods/list?dsp_ctgr=C0101&media=MWDB1_3"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 2
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 3
+    },
+    {
+     "entity": "184126cb-e54c-49bf-be00-a8293721e82a",
+     "rank": 4
+    },
+    {
+     "entity": "32a90218-bd40-4412-8aa5-5c8815513762",
+     "rank": 5
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 7
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 8
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 9
+    },
+    {
+     "entity": "fe965951-0f87-4ef4-a9ea-0edd525056ad",
+     "rank": 10
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 11
+    }
+   ],
+   "sources": [
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340?targetKeyword=%ED%94%BC%EC%9E%90%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "pchasignal.kr",
+     "url": "https://pchasignal.kr/category/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "copyday.tistory.com",
+     "url": "https://copyday.tistory.com/entry/%EA%B5%AD%EB%82%B4-%ED%94%BC%EC%9E%90-%EB%B8%8C%EB%9E%9C%EB%93%9C-%EC%88%9C%EC%9C%84-TOP-5-2026%EB%85%84-%EC%86%8C%EB%B9%84%EC%9E%90-%EC%84%A0%ED%98%B8%EB%8F%84-%EA%B8%B0%EC%A4%80-%EC%A0%95%EB%A6%AC"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 2
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 3
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 4
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 16
+    }
+   ],
+   "sources": [
+    {
+     "domain": "biz.chosun.com",
+     "url": "https://biz.chosun.com/distribution/food/2025/05/06/PXYR7MXCARHJJBPNBRRRYVGT3I/"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/fusgodl/223028504750"
+    },
+    {
+     "domain": "dogdrip.net",
+     "url": "https://www.dogdrip.net/394521687"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/onstaurant/224261769169"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 3
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 4
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 5
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 6
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 7
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 8
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 9
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "lixuandong.tistory.com",
+     "url": "https://lixuandong.tistory.com/73"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/nyria99/224395077272"
+    },
+    {
+     "domain": "copyday.tistory.com",
+     "url": "https://copyday.tistory.com/entry/%EB%A7%9B%EC%9E%88%EB%8A%94-%EA%B5%AD%EB%82%B4-%EC%9D%B8%EA%B8%B0-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%ED%94%BC%EC%9E%90-%EB%B8%8C%EB%9E%9C%EB%93%9C-%EC%B6%94%EC%B2%9C-%EB%B2%A0%EC%8A%A4%ED%8A%B8-%EC%88%9C%EC%9C%84-10"
+    },
+    {
+     "domain": "ddak.disco.re",
+     "url": "https://ddak.disco.re/franchise/rank/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/nyria99/224134285441"
+    },
+    {
+     "domain": "m.mackerel.co.kr",
+     "url": "https://m.mackerel.co.kr/product/%EA%B0%80%EC%8B%9C%EC%A0%9C%EA%B1%B0%EC%97%B0%EA%B5%AC%EC%86%8C-%EC%83%9D%EC%84%A0%EA%B5%AC%EC%9D%B4%EA%B0%80-%EB%A7%9B%EC%9E%88%EC%96%B4%EC%A7%80%EB%8A%94-%EC%96%91%EB%85%90%EC%86%8C%EC%8A%A4-180g/286/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 19
+    },
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 21
+    },
+    {
+     "entity": "248c0a15-78b6-40a9-9d3d-e8bf53bbb1cd",
+     "rank": 22
+    },
+    {
+     "entity": "9db8c842-c141-404c-8e9c-67981f07f3a8",
+     "rank": 23
+    }
+   ],
+   "sources": [
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/skybluezw4rh/14943102?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoic2t5Ymx1ZXp3NHJoIiwiYXJ0aWNsZUlkIjoxNDk0MzEwMiwiY2FmZVR5cGUiOiJDQUZFX1VSTCIsImlzc3VlZEF0IjoxNzkyODc2MjcxOTc1fQ.lIgu9gPciogz832JclvxWoVcXV378UofgHRgOBUJVnE"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/ira111/928520?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiaXJhMTExIiwiYXJ0aWNsZUlkIjo5Mjg1MjAsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5Mjg3NjI3MTk3NX0.wTrf1IFVKK1Q6HMVpfcRXAXTr15T4IKpYibceAzaGrs"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/chengnamomlife/2348537?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiY2hlbmduYW1vbWxpZmUiLCJhcnRpY2xlSWQiOjIzNDg1MzcsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5Mjg3NjI3MTk3Nn0.7cmQs1UJ4ONKUSu-wFACMAdVzymBNWiJba_JhpZSpRw"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/malltail/7517928?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWFsbHRhaWwiLCJhcnRpY2xlSWQiOjc1MTc5MjgsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5Mjg3NjI3MjEwN30.c6X5R3TEknT3jow4aelhq5awx_tv39YCtveNYyyfa7A"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/dieselmania/47511422?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGllc2VsbWFuaWEiLCJhcnRpY2xlSWQiOjQ3NTExNDIyLCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTI4NzYyNzIxMDd9.5ttL6tROEg8tre0GdQjipcOU3J0nFdJ0BtF28QFIqEI"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/no1sejong/4054193?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibm8xc2Vqb25nIiwiYXJ0aWNsZUlkIjo0MDU0MTkzLCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTI4NzYyNzIwOTd9.E9zLxKECNDLGNAB3Yyv6Jd_lwRavBUgENdMFn-Ugp4s"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/dieselmania/46979629?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGllc2VsbWFuaWEiLCJhcnRpY2xlSWQiOjQ2OTc5NjI5LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTI4NzYyNzIwOTd9.6VP7MKGpgP3A0Xu0XtYtDCmo3amqENV-xDPq6qHbpUI"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-10-25",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "92e60cd2-e9f0-4d1b-9a9f-fb9fd25a3a18",
+     "rank": 4
+    },
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/no1sejong/4054193?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haS1icmllZmluZw.eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiYXJ0aWNsZUlkIjo0MDU0MTkzLCJjYWZlVXJsIjoibm8xc2Vqb25nIiwiaXNzdWVkQXQiOjE3OTI4NzU4NjM2MzF9.F36fFr71yzmTO4OCyC5_2lZl-ZRURVumhg5i9v4y1Vo&tc=naver_search_aib"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/yamaeyoriking/57382?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haS1icmllZmluZw.eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiYXJ0aWNsZUlkIjo1NzM4MiwiY2FmZVVybCI6InlhbWFleW9yaWtpbmciLCJpc3N1ZWRBdCI6MTc5Mjg3NTg2MzYzMX0.9B5nIUNOjPS4zk6n4L3rYlO_Hb80BoLP0WLn8V7srZw&tc=naver_search_aib"
+    },
+    {
+     "domain": "namu.wiki",
+     "url": "https://namu.wiki/w/%ED%8C%8C%ED%8C%8C%EC%A1%B4%EC%8A%A4"
+    },
+    {
+     "domain": "enter.dcinside.com",
+     "url": "https://enter.dcinside.com/board/view/?id=pizza&no=269494&t=cv"
+    },
+    {
+     "domain": "ggha.net",
+     "url": "https://ggha.net/content/view.php?id=9398"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/moonlog732/224438856956"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 1
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "v.daum.net",
+     "url": "https://v.daum.net/v/uzP9oATsWF"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "pizzaschool.net",
+     "url": "http://pizzaschool.net/%EC%A4%91%EC%95%99%EC%9D%BC%EB%B3%B4-%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%B6%80%EB%AC%B8-2026-%EA%B3%A0%EA%B0%9D%EC%9D%B4-%EA%B0%80%EC%9E%A5-%EC%B6%94%EC%B2%9C/"
+    },
+    {
+     "domain": "socialvalue.kr",
+     "url": "https://www.socialvalue.kr/news/view/1065571787129536"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.6-flash",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 4
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 8
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 12
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 16
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 20
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 23
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 27
+    }
+   ],
+   "sources": []
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 3
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 4
+    }
+   ],
+   "sources": [
+    {
+     "domain": "pc.pji.co.kr",
+     "url": "https://pc.pji.co.kr/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 2
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 3
+    },
+    {
+     "entity": "184126cb-e54c-49bf-be00-a8293721e82a",
+     "rank": 4
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 7
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 8
+    },
+    {
+     "entity": "248c0a15-78b6-40a9-9d3d-e8bf53bbb1cd",
+     "rank": 9
+    }
+   ],
+   "sources": [
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340?targetKeyword=%ED%94%BC%EC%9E%90%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88"
+    },
+    {
+     "domain": "mellowble.tistory.com",
+     "url": "https://mellowble.tistory.com/163"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "pchasignal.kr",
+     "url": "https://pchasignal.kr/category/%ED%94%BC%EC%9E%90"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 5
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 8
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 11
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 12
+    }
+   ],
+   "sources": [
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/nyria99/224395077272"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4bfc342c98b252f383737d4b84a30abc"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/gun9231/222638541665?viewType=pc"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 8
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 10
+    },
+    {
+     "entity": "9db8c842-c141-404c-8e9c-67981f07f3a8",
+     "rank": 13
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 14
+    }
+   ],
+   "sources": [
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/sbiznews00/221651832181"
+    },
+    {
+     "domain": "m.cafe.daum.net",
+     "url": "https://m.cafe.daum.net/SoulDresser/FLTB/789845/comments?prev_page=2&mode=regular&cdepth=0000S00000&page=1&q=NoQueryParam&svc=daumapp"
+    },
+    {
+     "domain": "socialvalue.kr",
+     "url": "https://www.socialvalue.kr/news/view/1065571787129536"
+    },
+    {
+     "domain": "reddit.com",
+     "url": "https://www.reddit.com/r/AskReddit/comments/zuyzn5/what_is_your_favorite_commercial_pizza_chain/?tl=ko"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/443bc67ab92e601d8e2bbcd8deadad54"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/45498befd5be57f3b98c435ee7764dcc"
+    },
+    {
+     "domain": "reddit.com",
+     "url": "https://www.reddit.com/r/AskReddit/comments/1n0kiuf/whats_the_best_pizza_chain/?tl=ko"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "72800bc5-231e-47bd-9847-bbacb95d27a0",
+     "rank": 1
+    },
+    {
+     "entity": "aabac70e-b1f7-421e-8bb4-77c2e8227166",
+     "rank": 2
+    },
+    {
+     "entity": "9b448383-4f23-4315-869d-8416187f2e8c",
+     "rank": 3
+    },
+    {
+     "entity": "cbb1811d-647c-42b5-ba5f-1172cf67a5cf",
+     "rank": 4
+    },
+    {
+     "entity": "681c4fb8-b6c2-433f-866b-24c5f014bd0d",
+     "rank": 5
+    },
+    {
+     "entity": "496c1368-643a-4775-8215-cd07edc1ab8d",
+     "rank": 6
+    },
+    {
+     "entity": "9192160f-3282-4c4e-aef0-c1294fd41f85",
+     "rank": 7
+    },
+    {
+     "entity": "fdeef96b-6119-4cf5-b8e6-d26b8d2b28ae",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1063879379?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1049952321?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1531842457?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1234757179?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1047705015?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1648877157?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/410878135?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1554706925?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/31161142?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/16433174?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1063879379/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1049952321/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1531842457/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1234757179/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1047705015/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1648877157/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/410878135/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1554706925/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/31161142/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/16433174/home?entry=pai"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-01",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 1
+    },
+    {
+     "entity": "62a58cea-d17b-4aaf-944f-c35d7d270522",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 10
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 13
+    }
+   ],
+   "sources": [
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/where-we-go/224414502349"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/mio5190/224404509627"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/love2csh/224375961714"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/pinkt_11/224443669597"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/spfnd2345/224446231063"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 1
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "v.daum.net",
+     "url": "https://v.daum.net/v/uzP9oATsWF"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "pizzaschool.net",
+     "url": "http://pizzaschool.net/%EC%A4%91%EC%95%99%EC%9D%BC%EB%B3%B4-%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%B6%80%EB%AC%B8-2026-%EA%B3%A0%EA%B0%9D%EC%9D%B4-%EA%B0%80%EC%9E%A5-%EC%B6%94%EC%B2%9C/"
+    },
+    {
+     "domain": "picjjang.com",
+     "url": "https://picjjang.com/1061887/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.6-flash",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 5
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 8
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 9
+    }
+   ],
+   "sources": []
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 3
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "kcsi.kmac.co.kr",
+     "url": "https://kcsi.kmac.co.kr/upload/kcsi/library/2025/a7e227d5-cc90-4b3a-8467-28460141aaa5.pdf"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 2
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 3
+    },
+    {
+     "entity": "184126cb-e54c-49bf-be00-a8293721e82a",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 7
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 8
+    },
+    {
+     "entity": "d17ff319-0549-4a2c-b5d1-67640dd5453b",
+     "rank": 9
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 10
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 11
+    }
+   ],
+   "sources": [
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "world-myth.tistory.com",
+     "url": "https://world-myth.tistory.com/90"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/hwangdream/224436507998"
+    },
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "maninpost.com",
+     "url": "https://maninpost.com/%ED%94%BC%EC%9E%90-%EB%B8%8C%EB%9E%9C%EB%93%9C-%EC%88%9C%EC%9C%84/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 3
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 6
+    },
+    {
+     "entity": "0cfc96c0-d6f1-47cb-a549-7e3e205a1005",
+     "rank": 7
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/onstaurant/224261769169"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 5
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 9
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 10
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 11
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 12
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/PostView.naver?blogId=vfullmoonv29&logNo=224366835667"
+    },
+    {
+     "domain": "gall.dcinside.com",
+     "url": "https://gall.dcinside.com/board/view/?id=pizza&no=200824"
+    },
+    {
+     "domain": "mania.kr",
+     "url": "https://mania.kr/g2/bbs/board.php?bo_table=freetalk&wr_id=5078005"
+    },
+    {
+     "domain": "papilio.tistory.com",
+     "url": "https://papilio.tistory.com/11"
+    },
+    {
+     "domain": "soonwidot.co.kr",
+     "url": "https://soonwidot.co.kr/rank/list.php?id=16828&mid=278"
+    },
+    {
+     "domain": "instagram.com",
+     "url": "https://www.instagram.com/p/DUIAEHCkfoV/"
+    },
+    {
+     "domain": "daily.co.kr",
+     "url": "https://www.daily.co.kr/life3128182578"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/yseslly/224282081159"
+    },
+    {
+     "domain": "gall.dcinside.com",
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=papajohns&no=1414"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/PostView.naver?blogId=jesica2857&logNo=224354421013"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/youaremymerlot/223466754447"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/papa_mania/224305960324?fromRss=true&amp;trackingCode=rss"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/431c438936141af39d3f2b9c88247dff"
+    },
+    {
+     "domain": "v.daum.net",
+     "url": "https://v.daum.net/v/WEVocIRfDZ"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/hu_daily/223734671802"
+    },
+    {
+     "domain": "reddit.com",
+     "url": "https://www.reddit.com/r/AskReddit/comments/1q4urr0/which_pizza_chain_is_the_best/?tl=ko"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "72800bc5-231e-47bd-9847-bbacb95d27a0",
+     "rank": 1
+    },
+    {
+     "entity": "cbb1811d-647c-42b5-ba5f-1172cf67a5cf",
+     "rank": 2
+    },
+    {
+     "entity": "8802b550-45d9-4764-b5f8-d57ee6077079",
+     "rank": 3
+    },
+    {
+     "entity": "ab465082-c708-49d0-9414-46bb43bc895e",
+     "rank": 4
+    },
+    {
+     "entity": "681c4fb8-b6c2-433f-866b-24c5f014bd0d",
+     "rank": 5
+    },
+    {
+     "entity": "928adef5-1aba-4b6e-9c0f-0d2a1037f6b5",
+     "rank": 6
+    },
+    {
+     "entity": "9b448383-4f23-4315-869d-8416187f2e8c",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1063879379?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1049952321?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1708493630?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/410878135?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1047705015?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1863546729?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1063879379?placePath=%2Freview%2Fvisitor%3FselectedReview%3D6aeaa24f6f8cdda56d7a0a0d%26scrollTo%3Dreview"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1049952321?placePath=%2Freview%2Fvisitor%3FselectedReview%3D6aec642d8339aaca0e01533d%26scrollTo%3Dreview"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1708493630?placePath=%2Freview%2Fvisitor%3FselectedReview%3D6aeebf285b780753aebbcb2d%26scrollTo%3Dreview"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1193925711?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1063879379/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1049952321/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1708493630/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/410878135/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1047705015/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1863546729/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1193925711/home?entry=pai"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-08",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/where-we-go/224414502349"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/pcsoon2/224462269836"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 1
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 8
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 11
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 12
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 15
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 16
+    }
+   ],
+   "sources": [
+    {
+     "domain": "v.daum.net",
+     "url": "https://v.daum.net/v/WEVocIRfDZ"
+    },
+    {
+     "domain": "doreen-vallog.tistory.com",
+     "url": "https://doreen-vallog.tistory.com/entry/%EC%84%B8%EA%B3%84-%EC%9D%8C%EC%8B%9D-%EB%AF%B8%EA%B5%AD-%ED%94%BC%EC%9E%90-%EB%B8%8C%EB%9E%9C%EB%93%9C-%EC%88%9C%EC%9C%84-Top10"
+    },
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/49a6fa9b48226b57a3bc55feaddc42f5"
+    },
+    {
+     "domain": "world-myth.tistory.com",
+     "url": "https://world-myth.tistory.com/90"
+    },
+    {
+     "domain": "joongang.co.kr",
+     "url": "https://www.joongang.co.kr/article/25133319"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    }
+   ],
+   "sources": [
+    {
+     "domain": "web.dominos.co.kr",
+     "url": "https://web.dominos.co.kr/goods/list?dsp_ctgr=C0101"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "f1cc6614-5f74-4697-973b-2842b34eb496",
+     "rank": 4
+    },
+    {
+     "entity": "c10702e9-5323-4add-a926-8f5e9e46393e",
+     "rank": 5
+    },
+    {
+     "entity": "d5e5e111-2007-4b44-bb20-08d0a2a22d39",
+     "rank": 6
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 7
+    },
+    {
+     "entity": "e3a88e23-20bc-4a62-a262-785889e81e3a",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "mellowble.tistory.com",
+     "url": "https://mellowble.tistory.com/163"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/exoeebe527/224106737899"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "maninpost.com",
+     "url": "https://maninpost.com/%ED%94%BC%EC%9E%90-%EB%B8%8C%EB%9E%9C%EB%93%9C-%EC%88%9C%EC%9C%84/"
+    },
+    {
+     "domain": "7thpizza.com",
+     "url": "https://www.7thpizza.com/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 7
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 10
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 13
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 16
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 17
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 20
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 7
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 8
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 11
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 12
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 13
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 14
+    }
+   ],
+   "sources": [
+    {
+     "domain": "pgr21.com",
+     "url": "https://pgr21.com/qna/148676"
+    },
+    {
+     "domain": "hjp289.tistory.com",
+     "url": "https://hjp289.tistory.com/165"
+    },
+    {
+     "domain": "lixuandong.tistory.com",
+     "url": "https://lixuandong.tistory.com/73"
+    },
+    {
+     "domain": "instagram.com",
+     "url": "https://www.instagram.com/p/DdlLOKXDygK/"
+    },
+    {
+     "domain": "dogdrip.net",
+     "url": "https://www.dogdrip.net/394521687"
+    },
+    {
+     "domain": "food.daily.co.kr",
+     "url": "https://food.daily.co.kr/read3136183529"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/dalbong_a_tree/223679525737"
+    },
+    {
+     "domain": "world-myth.tistory.com",
+     "url": "https://world-myth.tistory.com/90"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4199830880a5973b939be5d960827944"
+    },
+    {
+     "domain": "community.albamon.com",
+     "url": "https://community.albamon.com/post/detail/904271"
+    },
+    {
+     "domain": "nadoweb.tistory.com",
+     "url": "https://nadoweb.tistory.com/8"
+    },
+    {
+     "domain": "eland.co.kr",
+     "url": "https://eland.co.kr/mgzn/viewMgzn?mgznIdx=780&categoryIdx=2&backupIdx=10"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "496c1368-643a-4775-8215-cd07edc1ab8d",
+     "rank": 2
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/directwedding/9563155?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGlyZWN0d2VkZGluZyIsImFydGljbGVJZCI6OTU2MzE1NSwiY2FmZVR5cGUiOiJDQUZFX1VSTCIsImlzc3VlZEF0IjoxNzk0NjcxOTgyNTg0fQ.R51t-t-kjdP1H6oyI3c1FRMKH2dYIIGte0piT72UE3o"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/malltail/7517928?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWFsbHRhaWwiLCJhcnRpY2xlSWQiOjc1MTc5MjgsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NDY3MTk4NDMzOX0.dYNniWwvMBxpRVFmZp_IBHtATbVwTGvs3Txkn6YQKO8"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/no1sejong/4054193?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibm8xc2Vqb25nIiwiYXJ0aWNsZUlkIjo0MDU0MTkzLCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTQ2NzE5ODQzMzl9.WF9DYE49bTfwm5vxGcCHsqXG7Tm2Z4MOWB45sSo9y0g"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/dieselmania/46979629?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGllc2VsbWFuaWEiLCJhcnRpY2xlSWQiOjQ2OTc5NjI5LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTQ2NzE5ODQ0MTV9.ACpi9TlIo2-WzUX4NoAgBxy5Rw9rf0IyEB3I5X1bGpk"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/mindy7857/5511148?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWluZHk3ODU3IiwiYXJ0aWNsZUlkIjo1NTExMTQ4LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTQ2NzE5ODQzMDV9.1lFeN1-o7hbBmivRAUWp3bWLHks4Xl5Vr8NeG6HeCBk"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/directwedding/9554556?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGlyZWN0d2VkZGluZyIsImFydGljbGVJZCI6OTU1NDU1NiwiY2FmZVR5cGUiOiJDQUZFX1VSTCIsImlzc3VlZEF0IjoxNzk0NjcxOTg0MzEyfQ.0m2b89PFm4hM9at5aF2TWi4qpCdGDfyZlfwmVw6YjZo"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/wjdrkrjqn/180314?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoid2pkcmtyanFuIiwiYXJ0aWNsZUlkIjoxODAzMTQsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NDY3MTk4NDQxNX0.k-oFRId7byQjHQpYPSrr3Xf3_8eTACnQ8ps2BdKtyok"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-15",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "4fe89b24-edbb-4b03-b967-0ef633a318a0",
+     "rank": 9
+    },
+    {
+     "entity": "360f3ec3-cf01-4358-8010-6e9d264aaaa1",
+     "rank": 11
+    }
+   ],
+   "sources": [
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/sunny_in_taiwan/224474824267"
+    },
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/lov_sh/224468071708"
+    },
+    {
+     "domain": "namu.wiki",
+     "url": "https://namu.wiki/w/%ED%8C%8C%ED%8C%8C%EC%A1%B4%EC%8A%A4"
+    },
+    {
+     "domain": "pizzabay.co.kr",
+     "url": "http://www.pizzabay.co.kr/sub02/sub01.php"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 1
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 2
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 5
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 6
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603163980b"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "gall.dcinside.com",
+     "url": "https://gall.dcinside.com/board/view/?id=pizza&no=124904"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 5
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 6
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4bfc342c98b252f383737d4b84a30abc"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    }
+   ],
+   "sources": [
+    {
+     "domain": "kcsi.kmac.co.kr",
+     "url": "https://kcsi.kmac.co.kr/upload/kcsi/library/2025/a7e227d5-cc90-4b3a-8467-28460141aaa5.pdf"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 2
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 3
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 6
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 7
+    },
+    {
+     "entity": "0cfc96c0-d6f1-47cb-a549-7e3e205a1005",
+     "rank": 8
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 10
+    },
+    {
+     "entity": "859eba33-985c-4c17-8e3e-857f8e13bd1b",
+     "rank": 12
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 13
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 14
+    },
+    {
+     "entity": "9db8c842-c141-404c-8e9c-67981f07f3a8",
+     "rank": 15
+    },
+    {
+     "entity": "c10702e9-5323-4add-a926-8f5e9e46393e",
+     "rank": 16
+    },
+    {
+     "entity": "d5e5e111-2007-4b44-bb20-08d0a2a22d39",
+     "rank": 18
+    }
+   ],
+   "sources": [
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "world-myth.tistory.com",
+     "url": "https://world-myth.tistory.com/90"
+    },
+    {
+     "domain": "ddak.disco.re",
+     "url": "https://ddak.disco.re/franchise/rank/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "okniz.com",
+     "url": "https://okniz.com/ranking/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "pchasignal.kr",
+     "url": "https://pchasignal.kr/category/%ED%94%BC%EC%9E%90"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "1caad697-399e-4bf4-a22c-4602417403bc",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "0cfc96c0-d6f1-47cb-a549-7e3e205a1005",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "web.dominos.co.kr",
+     "url": "https://web.dominos.co.kr/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 3
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 4
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 5
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "instagram.com",
+     "url": "https://www.instagram.com/reel/DWL4NEZkuxM/"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/nyria99/224134285441"
+    },
+    {
+     "domain": "m.megaeconomy.co.kr",
+     "url": "https://m.megaeconomy.co.kr/news/amp.html?ncode=1065591985769883"
+    },
+    {
+     "domain": "mellowble.tistory.com",
+     "url": "https://mellowble.tistory.com/163"
+    },
+    {
+     "domain": "nhj12311.tistory.com",
+     "url": "https://nhj12311.tistory.com/618"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/hys07199/224412445497"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/433bf2e26c8e9134b8d4d82e8c8e5ede"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/chicken82825/224410284083"
+    },
+    {
+     "domain": "tiktok.com",
+     "url": "https://www.tiktok.com/@lething_clip/video/7673811991571533077"
+    },
+    {
+     "domain": "facebook.com",
+     "url": "https://www.facebook.com/omukfood/videos/%E3%84%B1%E3%84%B4r%EB%8B%88-%ED%94%BC%EB%82%98%EC%B9%98%EA%B3%B5%ED%94%BC%EC%9E%90%EB%82%98%EB%9D%BC-%EC%B9%98%ED%82%A8%EA%B3%B5%EC%A3%BC-%EC%95%84%EB%8A%94-%EC%82%AC%EB%9E%8C-%EA%B3%B5%EC%A3%BC%EC%9A%94%EA%B0%80%EC%84%B1%EB%B9%84-%EC%A9%8C%EB%8A%94-%EB%AA%A8%EC%8F%A0%ED%83%88%EC%B6%9C1%EC%9D%B8%EC%85%8B%EB%9A%9C-%EC%B6%9C%EC%8B%9C%ED%96%88%EB%8B%A4%EA%B8%B8%EB%9E%98-%EB%A8%B9%EC%96%B4%EB%B4%A4%EC%96%B4%EC%B9%98%ED%82%A8%EC%97%90-%ED%94%BC%EC%9E%90%EC%97%90-%EC%9D%8C%EB%A3%8C%EA%B9%8C%EC%A7%80-%EC%A3%BC%EB%8A%94%EB%8D%B0-%EC%96%B4%EC%BC%80-14900/1021001269388093/"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/alsdud90100/224318023500"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/dalbong_a_tree/223679525737?viewType=pc"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "d338f964-5acc-4b93-a156-b7b7f337f238",
+     "rank": 4
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 5
+    },
+    {
+     "entity": "f1cc6614-5f74-4697-973b-2842b34eb496",
+     "rank": 6
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 7
+    },
+    {
+     "entity": "9db8c842-c141-404c-8e9c-67981f07f3a8",
+     "rank": 8
+    },
+    {
+     "entity": "25b441a8-76d4-4deb-bdef-f4987ef0ec9e",
+     "rank": 9
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 10
+    }
+   ],
+   "sources": [
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/anyangtalk/865677?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiYW55YW5ndGFsayIsImFydGljbGVJZCI6ODY1Njc3LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTUyNzY5NDQ4ODN9.pFRoXfysIDQZEty9hqLmuuhFEGL7c-J36rjr6ZwSD6E"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/hpmommy/968798?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiaHBtb21teSIsImFydGljbGVJZCI6OTY4Nzk4LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTUyNzY5NDQ4ODR9.gCkZHm-qUnvGmos5XKOHozkcNPRfwPzJDEth8KjgFxs"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/mindy7857/5511148?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWluZHk3ODU3IiwiYXJ0aWNsZUlkIjo1NTExMTQ4LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTUyNzY5NDQ5MTR9.b1WTbBOaKfYA_V4Q5zzri5q2AzNNVF1rIfQfu8VN3tM"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/directwedding/9563155?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGlyZWN0d2VkZGluZyIsImFydGljbGVJZCI6OTU2MzE1NSwiY2FmZVR5cGUiOiJDQUZFX1VSTCIsImlzc3VlZEF0IjoxNzk1Mjc2OTQ0OTE0fQ.WwI3Sm_l0m8SPcx52-eT4nkSC2-sZoMfMFvlN7inQ9U"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/remonterrace/35101774?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoicmVtb250ZXJyYWNlIiwiYXJ0aWNsZUlkIjozNTEwMTc3NCwiY2FmZVR5cGUiOiJDQUZFX1VSTCIsImlzc3VlZEF0IjoxNzk1Mjc2OTQ1MDI2fQ.R9Sgib92JRprWSvwM0eremDnwd5sJ9_Oef4-6_64s18"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/ira111/928520?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiaXJhMTExIiwiYXJ0aWNsZUlkIjo5Mjg1MjAsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NTI3Njk0NTAyNn0.smlU0SA9eScfTsoylYv-lfDlxiYzZlIoLnd5Gm00MYc"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/malltail/7517928?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWFsbHRhaWwiLCJhcnRpY2xlSWQiOjc1MTc5MjgsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NTI3Njk0NTAyNX0.Dn16ggU4vHDvw9F5gW_-CCO90du-eHo32pZkbQ8lOso"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-22",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 5
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 6
+    },
+    {
+     "entity": "4fe89b24-edbb-4b03-b967-0ef633a318a0",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "genrank.com",
+     "url": "https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-2"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/sunny_in_taiwan/224474824267"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "dogdrip.net",
+     "url": "https://www.dogdrip.net/394521687"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 1
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "496c1368-643a-4775-8215-cd07edc1ab8d",
+     "rank": 6
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 7
+    },
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 8
+    },
+    {
+     "entity": "fb2b6ab1-023d-4c62-b68d-3f31c6f7f543",
+     "rank": 9
+    },
+    {
+     "entity": "4df1b093-69df-4c89-b386-1fc50d82bbdd",
+     "rank": 10
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 11
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603163980b"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 4
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 8
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 12
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 16
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 17
+    },
+    {
+     "entity": "248c0a15-78b6-40a9-9d3d-e8bf53bbb1cd",
+     "rank": 20
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 21
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 22
+    }
+   ],
+   "sources": [
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "food.daily.co.kr",
+     "url": "https://food.daily.co.kr/read3136183529"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4bfc342c98b252f383737d4b84a30abc"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/49a6fa9b48226b57a3bc55feaddc42f5"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "world-myth.tistory.com",
+     "url": "https://world-myth.tistory.com/90"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "kcsi.kmac.co.kr",
+     "url": "https://kcsi.kmac.co.kr/upload/kcsi/library/2025/a7e227d5-cc90-4b3a-8467-28460141aaa5.pdf"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "copilot",
+   "model_id": "serpapi/bing-copilot",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "f1cc6614-5f74-4697-973b-2842b34eb496",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 4
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 5
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 6
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 7
+    },
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 8
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 9
+    },
+    {
+     "entity": "67860a29-14e5-4f31-a450-73cc7785bb45",
+     "rank": 10
+    },
+    {
+     "entity": "c10702e9-5323-4add-a926-8f5e9e46393e",
+     "rank": 11
+    },
+    {
+     "entity": "d5e5e111-2007-4b44-bb20-08d0a2a22d39",
+     "rank": 13
+    },
+    {
+     "entity": "57953045-d50e-4d74-8b5c-7dd0aaa45e8a",
+     "rank": 14
+    },
+    {
+     "entity": "7d7ae794-8917-4d00-af5b-fb98f5b93941",
+     "rank": 15
+    }
+   ],
+   "sources": [
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "moneypicker.kr",
+     "url": "https://moneypicker.kr/%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-%EC%A0%95%EB%A6%AC/"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/exoeebe527/224106737899"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "mellowble.tistory.com",
+     "url": "https://mellowble.tistory.com/163"
+    },
+    {
+     "domain": "theqoo.net",
+     "url": "https://theqoo.net/square/4420728833"
+    },
+    {
+     "domain": "imbeyonder.com",
+     "url": "https://imbeyonder.com/entry/%EC%9A%94%EC%A6%98-%EB%9C%A8%EB%8A%94-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-8%EA%B3%B3-%EC%B6%94%EC%B2%9C-%EA%B0%80%EB%A7%B9%EC%A0%90%EC%88%98-%EB%A7%A4%EC%B6%9C%EC%95%A1-%EA%B8%B0%EC%A4%80"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "google_ai_mode",
+   "model_id": "serpapi/google-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 8
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 12
+    },
+    {
+     "entity": "1d5d10ff-c7bc-4f7f-89e7-2e857f3d9178",
+     "rank": 15
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 16
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 17
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 21
+    },
+    {
+     "entity": "0cfc96c0-d6f1-47cb-a549-7e3e205a1005",
+     "rank": 24
+    },
+    {
+     "entity": "d17ff319-0549-4a2c-b5d1-67640dd5453b",
+     "rank": 25
+    }
+   ],
+   "sources": [
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 4
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 5
+    },
+    {
+     "entity": "d17ff319-0549-4a2c-b5d1-67640dd5453b",
+     "rank": 6
+    }
+   ],
+   "sources": [
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/hu_daily/223734671802"
+    },
+    {
+     "domain": "cashdoc.me",
+     "url": "https://cashdoc.me/community/free_talk/123141937"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/dk-journal/223811808701"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/dk-journal/223275912900"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [],
+   "sources": [
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1063879379?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/410878135?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1049952321?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1554706925?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/2000197165?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1193925711?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1063879379/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/410878135/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1049952321/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1554706925/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/2000197165/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1193925711/home?entry=pai"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-11-29",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "ddak.disco.re",
+     "url": "https://ddak.disco.re/franchise/rank/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "posconnect.co.kr",
+     "url": "https://posconnect.co.kr/blog/260831-%ED%94%BC%EC%9E%90%ED%97%88%EB%B8%8C/"
+    },
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 1
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 2
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 4
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 5
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 6
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    },
+    {
+     "entity": "496c1368-643a-4775-8215-cd07edc1ab8d",
+     "rank": 8
+    },
+    {
+     "entity": "fb2b6ab1-023d-4c62-b68d-3f31c6f7f543",
+     "rank": 9
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603163980b"
+    },
+    {
+     "domain": "pizzaschool.net",
+     "url": "http://pizzaschool.net/%EC%A4%91%EC%95%99%EC%9D%BC%EB%B3%B4-%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%B6%80%EB%AC%B8-2026-%EA%B3%A0%EA%B0%9D%EC%9D%B4-%EA%B0%80%EC%9E%A5-%EC%B6%94%EC%B2%9C/"
+    },
+    {
+     "domain": "picjjang.com",
+     "url": "https://picjjang.com/1061887/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 8
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 12
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 15
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 20
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 21
+    }
+   ],
+   "sources": [
+    {
+     "domain": "joongang.co.kr",
+     "url": "https://www.joongang.co.kr/article/25410502"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "daily.co.kr",
+     "url": "https://www.daily.co.kr/life31361611570"
+    },
+    {
+     "domain": "pizzaschool.net",
+     "url": "http://pizzaschool.net/%EC%A1%B0%EC%84%A0%EB%B9%84%EC%A6%88-%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%B6%80%EB%AC%B8-2026-%ED%95%9C%EA%B5%AD%EC%9D%98-%EA%B0%80%EC%9E%A5-%EC%82%AC%EB%9E%91%EB%B0%9B/"
+    },
+    {
+     "domain": "joongang.co.kr",
+     "url": "https://www.joongang.co.kr/article/25133319"
+    },
+    {
+     "domain": "pizzaschool.net",
+     "url": "http://pizzaschool.net/%EC%A4%91%EC%95%99%EC%9D%BC%EB%B3%B4-%ED%94%BC%EC%9E%90-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%B6%80%EB%AC%B8-2026-%EA%B3%A0%EA%B0%9D%EC%9D%B4-%EA%B0%80%EC%9E%A5-%EC%B6%94%EC%B2%9C/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 1
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 5
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 6
+    }
+   ],
+   "sources": [
+    {
+     "domain": "web.dominos.co.kr",
+     "url": "https://web.dominos.co.kr/goods/list?dsp_ctgr=C0101"
+    },
+    {
+     "domain": "pizzahut.co.kr",
+     "url": "https://www.pizzahut.co.kr/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 6
+    },
+    {
+     "entity": "f1cc6614-5f74-4697-973b-2842b34eb496",
+     "rank": 9
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 15
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 18
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 22
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 23
+    },
+    {
+     "entity": "d17ff319-0549-4a2c-b5d1-67640dd5453b",
+     "rank": 26
+    }
+   ],
+   "sources": []
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 1
+    },
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 3
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 5
+    },
+    {
+     "entity": "e3ee2f34-90c7-4d27-b38a-c0b783a44b7a",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/lovemytigger/224500424596"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/zzonmat_dj/224388639004"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/mic3662/224493740468"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/starsjh/224492487553"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-06",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "a8643915-e398-432a-ad08-253677d377eb",
+     "rank": 5
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 6
+    }
+   ],
+   "sources": [
+    {
+     "domain": "genrank.com",
+     "url": "https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-2"
+    },
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/where-we-go/224414502349"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/j_f_l/224504861119"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 1
+    },
+    {
+     "entity": "fe9851bd-9751-46dd-b16f-c939a5170a8b",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 5
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 6
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 7
+    },
+    {
+     "entity": "0576884e-3bc8-4ae0-a990-15d4f5718447",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603239477b"
+    },
+    {
+     "domain": "magazine.hankyung.com",
+     "url": "https://magazine.hankyung.com/business/article/202603163980b"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 3
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "rank.intoday.kr",
+     "url": "https://rank.intoday.kr/440"
+    },
+    {
+     "domain": "joongang.co.kr",
+     "url": "https://www.joongang.co.kr/article/25133319"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "1aff3fba-7306-40b6-83fb-532720e6b455",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 3
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 4
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "kcsi.kmac.co.kr",
+     "url": "https://kcsi.kmac.co.kr/upload/kcsi/library/2025/a7e227d5-cc90-4b3a-8467-28460141aaa5.pdf#page=46"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 3
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 4
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 6
+    },
+    {
+     "entity": "a7121fb9-9f93-40f2-80e7-b0c92648db45",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "muko.kr",
+     "url": "https://muko.kr/free/5757346"
+    },
+    {
+     "domain": "m.blog.naver.com",
+     "url": "https://m.blog.naver.com/sbiznews00/224255477340"
+    },
+    {
+     "domain": "youtube.com",
+     "url": "https://www.youtube.com/watch?t=91&v=vh3IzjTOgKY"
+    },
+    {
+     "domain": "reddit.com",
+     "url": "https://www.reddit.com/r/Pizza/comments/2gagl6/in_your_opinion_who_of_the_big_four_pizza_chains/?tl=ko"
+    },
+    {
+     "domain": "shuttledelivery.co.kr",
+     "url": "https://www.shuttledelivery.co.kr/ko/restaurant/menu/2898/%ED%94%BC%EC%9E%90%EC%8A%A4%EC%BF%A8"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "e7b78577-ccc1-49e8-aafd-d1aba17d6f10",
+     "rank": 1
+    },
+    {
+     "entity": "dca13c35-d8ff-4526-9836-5dff53e2b680",
+     "rank": 2
+    },
+    {
+     "entity": "72800bc5-231e-47bd-9847-bbacb95d27a0",
+     "rank": 3
+    },
+    {
+     "entity": "c6f41544-9e1c-45aa-ab8c-b09cacf50ffc",
+     "rank": 4
+    },
+    {
+     "entity": "a56674a9-b84b-4a1b-94fd-6fc1e988c589",
+     "rank": 5
+    },
+    {
+     "entity": "b9ccffe5-974a-4a12-8568-db8810613953",
+     "rank": 6
+    },
+    {
+     "entity": "6decb801-2324-4ec9-ba4f-a226f6503823",
+     "rank": 7
+    },
+    {
+     "entity": "bc3b7b89-7db7-4c0c-9e8d-2af452d654da",
+     "rank": 8
+    }
+   ],
+   "sources": [
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1049952321?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/410878135?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1063879379?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/2000197165?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1178014472?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1025822754?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/1252378418?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "map.naver.com",
+     "url": "https://map.naver.com/p/entry/place/11821482?entry=pai&placePath=%2Fhome%3Fentry%3Dpai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1049952321/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/410878135/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1063879379/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/2000197165/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1178014472/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1025822754/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/1252378418/home?entry=pai"
+    },
+    {
+     "domain": "m.place.naver.com",
+     "url": "https://m.place.naver.com/place/11821482/home?entry=pai"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-13",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 5
+    }
+   ],
+   "sources": [
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "ddak.disco.re",
+     "url": "https://ddak.disco.re/franchise/rank/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/sunny_in_taiwan/224474824267"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4510f29b5712b235abf7f40d5e41ff95"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/khmfclab/224478618130"
+    },
+    {
+     "domain": "posconnect.co.kr",
+     "url": "https://posconnect.co.kr/blog/260831-%ED%94%BC%EC%9E%90%ED%97%88%EB%B8%8C/"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "claude",
+   "model_id": "anthropic/claude-haiku-5.5",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 3
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 4
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 5
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 6
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 7
+    },
+    {
+     "entity": "5e64d558-9374-4474-870f-258d5ea5767f",
+     "rank": 8
+    },
+    {
+     "entity": "e3ee2f34-90c7-4d27-b38a-c0b783a44b7a",
+     "rank": 9
+    }
+   ],
+   "sources": [
+    {
+     "domain": "brandsignal.co.kr",
+     "url": "https://brandsignal.co.kr/industries/pizza"
+    },
+    {
+     "domain": "news.nate.com",
+     "url": "https://news.nate.com/view/20260421n30457"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "gemini",
+   "model_id": "google/gemini-3.5-flash-lite",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 5
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 8
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 11
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 15
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 16
+    },
+    {
+     "entity": "f3854d4e-dddf-4300-824e-8e3fbaf614c5",
+     "rank": 17
+    }
+   ],
+   "sources": [
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "realmeter.net",
+     "url": "http://www.realmeter.net/sdfodhslpfhiuqlhw/"
+    },
+    {
+     "domain": "fchamall.com",
+     "url": "https://fchamall.com/franchise/%ED%94%BC%EC%9E%90"
+    },
+    {
+     "domain": "dailypop.kr",
+     "url": "http://www.dailypop.kr/news/articleView.html?idxno=78322"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "chatgpt",
+   "model_id": "openai/gpt-6-luna",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 5
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 6
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 7
+    }
+   ],
+   "sources": [
+    {
+     "domain": "kcsi.kmac.co.kr",
+     "url": "https://kcsi.kmac.co.kr/upload/kcsi/library/2025/a7e227d5-cc90-4b3a-8467-28460141aaa5.pdf#page=46"
+    },
+    {
+     "domain": "web.dominos.co.kr",
+     "url": "https://web.dominos.co.kr/goods/list?dsp_ctgr=C0104"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "google_overview",
+   "model_id": "serpapi/google-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 4
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 7
+    },
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 10
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 13
+    },
+    {
+     "entity": "d17ff319-0549-4a2c-b5d1-67640dd5453b",
+     "rank": 16
+    },
+    {
+     "entity": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+     "rank": 17
+    }
+   ],
+   "sources": []
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "naver_ai_tab",
+   "model_id": "serpapi/naver-ai-mode",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 1
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 2
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 3
+    }
+   ],
+   "sources": [
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/malltail/7517928?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWFsbHRhaWwiLCJhcnRpY2xlSWQiOjc1MTc5MjgsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NzY5NDg3OTkzOX0.AutBifMKWILw0F9yL2Av2wIgA6W51MLqSfN9OTrziuI"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/dieselmania/46979629?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGllc2VsbWFuaWEiLCJhcnRpY2xlSWQiOjQ2OTc5NjI5LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTc2OTQ4ODAwMDd9.L7IW-wEEs1Z9eDl9q2Hqx-nT-2TYWMNx7GXi0m5RDTg"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/mindy7857/5511148?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibWluZHk3ODU3IiwiYXJ0aWNsZUlkIjo1NTExMTQ4LCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTc2OTQ4Nzk5Mzd9.0WEPmAexDy2JJgSK7wnoBVr5UZytEp7C76nLc26Nizg"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/dieselmania/47686071?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoiZGllc2VsbWFuaWEiLCJhcnRpY2xlSWQiOjQ3Njg2MDcxLCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTc2OTQ4Nzk5MDd9.R6kNXs5Z-b0FYttda1WKr6VpqwFsjOkH-WHdLjCKyL8"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/nds07/5641807?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibmRzMDciLCJhcnRpY2xlSWQiOjU2NDE4MDcsImNhZmVUeXBlIjoiQ0FGRV9VUkwiLCJpc3N1ZWRBdCI6MTc5NzY5NDg3OTkzOX0.ZAKIi_79wNbk7DC_NCBzBbuCMazdFhsTaG9cjlokGyA"
+    },
+    {
+     "domain": "cafe.naver.com",
+     "url": "https://cafe.naver.com/no1sejong/4054193?art=ZXh0ZXJuYWwtc2VydmljZS1uYXZlci1haXRhYg.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWZlVXJsIjoibm8xc2Vqb25nIiwiYXJ0aWNsZUlkIjo0MDU0MTkzLCJjYWZlVHlwZSI6IkNBRkVfVVJMIiwiaXNzdWVkQXQiOjE3OTc2OTQ4ODAwMDd9.9hd7C2LjaZCgHwx1jPK18ZznJxWFjoHr6IIYtIKorfY"
+    }
+   ]
+  },
+  {
+   "question": "restaurant-brands-best-general-2",
+   "week": "2026-12-20",
+   "ai": "naver_briefing",
+   "model_id": "serpapi/naver-ai-overview",
+   "status": "ok",
+   "picks": [
+    {
+     "entity": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+     "rank": 1
+    },
+    {
+     "entity": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+     "rank": 2
+    },
+    {
+     "entity": "3716d595-a6b4-4bfc-ae4c-66d1d1d62335",
+     "rank": 3
+    },
+    {
+     "entity": "fec3589b-7711-4461-b54b-4835dea836df",
+     "rank": 4
+    },
+    {
+     "entity": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+     "rank": 5
+    },
+    {
+     "entity": "637c108c-e84a-4647-be8f-f06d3712ac67",
+     "rank": 6
+    },
+    {
+     "entity": "0cfc96c0-d6f1-47cb-a549-7e3e205a1005",
+     "rank": 7
+    },
+    {
+     "entity": "f1cc6614-5f74-4697-973b-2842b34eb496",
+     "rank": 8
+    },
+    {
+     "entity": "7305fc8e-769a-48ea-8773-70c5e2202337",
+     "rank": 9
+    }
+   ],
+   "sources": [
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/4510f29b5712b235abf7f40d5e41ff95"
+    },
+    {
+     "domain": "genrank.com",
+     "url": "https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-2"
+    },
+    {
+     "domain": "onkorea.co.kr",
+     "url": "https://onkorea.co.kr/plus/totalinfo/8543"
+    },
+    {
+     "domain": "jumpo.shop",
+     "url": "https://jumpo.shop/franchise-ranking/pizza/"
+    },
+    {
+     "domain": "a-ha.io",
+     "url": "https://www.a-ha.io/questions/46c9e8bcbed1cc5b8dbc3429ebcbdd1f"
+    },
+    {
+     "domain": "blog.naver.com",
+     "url": "https://blog.naver.com/saju_jso/224483129360"
+    }
+   ]
+  }
+ ]
+}

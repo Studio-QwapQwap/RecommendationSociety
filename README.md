@@ -1,83 +1,93 @@
-# 추천사회 (Recommendation Society)
+# 추천사회
 
-> **AI에게 추천받지 못하면 존재하기조차 어려워지는 도시 — 추천받는 것과 사랑받는 것은 같은 것일까?**  
-> 개발: Studio QwapQwap · 플랫폼: PC·모바일 웹 · 출처 데이터: [GenRank.com](https://www.genrank.com) API v2
+**AI가 추천한 가게로 손님이 몰리는 거리에서, 내 가게를 꾸리는 도트 경영 게임입니다.**
 
-《추천사회》는 현실의 AI 추천 순위 데이터([GenRank.com](https://www.genrank.com))를 단순 대시보드로 보여주는 대신, **근미래 도시 상권의 경제·유행·시민 행동과 사회 풍자**로 재해석한 상점 경영 시뮬레이션 게임입니다.
+손님은 [GenRank.com](https://www.genrank.com/ko-kr)이 매주 측정한 실제 AI 답을 듣고 가게에 옵니다. 순위를 따라 발주할지, 순위에 없는 메뉴로 단골을 만들지는 사장님이 정합니다. 어느 쪽도 정답은 아니고, 작은 가게로 남아도 괜찮습니다.
 
----
+만든 곳: Studio QwapQwap · 엔진: Godot 4.7 · 브라우저와 휴대폰에서 설치 없이 실행
 
-## 핵심 특징 (실제 구현 기준)
+| 컴퓨터 | 휴대폰 |
+| --- | --- |
+| ![화덕 피자집에서 손님들이 식사하는 화면](site/img/shop-pizza.png) | ![휴대폰에서 한 판을 나누는 화면](site/img/phone.png) |
 
-1. **실제 GenRank.com API v2.12.0 연동 (이중 레이어 매핑)**
-   - 게임 내 상품·브랜드는 100% 가상 브랜드로 구성하여 법적 리스크 없이 품질 편차와 사회 풍자를 자유롭게 구현합니다.
-   - 각 업종의 AI 추천 지수(`aiVisibility`), 주간 변동(`trendMomentum`), 6개 AI 서비스별 편차(`/matrix`), 인용 출처(`/citations`)는 Cloudflare Workers 프록시를 통해 실제 GenRank.com 데이터와 동기화됩니다.
-   - 시장 브리핑의 **`[📡 현실 GenRank 원본 보기]`**에서 가공 없는 실제 순위·에디션·출처 링크를 투명하게 확인할 수 있으며, `LIVE` / `CACHED` / `SIMULATION_FALLBACK` 상태를 명확히 구분 표기합니다.
-2. **29개 업종 × 3대 운영 엔진 (`SectorPack` 아키텍처)**
-   - **요식·제조형 (15개):** 치킨, 햄버거, 피자, 떡볶이·분식, 마라탕, 족발·보쌈, 샐러드·포케, 도시락, 커피 전문점, 베이커리·디저트, 한/중/일/양식당, 밀키트 *(식자재 등급·신선도 · 주방 설비 3종 · 개인 창업 전용 신메뉴 개발)*
-   - **리테일·전문판매점형 (11개):** 전자기기·가젯(게이밍/방송/기본), 무인 아이스크림점, 슈퍼마켓·생활종합점(다이소형), 그로서리, 뷰티, 패션, 홈·리빙, 반려동물, 건강·웰빙, 스포츠·아웃도어, 악기 판매점 *(세부 코너 · 품질 검수 · Tier 1~3 브랜드 · 무인 옵션)*
-   - **공간·멤버십형 (3개):** 피트니스(헬스장), 스터디 카페, 뷰티·미용 서비스 *(좌석/기구 수용량 · 쾌적도 정비 · 시간권/월정기권 자동 갱신)*
-3. **프랜차이즈 가맹 vs 개인 독립 창업 & 유연한 무한 확장**
-   - **프랜차이즈 가맹:** 개업 첫날부터 AI 추천 상위 버프를 받지만 가맹비·로열티와 신메뉴 제한을 감수합니다.
-   - **개인 독립 창업:** AI 추천 0점(지나가는 AI 맹신형 손님이 스쳐 지나감)에서 출발해 신메뉴·검수·점주 큐레이션으로 단골을 쌓고, 중후반에 **본점 플래그십 심화 / 내 브랜드 프랜차이즈 2호점 / 신규 업종 별관**으로 확장합니다.
-   - **진행 방식:** 표준 결산(28일 → 무한 이어하기) / 빠른 체험(14일 → 무한 이어하기) / 자유 경영(기한 없음) 3모드 지원.
-4. **살아있는 2D 상점·거리 (PixiJS v8 + React 19) & 절차적 사운드**
-   - 차가운 시안색 AI 유입 발길 vs 따뜻한 금빛 단골 발길, AI 가시성 0점 가게 앞을 지나치는 행인 연출, 도시 다양성 지수에 따라 변하는 이웃 가게 간판과 **`🗺️ 도시 지도`**, 시간대(아침→노을→밤)·날씨(맑음/비/유행특보)·주방 김/매출 팝업 연출.
-   - 전 업종 자동 치환 **12종 사회 딜레마 이벤트**(하이퍼 트렌드 급등/3일 급락, 편리함의 역습, AI 요약 오류, 출처 브로커, 이웃 가게 폐업, 뒤늦은 추천의 역설 등) + Web Audio API 절차적 효과음.
+## 할 수 있는 일
 
----
+- **치킨집:** 튀기고, 양념하고, 식탁으로 나릅니다. 유명 체인에 가맹하거나 내 메뉴를 만듭니다.
+- **화덕 피자집:** 입맛이 다른 일행을 보고 한 판을 통판, 반반, 네 칸으로 나눕니다. 화덕의 불과 피자를 돌봅니다.
+- **카페:** 커피를 두 잔씩 뽑습니다. 손님마다 AI에게 다른 질문을 하고 옵니다.
+- **빵집:** 내일 구울 반죽을 전날 저녁에 정하고, 남은 빵은 마감 전에 싸게 팝니다.
+- **전자기기 매장:** 순위를 보고 발주하고, 매대를 바닥에 직접 놓습니다.
 
-## 기술 구조
+실제 한 주가 게임의 하루입니다. 영업 중에는 순위가 바뀌지 않고, 저장했다가 다시 열어도 그날의 손님은 그대로입니다. 일주일이 지나면 그동안의 장사를 돌아보는 장면이 나오고, 그 뒤에도 계속할 수 있습니다.
+
+## 실제 자료와 지어낸 것
+
+| | 실제 | 지어낸 것 |
+| --- | --- | --- |
+| 질문, AI별 순서, 측정 주 | GenRank.com 자료 그대로 | |
+| 가게, 회사, 상품 이름과 값 | | 모두 가상 |
+| 손님의 성격과 하루 매출 | | 게임 규칙으로 계산 |
+
+실제 이름은 게임 안의 "AI들이 실제로 한 답" 창과 질문별 페이지에서만 보여 줍니다. AI가 답한 문장은 어디에도 싣지 않습니다. 자료가 없을 때를 위한 테스트 자료는 화면에 테스트라고 적혀 나옵니다.
+
+## 쓰는 GenRank API
+
+`https://www.genrank.com/api/v2`
+
+| 경로 | 쓰는 곳 |
+| --- | --- |
+| `/categories/{key}/questions` | 업종마다 어떤 질문이 측정되는지 찾기 |
+| `/questions/{slug}/results?language=ko&week=…` | 주차별로 AI마다 말한 이름과 순서, 인용한 출처 |
+| `/questions/{slug}/history` | 질문의 지난 주차 확인 |
+
+API 키는 `GENRANK_API_KEY` 환경 변수나 배포 Secret으로만 읽습니다. 게임과 이 저장소에는 들어 있지 않습니다.
 
 ```
-GenRank.com API v2.12.0 (CORS 미지원 · 서버 전용 Bearer grk_*)
-        │
-        ▼
-Cloudflare Workers 프록시 (workers/genrank-proxy)
-  - GENRANK_API_KEY Secret 격리 (클라이언트/GitHub 노출 0)
-  - Edge Cache + Supabase PostgreSQL 주간 스냅샷 캐싱
-  - 장애 시 마지막 정상 캐시 자동 폴백
-        │
-        ▼
-순수 TypeScript 시뮬레이션 엔진 (src/sim/) + Zustand (src/store/)
-        │
-        ▼
-PixiJS v8 2D 거리·상점 캔버스 (src/game/) + React 19 UI (src/ui/)
+GenRank API ─ scripts/update-genrank.mjs ─ data/genrank/ (이름, 순서, 출처만)
+                                              ├ scripts/build-godot-genrank.mjs ─ 게임이 읽는 자료
+                                              └ scripts/build-site.mjs ─ 소개 페이지, 질문별 페이지
 ```
 
----
+새 주차를 받지 못하면 마지막으로 받은 자료로 열리고, 화면에 어느 주차인지 적혀 나옵니다.
 
-## 로컬 실행 및 발급받은 GenRank API 키 연결 방법
+## 실행하기
 
-### 1. 프론트엔드 실행
-```bash
-npm install
-npm run dev
-```
-브라우저에서 `http://localhost:5173` 접속 (프록시 없이도 검증된 오프라인 스냅샷으로 즉시 플레이 가능).
+게임만 볼 때는 [Godot 4.7](https://godotengine.org/)로 `godot/project.godot`을 열고 실행합니다. 자료가 저장소에 들어 있어서 API 키가 필요하지 않습니다.
 
-### 2. 발급받은 `GENRANK_API_KEY`로 실제 LIVE 데이터 연결하기
-> **보안 주의:** API 키는 절대 `src/`나 GitHub에 넣지 말고, `workers/genrank-proxy/.dev.vars`(gitignored)에만 보관하세요.
+브라우저판과 소개 페이지를 만들 때:
 
-```bash
-cd workers/genrank-proxy
-npm install
-cp .dev.vars.example .dev.vars
-# .dev.vars 파일을 열어 GENRANK_API_KEY=grk_... 입력 후 저장
-npm run dev
-```
-로컬 프록시(`http://127.0.0.1:8787`)가 실행된 상태에서 게임 내 `📰 시장·AI` → **`↻ 실데이터 갱신`**을 누르면 `LIVE` 배지와 함께 실제 GenRank.com 주간 지수가 즉시 반영됩니다.
-
-### 3. 시뮬레이션 밸런스 테스트 · 실데이터 카테고리 키 검증 · 프로덕션 빌드
-```bash
-npm run typecheck    # TypeScript 정적 검사
-npm run test:sim     # 고정 시드 29개 업종·4대 전략·12종 이벤트 밸런스 테스트
-npm run verify:keys  # (.dev.vars 설정 후) 29개 업종 키를 GenRank API v2 실데이터와 1회 대조
-npm run build        # 프로덕션 코드 스플리팅 번들 빌드
+```sh
+godot --headless --path godot --export-release Web ../dist-godot/index.html
+SITE_URL=https://주소 node scripts/build-site.mjs
+python -m http.server 8792 --directory dist-site
 ```
 
----
+새 주차를 받을 때 (키 필요):
 
-## 데이터 출처 및 라이선스 표기
-- 본 게임의 외부 AI 추천 지수 데이터 출처는 **[GenRank.com](https://www.genrank.com)**입니다.
-- 게임 내 가상 브랜드의 품질·리뷰·풍자 이벤트는 시뮬레이션 연출이며, GenRank.com 원본 팩트 뷰어의 실존 브랜드 평가와 무관합니다.
+```sh
+GENRANK_API_KEY=… node scripts/update-genrank.mjs
+```
+
+게임을 처음부터 끝까지 스스로 해 보는 시험:
+
+```sh
+godot --path godot --fixed-fps 60 res://tests/play_diner.tscn -- --out=<폴더> --days=3 --pizza
+```
+
+이 시험은 저장 파일을 덮어쓰므로 다른 `APPDATA`에서 실행해야 합니다.
+
+## 폴더
+
+| 폴더 | 내용 |
+| --- | --- |
+| `godot/` | 게임. `scripts/sim`은 규칙, `scripts/world`는 가게 안, `scripts/ui`는 창, `art_src`는 도트 그림을 만드는 코드 |
+| `data/genrank/` | GenRank.com에서 추린 순위와 출처 |
+| `site/`, `scripts/` | 소개 페이지와 자료를 만드는 코드 |
+| `src/`, `workers/` | Godot로 옮기기 전의 첫 웹 버전 (지금 게임에는 쓰지 않음) |
+
+## 출처와 도움
+
+- 순위 자료: [GenRank.com](https://www.genrank.com/ko-kr)
+- 글꼴: [Galmuri](https://github.com/quiple/galmuri) (SIL Open Font License 1.1, `godot/assets/fonts/Galmuri-LICENSE.txt`)
+- 도트 그림 도구: `.agents/skills/pixel-dot-art` (라이선스는 그 폴더의 `LICENSE`)
+- AI 도구: Claude로 기획 초안, 코드, 도트 그림 제작을 도왔습니다. 방향과 이름, 규칙은 Studio QwapQwap이 정했습니다.

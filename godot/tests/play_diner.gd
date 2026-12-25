@@ -12,6 +12,7 @@ var with_cook := false
 var setup := false
 var cafe := false
 var bakery := false
+var pizza := false
 var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
@@ -41,6 +42,8 @@ func _ready() -> void:
 			setup = true
 		elif a == "--bakery":
 			bakery = true
+		elif a == "--pizza":
+			pizza = true
 		elif a == "--cafe":
 			cafe = true
 		elif a == "--cook":
@@ -50,14 +53,14 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("bakery" if bakery else ("coffee" if cafe else "chicken"), "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
+	main.title_screen.start_new_shop_requested.emit("pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
 	if setup:
 		await _set_up()
 	Diner.here.skip_setup()
 	add_child(watch)
 	watch.world = main.world
-	_check(main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
+	_check(main.world is PizzaWorld if pizza else main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
 	await _shot("00_morning")
 	for tab in ["hq", "dough", "food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
@@ -101,6 +104,11 @@ func _set_up() -> void:
 			while gs.is_open and guard < 3000:
 				guard += 1
 				await _wait(0.1)
+				if main.pie_picker.visible:
+					await _shot("s2_pie")
+					main.pie_picker._on_tip()
+					await _shot("s2_pie2")
+					main.pie_picker._on_ok()
 				if main.guide_panel.visible:
 					await _once("s2_" + str(main.world.guide_step().get("id", "")))
 				if Diner.here.me["work"].is_empty() and not main.world.player.has_move_target:
@@ -139,6 +147,16 @@ func _new_dish() -> void:
 		await _shot("0_lab2")
 		_check(Bakery.put_on_menu(like, "앙버터빵", ""), "a new bread takes the empty line")
 		return
+	if pizza:
+		var like := {"dough": "thin", "sauce": "tomato", "topping": "mushroom"}
+		var had: int = Pizza.left("sauce_tomato")
+		main.office_pc.trial = like
+		main.office_pc.tasters = Pizza.try_out(like)
+		main.office_pc.refresh()
+		_check(main.office_pc.tasters.size() == 3 and Pizza.left("sauce_tomato") == had - 4, "three people taste a whole new pizza")
+		await _shot("0_lab2")
+		_check(Pizza.put_on_menu(like, "버섯 듬뿍 피자", ""), "a new pizza takes the empty line")
+		return
 	if cafe:
 		main.office_pc.tasters = Cafe.try_out({"base": "espresso", "milk": "none", "flavor": "citrus"})
 		main.office_pc.refresh()
@@ -175,12 +193,45 @@ func _day(day: int) -> void:
 	var reopened := false
 	while gs.is_open and guard < 5000:
 		guard += 1
+		if guard % 1000 == 0:
+			print("  .. %d s, day clock %d, me %s, cook %s" % [guard / 10, Diner.here.seconds, Diner.here.me, Diner.here.cook])
 		await _wait(0.1)
 		if main.dialogue_box.visible:
 			await _once("4_suggest")
 			var keys: Array = main.dialogue_box.suggest_keys.keys()
 			main.dialogue_box.suggest_keys[keys[0] if not beginner else keys.pick_random()].call()
 			continue
+		if main.pie_picker.visible:
+			var pick: PiePicker = main.pie_picker
+			await _once("4_pie%d" % pick.team["people"].size())
+			if beginner: # no idea yet: any dish, whole or in halves
+				pick._cut([1, 2].pick_random())
+				for i in range(2):
+					pick._put(Pizza.on_offer().pick_random()["id"])
+				if pick.ok_btn.disabled:
+					pick._cut(1)
+					pick._put(Pizza.on_offer()[0]["id"])
+			else:
+				pick._on_tip()
+			await _once("4_pie%d_%d" % [pick.team["people"].size(), pick.cells.size()])
+			_check(not pick.ok_btn.disabled, "a pizza can be ordered: %s" % [pick.cells]) if pick.ok_btn.disabled else null
+			pick._on_ok()
+			if pick.visible: # nothing else to do for the test
+				pick.cells = Pizza.best_split(pick.team)
+				pick.refresh()
+				pick._on_ok()
+			continue
+		if pizza:
+			if Pizza.fryers.values().any(func(f): return f.any(func(x): return x["turn"] < 0 and x["t"] > 7.0)):
+				await _once("6_turn")
+			if Pizza.fires.keys().any(func(k): return Pizza.low_fire(k)):
+				await _once("6_low")
+			if Pizza.fryers.values().any(func(f): return f.size() > 1):
+				await _once("6_two")
+			if Pizza.teams.any(func(x): return x["phase"] == "eat" and x["people"].size() == 4):
+				await _once("5_eat4")
+			if Pizza.teams.any(func(x): return x["phase"] == "pay" and x.get("at_counter", false) and x["people"].size() > 2):
+				await _once("5_pay4")
 		for t in Diner.here.teams:
 			await _once("5_" + str(t["phase"]))
 			if cafe and str(t["sign"]) != "":
@@ -217,7 +268,7 @@ func _day(day: int) -> void:
 			idle += 0.1
 			var jobs: Array = world.actions()
 			if with_cook:
-				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "side", "pull", "brew"])
+				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "side", "pull", "brew", "stretch", "top", "bake", "turn", "wood", "cut"])
 			if idle >= react and not jobs.is_empty():
 				idle = 0.0
 				world.do_task(jobs.pick_random() if beginner else jobs[0])

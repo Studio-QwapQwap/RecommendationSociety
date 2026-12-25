@@ -62,9 +62,10 @@ const SECTORS := {
 		],
 	},
 	"bakery": {"id": "bakery", "name_ko": "동네 빵집", "brands": []},
+	"pizza": {"id": "pizza", "name_ko": "화덕 피자집", "brands": []},
 	"supermarket_daiso": {
 		"id": "supermarket_daiso",
-		"name_ko": "생활종합점 (다이소형)",
+		"name_ko": "생활용품점",
 		"genrank_key": "products-home",
 		"starting_capital": 3000000,
 		"daily_rent": 130000,
@@ -82,6 +83,7 @@ const FLOOR_THEMES := [
 	{"id": "warm_oak", "name_ko": "따뜻한 원목 마루", "cost": 0},
 	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
 	{"id": "bakery_stone", "name_ko": "베이지 돌 바닥", "cost": 0, "sector": "bakery"},
+	{"id": "brick_red", "name_ko": "붉은 벽돌 바닥", "cost": 0, "sector": "pizza"},
 	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
 	{"id": "tech_tile", "name_ko": "밝은 회색 타일", "cost": 0, "sector": "electronics"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
@@ -139,10 +141,6 @@ var day_reviews: Array = []
 var live_logs: Array = []
 var modal_paused: bool = false
 var untold := 0.0 # seconds since state_changed
-
-
-func _ready() -> void:
-	GenRankData.live_snapshot_received.connect(_on_live_snapshot_received)
 
 
 func has_save() -> bool:
@@ -238,8 +236,6 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 	boxes_changed.emit()
 	toast_emitted.emit("\"%s\" 개업! [WASD] 이동 · [E] 상호작용 · [B] 인테리어 배치" % data["shop_name"])
 
-	if not use_test_data and not is_real:
-		GenRankData.fetch_live_snapshot(sec["genrank_key"])
 
 
 ## A product as the shop keeps it. mapping: its real counterpart in this playthrough ({} on test data).
@@ -294,21 +290,20 @@ func _new_citizen(i: int, person: String, ai_surf: Dictionary, base_price: int, 
 	}
 
 
-func _on_live_snapshot_received(source_key: String, snap: Dictionary) -> void:
-	if data.is_empty():
+## Weeks measured since this shop's rankings were worked out join at the end. The week of today keeps its place.
+func take_new_weeks() -> void:
+	if data.is_empty() or data["use_test_data"]:
 		return
-	var sec: Dictionary = SECTORS.get(data["sector_id"], SECTORS["electronics"])
-	if sec["genrank_key"] != source_key:
-		return
-	# STRICT SAME-DAY TREND LOCK: Never mutate today's trend if open or already locked!
-	if is_open or int(data.get("trend_locked_day", 0)) == int(data.get("day", 1)):
-		return
-	data["snapshot"] = snap
-	_apply_historical_week(int(data.get("week_cursor", 0)))
-	data["trend_locked_day"] = int(data["day"])
-	save_game()
-	state_changed.emit()
-	toast_emitted.emit("GenRank.com의 새 순위를 받았어요. 오늘 하루는 이 순위로 장사해요.")
+	var had: int = data["snapshot"].get("history_weeks", []).size()
+	if Diner.on():
+		if had < Diner.here.real["weeks"].size():
+			data["snapshot"] = Diner.here._snapshot()
+	elif is_measured_shop() and had < GenRankData.measured()["weeks"].size():
+		var mapping := {}
+		for it in data["items"]:
+			if is_measured(it):
+				mapping[it["brand_id"]] = {"entities": it["real_entities"], "questions": it["real_questions"]}
+		data["snapshot"] = GenRankData.build_measured_snapshot(mapping, shop_stage())
 
 
 func _apply_historical_week(cursor: int) -> void:
@@ -669,6 +664,7 @@ func load_game() -> bool:
 			item["rival_price"] = 0
 	if not data.has("trend_locked_day"):
 		data["trend_locked_day"] = int(data.get("day", 1))
+	take_new_weeks()
 	_reset_live_day_vars()
 	if data.has("live"):
 		_restore_live_day(data["live"])

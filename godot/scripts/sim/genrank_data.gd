@@ -3,12 +3,10 @@ extends Node
 ## - Chronological weekly history (1 real week = 1 game day)
 ## - Deterministic TEST_SNAPSHOT with distinct Day 1 vs Day 2 #1 trends
 ## - Measured weeks shipped with the game (res://data/genrank_audio.json, built by scripts/build-godot-genrank.mjs)
-## - Optional LIVE sync via existing Cloudflare Workers proxy (http://127.0.0.1:8787/api/market)
-## - Zero API keys ever stored in Godot client
+## - Newer weeks, when the page the game runs on has them (built by scripts/build-site.mjs)
+## - The game never talks to GenRank.com itself and holds no key
 
-signal live_snapshot_received(source_key: String, snapshot: Dictionary)
-
-const PROXY_BASE_URL := "http://127.0.0.1:8787"
+signal weeks_checked
 
 const FALLBACK_DATES := [
 	"2026-11-01",
@@ -229,66 +227,80 @@ func build_test_snapshot(source_key: String) -> Dictionary:
 	}
 
 
-func fetch_live_snapshot(source_key: String) -> void:
+# === NEWER WEEKS ===
+## The page the game runs on carries the same files, and gets a new week every Sunday. A corner that has more weeks there
+## than were packed into the game takes them over. Weeks are only ever added at the end, so no day that began changes.
+const FILES := {"audio": "", "gaming": "", "studio": "", "daily": "", "chicken": "chicken", "cafe": "coffee", "bakery": "bakery", "pizza": "pizza"}
+
+var _names: Dictionary = {}
+var late := false # the page could not be asked
+
+
+func _ready() -> void:
+	if OS.has_feature("web"):
+		look_for_new_weeks(str(JavaScriptBridge.eval("new URL('data/', document.baseURI).href", true)))
+
+
+func latest_week() -> String:
+	return str(measured()["weeks"][-1]["week_start"])
+
+
+## Real names for the source window; nothing else in the game may use them.
+func names() -> Dictionary:
+	if _names.is_empty():
+		_names = Catalog._read("genrank_names.json")
+	return _names
+
+
+func look_for_new_weeks(folder: String) -> void:
+	var news = await _get_json(folder + "weeks.json")
+	if not (news is Dictionary and news.get("latest") is String):
+		late = true
+	elif news["latest"] > latest_week():
+		var got := {}
+		for id in FILES.keys() + ["names"]:
+			got[id] = await _get_json("%sgenrank_%s.json?week=%s" % [folder, id, news["latest"].uri_encode()])
+			late = late or not (_sound_names(got[id]) if id == "names" else _continues(got[id], _packed(id)))
+		if not late: # all or nothing: every corner stands in the same week
+			for id in FILES:
+				if FILES[id] == "":
+					Catalog.corner(id)["answers"] = got[id]
+				else:
+					Diner.of(FILES[id]).renew(got[id])
+			_names = got["names"]
+			GameState.take_new_weeks()
+	weeks_checked.emit()
+
+
+func _packed(id: String) -> Dictionary:
+	return Catalog.answers(id) if FILES[id] == "" else Diner.of(FILES[id]).real
+
+
+## Whether a file has the same weeks as the one in the game, and more after them.
+func _continues(fresh, old: Dictionary) -> bool:
+	if not (fresh is Dictionary and fresh.get("weeks") is Array and fresh.get("answers") is Dictionary and fresh.get("questions") is Array):
+		return false
+	if fresh["weeks"].size() <= old["weeks"].size() or fresh["questions"].size() != old["questions"].size():
+		return false
+	for key in ["products", "groups"]:
+		if old.has(key) and not (fresh.get(key) is Array and fresh[key].size() == old[key].size()):
+			return false
+	for i in range(old["weeks"].size()):
+		if not fresh["weeks"][i] is Dictionary or fresh["weeks"][i].get("week_start") != old["weeks"][i]["week_start"]:
+			return false
+	return fresh["weeks"].all(func(w): return w is Dictionary and w.get("weights") is Dictionary and w["weights"].has_all(AI_SURFACES.map(func(s): return s["id"])))
+
+
+func _sound_names(fresh) -> bool:
+	return fresh is Dictionary and fresh.get("names") is Array and fresh.get("corners") is Array and fresh["corners"].size() == names()["corners"].size()
+
+
+func _get_json(url: String):
 	var req := HTTPRequest.new()
-	req.timeout = 4.0
+	req.timeout = 8.0
 	add_child(req)
-	req.request_completed.connect(func(_res: int, code: int, _hdrs: PackedStringArray, body: PackedByteArray):
-		req.queue_free()
-		if code != 200:
-			return
-		var parsed = JSON.parse_string(body.get_string_from_utf8())
-		if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("rankings"):
-			return
-		var snap := _normalize_proxy_payload(source_key, parsed)
-		live_snapshot_received.emit(source_key, snap)
-	)
-	var url := "%s/api/market?key=%s&type=category" % [PROXY_BASE_URL, source_key.uri_encode()]
-	var err := req.request(url)
-	if err != OK:
-		req.queue_free()
-
-
-func _normalize_proxy_payload(source_key: String, payload: Dictionary) -> Dictionary:
-	var history_weeks: Array = []
-	var raw_hist: Array = payload.get("historyWeeks", [])
-	var prev_major := ""
-	for hw in raw_hist:
-		var ver: String = str(hw.get("methodology_version", "v7.2"))
-		var major := ver.trim_prefix("v").split(".")[0]
-		var is_break := (prev_major != "" and major != "" and major != prev_major)
-		prev_major = major
-		var raw_ranks: Array = hw.get("rankings", [])
-		var max_s := 1.0
-		for rr in raw_ranks:
-			max_s = maxf(max_s, float(rr.get("score", 1.0)))
-		var entries: Array = []
-		for rr in raw_ranks:
-			var vis := clampf(pow(maxf(0.0, float(rr.get("score", 0.0))) / max_s, 0.72), 0.05, 1.0)
-			entries.append({
-				"entity_id": str(rr.get("id", "")),
-				"rank": int(rr.get("rank", 1)),
-				"real_name": str(rr.get("name", "")),
-				"score": float(rr.get("score", 0.0)),
-				"ai_visibility": snappedf(vis, 0.01),
-				"trend_momentum": 0.0,
-			})
-		history_weeks.append({
-			"week_start": str(hw.get("week_start", "")),
-			"methodology_version": ver,
-			"is_major_break": is_break,
-			"entries": entries,
-		})
-
-	if history_weeks.is_empty():
-		return build_test_snapshot(source_key)
-
-	return {
-		"source_key": source_key,
-		"status": str(payload.get("status", "LIVE")),
-		"attribution": "GenRank.com",
-		"week_start": str(payload.get("week_start", history_weeks[-1]["week_start"])),
-		"methodology_version": str(payload.get("methodology_version", "v7.2")),
-		"entries": history_weeks[-1]["entries"],
-		"history_weeks": history_weeks,
-	}
+	var back: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0]
+	if req.request(url) == OK:
+		back = await req.request_completed
+	req.queue_free()
+	return JSON.parse_string(back[3].get_string_from_utf8()) if back[0] == HTTPRequest.RESULT_SUCCESS and back[1] == 200 else null

@@ -77,7 +77,7 @@ func _build_kitchen() -> void:
 	_rect(rug_layer, Rect2(deep, 124, 2, 53), PixelArt.INK)
 	_rect(rug_layer, Rect2(0, 177, deep, 4), Color(0.23, 0.14, 0.19, 0.22))
 	_sprite(rug_layer, plan().get("racks", "prop_wall_racks"), Vector2(38, 142))
-	_sprite(rug_layer, "prop_hood", Vector2(160, 145))
+	_sprite(rug_layer, plan().get("hood", "prop_hood"), plan().get("hood_at", Vector2(160, 145)))
 	_block_nav(Rect2(0, 152, deep, 26))
 	# The low wall at the side, seen from above
 	var low := Node2D.new()
@@ -305,13 +305,15 @@ func _on_delivered(goods: Array) -> void:
 
 func _on_team_came(team: Dictionary) -> void:
 	var from_left := randi() % 2 == 0
-	for i in range(1 if str(team["friend"]) == "" else 2):
+	var people := Diner.here.party(team)
+	for i in range(people.size()):
 		var npc := _new_guest()
+		npc.nth = i
 		npc.team = team
 		npc.world = self
 		npc.lead = i == 0
 		npc.find_path = guest_path
-		npc.setup({"id": team["id"], "kind": "eat", "citizen_id": team["citizen_id"] if i == 0 else team["friend"], "citizen_name": team["citizen_name"]}, Vector2.ZERO, counter_world_pos, DOOR_POS, from_left)
+		npc.setup({"id": team["id"], "kind": "eat", "citizen_id": people[i], "citizen_name": team["citizen_name"]}, Vector2.ZERO, counter_world_pos, DOOR_POS, from_left)
 		if i == 0:
 			npc.regular_moment.connect(func(): _celebrate_regular(npc))
 		ysort_layer.add_child(npc)
@@ -403,7 +405,7 @@ func guide_step() -> Dictionary:
 	var jobs := actions() if Diner.here.me["work"].is_empty() else [Diner.here.me["work"]]
 	if not jobs.is_empty():
 		var id := str(jobs[0]["id"])
-		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift", "side": "fry"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
+		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift", "side": "fry", "wood": "bake"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
 	return idle_step()
 
 
@@ -596,7 +598,7 @@ func _arrow_spot(id: String) -> Vector2:
 func _draw_orders() -> void:
 	for team in Diner.here.teams:
 		if team["phase"] == "food" and rects.has(team["table"]):
-			var c: Vector2 = Vector2(rects[team["table"]].get_center().x, rects[team["table"]].end.y - 40.0)
+			var c: Vector2 = Vector2(rects[team["table"]].get_center().x, rects[team["table"]].end.y - (40.0 if Diner.here.party(team).size() < 3 else 62.0))
 			var more := Diner.here.extras(team)
 			var w := 18.0 + 11.0 * more.size()
 			var x := c.x - w * 0.5

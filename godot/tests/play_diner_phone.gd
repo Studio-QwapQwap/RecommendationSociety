@@ -6,6 +6,7 @@ extends "res://tests/play_phone.gd"
 
 var cafe := "--cafe" in OS.get_cmdline_user_args()
 var bakery := "--bakery" in OS.get_cmdline_user_args()
+var pizza := "--pizza" in OS.get_cmdline_user_args()
 var chain := "--chain" in OS.get_cmdline_user_args()
 
 
@@ -17,7 +18,7 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
+	await _press(gs.SECTORS["pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
 	if chain:
 		await _press("프랜차이즈 가맹")
 		await _shot("00_chains")
@@ -28,7 +29,7 @@ func _play() -> void:
 		await _shot("02_replace")
 		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
-	_check(Diner.on() and Diner.here == (Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
+	_check(Diner.on() and Diner.here == (Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
 	await _shot("02_shop")
 	if Diner.here.setup_step() != "":
 		await _set_up()
@@ -68,6 +69,21 @@ func _serve_until_closed() -> void:
 			await _once("08_suggest")
 			await _wait(0.2) # the choices change size after a refusal
 			await _press("」 권하기" if _find("」 권하기") != null else "솔직하게")
+			continue
+		if main.pie_picker.visible:
+			var pick: PiePicker = main.pie_picker
+			var n: int = pick.team["people"].size()
+			await _wait(0.1)
+			await _once("08_pie%d" % n)
+			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(pick.frame.get_global_rect()):
+				_check(false, "the pizza window fits: %s" % pick.frame.get_global_rect())
+			await _press("반반")
+			for d in Pizza.on_offer().filter(func(d): return d["dough"] == Pizza.on_offer()[0]["dough"]).slice(0, 2):
+				await _press(d["name_ko"])
+			await _once("08_pie%d_half" % n)
+			if pick.ok_btn.disabled:
+				await _press("통판")
+			await _press("이렇게 구울게요")
 			continue
 		if main.guide_panel.visible:
 			var step: Dictionary = main.world.guide_step()

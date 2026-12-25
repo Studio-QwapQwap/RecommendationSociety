@@ -1,0 +1,1089 @@
+{
+ "note": "초안. 숫자는 플레이하며 조정. 이름과 맛은 모두 지어낸 것이고, 경쟁점의 맛은 실제 브랜드의 맛이 아니다",
+ "start": {
+  "cash": 1000000,
+  "rent": 90000,
+  "care": 15000,
+  "pantry": {
+   "dough_thin": 12,
+   "dough_thick": 4,
+   "sauce_tomato": 60,
+   "sauce_cream": 20,
+   "top_cheese": 40,
+   "top_salami": 30,
+   "top_corn": 30,
+   "top_mushroom": 20,
+   "kit": 20,
+   "cola": 15,
+   "cider": 10,
+   "lemonade": 5,
+   "draft_beer": 10,
+   "garlic_bread": 5,
+   "corn_salad": 5,
+   "cheese_stick": 5,
+   "pickle": 10
+  }
+ },
+ "day": {
+  "open_seconds": 270,
+  "last_call": 235,
+  "open_hour": 11.0,
+  "close_hour": 21.5,
+  "fridge_room": 40,
+  "morning_price": 1.3
+ },
+ "seconds": {
+  "order": 2,
+  "order_each": 0.5,
+  "stretch": 3,
+  "top": 1.5,
+  "top_cell": 0.7,
+  "bake": 0.4,
+  "turn": 0.8,
+  "lift": 0.6,
+  "cut": 1.2,
+  "wood": 1,
+  "serve": 0.6,
+  "eat": 26,
+  "pay": 2,
+  "clear": 3,
+  "toss": 0.5
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 손님이 적고, 피자가 천천히 타고, 손님이 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_teams": 2,
+  "turn_by": 13,
+  "brown": 25,
+  "burnt": 34,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "fry": {
+  "turn_from": 7,
+  "turn_by": 10,
+  "ready": 14,
+  "brown": 21,
+  "burnt": 27,
+  "late_turn_loss": 8,
+  "not_turned_loss": 15,
+  "raw_loss": 40,
+  "brown_loss": 15,
+  "burnt_loss": 50
+ },
+ "fire": {
+  "levels": 3,
+  "drops_every": 45,
+  "low": 1,
+  "low_slows": 1.4
+ },
+ "pile": {
+  "room": 6,
+  "cook_keeps": 2
+ },
+ "cells": {
+  "2": {
+   "price": 1000
+  },
+  "4": {
+   "price": 2000
+  }
+ },
+ "team_size": [
+  0.15,
+  0.45,
+  0.2,
+  0.2
+ ],
+ "ask_score": {
+  "met": 5,
+  "missed": -10
+ },
+ "cold": {
+  "after": 20,
+  "loss": 15
+ },
+ "line": {
+  "room": 2,
+  "patience": 25
+ },
+ "wait": {
+  "long": 70,
+  "long_loss": 10,
+  "very_long": 110,
+  "very_long_loss": 25,
+  "leave": 150
+ },
+ "axes": {
+  "cheese": "치즈",
+  "spicy": "매운맛",
+  "sweet": "단맛",
+  "crisp": "바삭함"
+ },
+ "ingredients": [
+  {
+   "id": "dough_thin",
+   "name_ko": "얇은 도우",
+   "cost": 2100,
+   "pack": 4,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "장"
+  },
+  {
+   "id": "dough_thick",
+   "name_ko": "도톰한 도우",
+   "cost": 2200,
+   "pack": 4,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "장"
+  },
+  {
+   "id": "dough_rice",
+   "name_ko": "흑미 도우",
+   "cost": 2500,
+   "pack": 4,
+   "room": 1,
+   "keep": 3,
+   "from_day": 4,
+   "unit": "장"
+  },
+  {
+   "id": "dough_sweetedge",
+   "name_ko": "고구마 테두리",
+   "cost": 3000,
+   "pack": 4,
+   "room": 1,
+   "keep": 3,
+   "from_day": 6,
+   "unit": "장"
+  },
+  {
+   "id": "sauce_tomato",
+   "name_ko": "토마토 소스",
+   "cost": 175,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "sauce_cream",
+   "name_ko": "크림 소스",
+   "cost": 250,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "sauce_fire",
+   "name_ko": "매운 토마토 소스",
+   "cost": 225,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 3,
+   "unit": "조각분"
+  },
+  {
+   "id": "sauce_garlicoil",
+   "name_ko": "마늘 기름",
+   "cost": 200,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 4,
+   "unit": "조각분"
+  },
+  {
+   "id": "sauce_soy",
+   "name_ko": "불고기 양념",
+   "cost": 250,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 6,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_cheese",
+   "name_ko": "치즈만 듬뿍",
+   "cost": 425,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_salami",
+   "name_ko": "매콤 살라미",
+   "cost": 500,
+   "pack": 20,
+   "room": 1,
+   "keep": 10,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_corn",
+   "name_ko": "옥수수",
+   "cost": 325,
+   "pack": 20,
+   "room": 1,
+   "keep": 14,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_mushroom",
+   "name_ko": "버섯",
+   "cost": 375,
+   "pack": 20,
+   "room": 1,
+   "keep": 4,
+   "from_day": 1,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_potato",
+   "name_ko": "감자와 베이컨",
+   "cost": 475,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 3,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_pepper",
+   "name_ko": "청양고추",
+   "cost": 300,
+   "pack": 20,
+   "room": 1,
+   "keep": 7,
+   "from_day": 3,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_pine",
+   "name_ko": "파인애플",
+   "cost": 350,
+   "pack": 20,
+   "room": 1,
+   "keep": 10,
+   "from_day": 4,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_shrimp",
+   "name_ko": "새우",
+   "cost": 650,
+   "pack": 20,
+   "room": 1,
+   "keep": 3,
+   "from_day": 6,
+   "unit": "조각분"
+  },
+  {
+   "id": "top_rocket",
+   "name_ko": "루콜라",
+   "cost": 425,
+   "pack": 20,
+   "room": 1,
+   "keep": 3,
+   "from_day": 6,
+   "unit": "조각분"
+  },
+  {
+   "id": "kit",
+   "name_ko": "치즈, 상자와 장작",
+   "cost": 1300,
+   "pack": 10,
+   "room": 0,
+   "keep": 14
+  },
+  {
+   "id": "cola",
+   "name_ko": "콜라",
+   "cost": 900,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "price": 2500,
+   "kind": "drink",
+   "weight": 0.35,
+   "per_team": 0.45
+  },
+  {
+   "id": "cider",
+   "name_ko": "사이다",
+   "cost": 900,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "price": 2500,
+   "kind": "drink",
+   "weight": 0.28,
+   "per_team": 0.35
+  },
+  {
+   "id": "lemonade",
+   "name_ko": "레몬에이드",
+   "cost": 1500,
+   "pack": 10,
+   "room": 0,
+   "keep": 10,
+   "price": 4500,
+   "kind": "drink",
+   "weight": 0.17,
+   "per_team": 0.2
+  },
+  {
+   "id": "draft_beer",
+   "name_ko": "생맥주",
+   "cost": 1600,
+   "pack": 10,
+   "room": 0,
+   "keep": 14,
+   "price": 4500,
+   "kind": "alcohol",
+   "weight": 1.0,
+   "per_team": 0.25
+  },
+  {
+   "id": "garlic_bread",
+   "name_ko": "구운 마늘빵",
+   "cost": 1300,
+   "pack": 5,
+   "room": 0,
+   "keep": 7,
+   "price": 4000,
+   "kind": "side",
+   "weight": 0.35,
+   "per_team": 0.14
+  },
+  {
+   "id": "corn_salad",
+   "name_ko": "콘샐러드",
+   "cost": 1200,
+   "pack": 5,
+   "room": 0,
+   "keep": 7,
+   "price": 3500,
+   "kind": "side",
+   "weight": 0.2,
+   "per_team": 0.08
+  },
+  {
+   "id": "cheese_stick",
+   "name_ko": "치즈 스틱",
+   "cost": 1800,
+   "pack": 5,
+   "room": 0,
+   "keep": 7,
+   "price": 5000,
+   "kind": "side",
+   "weight": 0.3,
+   "per_team": 0.12
+  },
+  {
+   "id": "pickle",
+   "name_ko": "피클",
+   "cost": 300,
+   "pack": 5,
+   "room": 0,
+   "keep": 7,
+   "price": 1000,
+   "kind": "side",
+   "weight": 0.15,
+   "per_team": 0.06
+  }
+ ],
+ "doughs": [
+  {
+   "id": "thin",
+   "name_ko": "얇은 도우",
+   "uses": "dough_thin",
+   "taste": {
+    "crisp": 2
+   },
+   "from_day": 1
+  },
+  {
+   "id": "thick",
+   "name_ko": "도톰한 도우",
+   "uses": "dough_thick",
+   "taste": {
+    "cheese": 1,
+    "sweet": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "rice",
+   "name_ko": "흑미 도우",
+   "uses": "dough_rice",
+   "taste": {
+    "crisp": 3
+   },
+   "from_day": 4
+  },
+  {
+   "id": "sweetedge",
+   "name_ko": "고구마 테두리",
+   "uses": "dough_sweetedge",
+   "taste": {
+    "cheese": 1,
+    "sweet": 2
+   },
+   "from_day": 6
+  }
+ ],
+ "sauces": [
+  {
+   "id": "tomato",
+   "name_ko": "토마토 소스",
+   "uses": "sauce_tomato",
+   "taste": {
+    "sweet": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "cream",
+   "name_ko": "크림 소스",
+   "uses": "sauce_cream",
+   "taste": {
+    "cheese": 1,
+    "sweet": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "fire",
+   "name_ko": "매운 토마토 소스",
+   "uses": "sauce_fire",
+   "taste": {
+    "spicy": 2
+   },
+   "from_day": 3
+  },
+  {
+   "id": "garlicoil",
+   "name_ko": "마늘 기름",
+   "uses": "sauce_garlicoil",
+   "taste": {
+    "cheese": 1,
+    "crisp": 1
+   },
+   "from_day": 4
+  },
+  {
+   "id": "soy",
+   "name_ko": "불고기 양념",
+   "uses": "sauce_soy",
+   "taste": {
+    "sweet": 1,
+    "crisp": 1
+   },
+   "from_day": 6
+  }
+ ],
+ "toppings": [
+  {
+   "id": "cheese",
+   "name_ko": "치즈만 듬뿍",
+   "uses": "top_cheese",
+   "taste": {
+    "cheese": 2
+   },
+   "from_day": 1
+  },
+  {
+   "id": "salami",
+   "name_ko": "매콤 살라미",
+   "uses": "top_salami",
+   "taste": {
+    "cheese": 1,
+    "spicy": 1,
+    "crisp": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "corn",
+   "name_ko": "옥수수",
+   "uses": "top_corn",
+   "taste": {
+    "cheese": 1,
+    "sweet": 2
+   },
+   "from_day": 1
+  },
+  {
+   "id": "mushroom",
+   "name_ko": "버섯",
+   "uses": "top_mushroom",
+   "taste": {
+    "cheese": 1,
+    "crisp": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "potato",
+   "name_ko": "감자와 베이컨",
+   "uses": "top_potato",
+   "taste": {
+    "cheese": 2,
+    "crisp": 1
+   },
+   "from_day": 3
+  },
+  {
+   "id": "pepper",
+   "name_ko": "청양고추",
+   "uses": "top_pepper",
+   "taste": {
+    "cheese": 1,
+    "spicy": 2
+   },
+   "from_day": 3
+  },
+  {
+   "id": "pine",
+   "name_ko": "파인애플",
+   "uses": "top_pine",
+   "taste": {
+    "cheese": 1,
+    "sweet": 3
+   },
+   "from_day": 4
+  },
+  {
+   "id": "shrimp",
+   "name_ko": "새우",
+   "uses": "top_shrimp",
+   "taste": {
+    "cheese": 1,
+    "sweet": 1,
+    "crisp": 1
+   },
+   "from_day": 6
+  },
+  {
+   "id": "rocket",
+   "name_ko": "루콜라",
+   "uses": "top_rocket",
+   "taste": {
+    "spicy": 1,
+    "crisp": 2
+   },
+   "from_day": 6
+  }
+ ],
+ "menu": [
+  {
+   "id": "cheese",
+   "name_ko": "토마토 치즈 피자",
+   "dough": "thin",
+   "sauce": "tomato",
+   "topping": "cheese",
+   "price": 19000,
+   "memo": "기본. 싫어하는 손님이 적다"
+  },
+  {
+   "id": "salami",
+   "name_ko": "토마토 살라미 피자",
+   "dough": "thin",
+   "sauce": "tomato",
+   "topping": "salami",
+   "price": 20000,
+   "memo": "매콤하고 바삭하다"
+  },
+  {
+   "id": "corn",
+   "name_ko": "토마토 옥수수 피자",
+   "dough": "thin",
+   "sauce": "tomato",
+   "topping": "corn",
+   "price": 17000,
+   "memo": "단맛을 좋아하는 손님이 고른다"
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "cheese": 3,
+    "spicy": 0,
+    "sweet": 1,
+    "crisp": 1
+   },
+   "happy": "이 집은 늘 편해요. 또 올게요.",
+   "sad": "어, 오늘은 좀 다르네요?",
+   "first_happy": "동네에 화덕집이라니! 또 올게요.",
+   "first_sad": "음, 제 입맛에는 안 맞네요."
+  },
+  "rational": {
+   "like": {
+    "cheese": 2,
+    "spicy": 0,
+    "sweet": 0,
+    "crisp": 3
+   },
+   "happy": "도우가 바삭하네요. 값이 아깝지 않아요.",
+   "sad": "이 값이면 다른 데도 가 볼래요."
+  },
+  "ai_devotee": {
+   "like": {
+    "cheese": 2,
+    "spicy": 1,
+    "sweet": 2,
+    "crisp": 1
+   },
+   "happy": "AI 말이 맞았네요!",
+   "sad": "AI가 말한 맛이 아닌데요."
+  },
+  "trend_chaser": {
+   "like": {
+    "cheese": 3,
+    "spicy": 0,
+    "sweet": 3,
+    "crisp": 0
+   },
+   "happy": "치즈 늘어나는 것 좀 보세요!",
+   "sad": "사진 찍을 게 없네요."
+  },
+  "taste_driven": {
+   "like": {
+    "cheese": 2,
+    "spicy": 1,
+    "sweet": 0,
+    "crisp": 3
+   },
+   "happy": "장작 향이 나요. 화덕은 다르네요.",
+   "sad": "화덕 맛이 잘 안 나요."
+  },
+  "explorer": {
+   "like": {
+    "cheese": 1,
+    "spicy": 3,
+    "sweet": 1,
+    "crisp": 2
+   },
+   "happy": "이런 조합은 처음 먹어 봐요!",
+   "sad": "평범하네요. 매운 건 없어요?"
+  }
+ },
+ "rivals": [
+  {
+   "id": "pv-1",
+   "name_ko": "세모난로",
+   "flavor": "매콤 살라미 피자",
+   "match": {
+    "topping": "salami"
+   },
+   "look": "지붕도 간판도 세모난 집",
+   "from_day": 1
+  },
+  {
+   "id": "pv-2",
+   "name_ko": "느티화덕",
+   "flavor": "버섯을 올린 얇은 피자",
+   "match": {
+    "topping": "mushroom"
+   },
+   "look": "느티나무 장작 냄새가 나는 집",
+   "from_day": 1
+  },
+  {
+   "id": "pv-3",
+   "name_ko": "네조각상회",
+   "flavor": "옥수수 듬뿍 피자",
+   "match": {
+    "topping": "corn"
+   },
+   "look": "무엇이든 네 조각으로 나눠 파는 집",
+   "from_day": 1
+  },
+  {
+   "id": "pv-4",
+   "name_ko": "굴뚝참새",
+   "flavor": "치즈를 두껍게 덮은 피자",
+   "match": {
+    "topping": "cheese"
+   },
+   "look": "굴뚝 위에 참새가 사는 집",
+   "from_day": 1
+  },
+  {
+   "id": "pv-5",
+   "name_ko": "해거름화덕",
+   "flavor": "매운 소스 피자",
+   "match": {
+    "sauce": "fire"
+   },
+   "look": "해가 질 때만 문을 여는 집",
+   "from_day": 3
+  },
+  {
+   "id": "pv-6",
+   "name_ko": "장작고개",
+   "flavor": "감자와 베이컨 피자",
+   "match": {
+    "topping": "potato"
+   },
+   "look": "장작을 지고 고개를 넘어오는 집",
+   "from_day": 3
+  },
+  {
+   "id": "pv-7",
+   "name_ko": "달판피자",
+   "flavor": "마늘 기름 피자",
+   "match": {
+    "sauce": "garlicoil"
+   },
+   "look": "보름마다 판이 커지는 집",
+   "from_day": 4
+  },
+  {
+   "id": "pv-8",
+   "name_ko": "파도화덕",
+   "flavor": "새우 피자",
+   "match": {
+    "topping": "shrimp"
+   },
+   "look": "벽에 파도를 그려 둔 집",
+   "from_day": 6
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "menu_room": [
+  [
+   1,
+   4
+  ],
+  [
+   3,
+   5
+  ],
+  [
+   6,
+   6
+  ]
+ ],
+ "specials": [
+  {
+   "id": "pz-1",
+   "dough": "thin",
+   "sauce": "tomato",
+   "topping": "mushroom",
+   "name_ko": "숲길 버섯 피자",
+   "effect": "trust",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "얇고 바삭한 데 버섯만 있으면 돼요.",
+   "from_day": 1
+  },
+  {
+   "id": "pz-2",
+   "dough": "thick",
+   "sauce": "cream",
+   "topping": "corn",
+   "name_ko": "노란 우산",
+   "effect": "kids",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "hint": "아이가 크림에 옥수수 올린 것만 찾아요.",
+   "from_day": 1
+  },
+  {
+   "id": "pz-3",
+   "dough": "thick",
+   "sauce": "tomato",
+   "topping": "salami",
+   "name_ko": "둥근 달 살라미",
+   "effect": "beer",
+   "fans": [
+    "explorer",
+    "ai_devotee"
+   ],
+   "hint": "도톰한 도우에 빨간 달이 여러 개 뜬 것 같은 피자요.",
+   "from_day": 1
+  },
+  {
+   "id": "pz-4",
+   "dough": "thick",
+   "sauce": "tomato",
+   "topping": "cheese",
+   "name_ko": "치즈 이불",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "trend_chaser"
+   ],
+   "hint": "도톰한 도우에 치즈를 이불처럼 덮어 주세요.",
+   "from_day": 1
+  },
+  {
+   "id": "pz-5",
+   "dough": "thin",
+   "sauce": "fire",
+   "topping": "pepper",
+   "name_ko": "비상구 피자",
+   "effect": "thirst",
+   "fans": [
+    "explorer",
+    "ai_devotee"
+   ],
+   "hint": "매운 소스에 고추까지. 나갈 문부터 봐 뒀어요.",
+   "from_day": 3
+  },
+  {
+   "id": "pz-6",
+   "dough": "thick",
+   "sauce": "cream",
+   "topping": "potato",
+   "name_ko": "감자밭의 겨울",
+   "effect": "no_cold",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "hint": "하얀 크림 아래 감자가 묻혀 있던 피자가 있었는데.",
+   "from_day": 3
+  },
+  {
+   "id": "pz-7",
+   "dough": "rice",
+   "sauce": "garlicoil",
+   "topping": "mushroom",
+   "name_ko": "까만 숲 마늘 피자",
+   "effect": "trust",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "까만 도우에 마늘 향, 버섯이 숲 같았어요.",
+   "from_day": 4
+  },
+  {
+   "id": "pz-8",
+   "dough": "thick",
+   "sauce": "fire",
+   "topping": "pine",
+   "name_ko": "장마 뒤 무지개",
+   "effect": "photo",
+   "fans": [
+    "ai_devotee",
+    "explorer"
+   ],
+   "hint": "맵고 달고, 파인애플까지. 이상한데 자꾸 생각나요.",
+   "from_day": 4
+  },
+  {
+   "id": "pz-9",
+   "dough": "rice",
+   "sauce": "garlicoil",
+   "topping": "rocket",
+   "name_ko": "옥상 텃밭",
+   "effect": "photo",
+   "fans": [
+    "rational",
+    "taste_driven"
+   ],
+   "hint": "까만 도우 위에 풀밭이 있던데요?",
+   "from_day": 6
+  },
+  {
+   "id": "pz-10",
+   "dough": "sweetedge",
+   "sauce": "cream",
+   "topping": "shrimp",
+   "name_ko": "바다 건너온 새우",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "regular"
+   ],
+   "hint": "고구마 테두리에 크림, 그 위에 새우요.",
+   "from_day": 6
+  },
+  {
+   "id": "pz-11",
+   "dough": "sweetedge",
+   "sauce": "soy",
+   "topping": "potato",
+   "name_ko": "잔칫날 불고기판",
+   "effect": "kids",
+   "fans": [
+    "regular",
+    "trend_chaser"
+   ],
+   "hint": "할머니 생신에 먹은 불고기 양념에 감자 올린 거요.",
+   "from_day": 6
+  },
+  {
+   "id": "pz-12",
+   "dough": "rice",
+   "sauce": "fire",
+   "topping": "shrimp",
+   "name_ko": "등대지기 새우",
+   "effect": "beer",
+   "fans": [
+    "explorer",
+    "taste_driven"
+   ],
+   "hint": "까만 도우에 매운 소스, 새우가 불빛 같았어요.",
+   "from_day": 6
+  }
+ ],
+ "special_score": {
+  "fans": 20,
+  "others": 5
+ },
+ "effects": {
+  "beer": {
+   "text": "술이나 탄산음료를 더 시켜요",
+   "p": 0.3
+  },
+  "no_cold": {
+   "text": "식어도 맛있어요"
+  },
+  "trust": {
+   "text": "맛있게 먹은 손님이 더 빨리 단골이 돼요",
+   "trust": 0.05
+  },
+  "photo": {
+   "text": "손님이 사진을 찍어서 다음 날 한 팀이 더 와요",
+   "teams": 1
+  },
+  "thirst": {
+   "text": "모두가 음료를 시켜요"
+  },
+  "kids": {
+   "text": "세 명 넘게 온 손님이 더 좋아해요",
+   "score": 10
+  }
+ },
+ "odd": {
+  "score": -20,
+  "pairs": [
+   {
+    "sauce": "cream",
+    "topping": "pepper",
+    "words": "하얀데 매워요. 속았어요."
+   },
+   {
+    "sauce": "soy",
+    "topping": "pine",
+    "words": "간장이랑 파인애플이 싸우고 있어요."
+   },
+   {
+    "sauce": "garlicoil",
+    "topping": "corn",
+    "words": "옥수수에서 마늘 냄새가 나요."
+   }
+  ]
+ },
+ "orders": {
+  "types": {
+   "regular": {
+    "half": 0,
+    "side": 0.35,
+    "alcohol": 0.45,
+    "soft_drink": 0.8
+   },
+   "rational": {
+    "half": 0,
+    "side": 0.2,
+    "alcohol": 0.2,
+    "soft_drink": 0.6
+   },
+   "ai_devotee": {
+    "half": 0,
+    "side": 0.35,
+    "alcohol": 0.2,
+    "soft_drink": 0.9
+   },
+   "trend_chaser": {
+    "half": 0,
+    "side": 0.5,
+    "alcohol": 0.3,
+    "soft_drink": 0.9
+   },
+   "taste_driven": {
+    "half": 0,
+    "side": 0.25,
+    "alcohol": 0.45,
+    "soft_drink": 0.7
+   },
+   "explorer": {
+    "half": 0,
+    "side": 0.5,
+    "alcohol": 0.4,
+    "soft_drink": 0.8
+   }
+  },
+  "missing_loss": 5,
+  "each_seconds": 0.3
+ },
+ "alcohol": {
+  "on": true,
+  "note": "false로 바꾸면 술이 모두 빠지고 그 자리에 레몬에이드를 시킨다. 어른으로 정한 주민만 시킨다",
+  "adults": [
+   "민수",
+   "도윤",
+   "수빈",
+   "현우",
+   "소연",
+   "태현",
+   "지훈",
+   "성호",
+   "은주",
+   "보람"
+  ]
+ },
+ "setup": {
+  "note": "처음 가게를 차릴 때의 안내. 시설은 개업 선물이라 돈이 들지 않는다",
+  "put": {
+   "kit_fridge": "먼저 냉장고예요. 치즈와 소스가 들어가요.",
+   "kit_stretch": "도우를 펴는 작업대예요. 냉장고 옆이 좋아요.",
+   "kit_topping": "소스와 토핑을 올리는 자리예요. 도우 옆에 두세요.",
+   "kit_woodoven": "장작 화덕이에요. 불빛이 홀에서 보이는 자리가 좋아요.",
+   "kit_cutpass": "구운 피자를 자르는 자리예요. 긴 카운터 위에 놓으세요.",
+   "table_set": "이제 홀에 식탁을 놓아요. 네 명까지 앉을 수 있어요."
+  },
+  "more": {
+   "table_set": "식탁을 {n}개 더 놓아요. 손님이 지나갈 길은 비워 두세요."
+  },
+  "practice": "옆 가게 두 사장님이 개업을 축하하러 왔어요. 한 판을 나눠 드려 볼까요?",
+  "pc": "재료는 주방의 발주 PC에서 사요. 한번 켜 보세요.",
+  "door": "준비 끝! 문을 열면 첫날이 시작돼요.",
+  "neighbour": {
+   "name": "옆 가게 사장",
+   "hello": "둘이 입맛이 달라요. 한 판으로 될까요?",
+   "done": "연습 끝! 연습에 쓴 재료와 돈은 그대로예요. 남은 식탁을 놓아 보세요."
+  },
+  "second": {
+   "name": "꽃집 사장"
+  }
+ }
+}

@@ -158,6 +158,8 @@ EMOTES = {  # drawn inside a speech bubble
     'dots': ['.......', '.......', '#.#.#..', '#.#.#..', '.......', '.......'],
     'sad': ['.#...#.', '.#...#.', '.b.....', '.b###..', '.#...#.', '.......'],
     'ask': ['..BBB..', '.B...B.', '....BB.', '...B...', '.......', '...B...'],
+    'turn': ['..BBB..', '.B...B.', '.B...BB', 'BB...B.', '.B...B.', '..BBB..'],
+    'wood': ['...r...', '..ryr..', '..ryr..', '.TTTTT.', 'TnTTTnT', '.TTTTT.'],
     'note': ['...###.', '...#.#.', '...#.#.', '.###.##', '.##.###', '.......'],
 }
 
@@ -213,6 +215,29 @@ INGREDIENTS.update({
     'cheesecake': ['..........', '......###.', '....##cc#.', '..##cccc#.', '##cccccy#.', '#########.', '#cccccyy#.', '#YYYYYYT#.', '#########.', '..........'],
     'cookie': ['..........', '...####...', '..#nnnn#..', '.#nDnntD#.', '.#nnnDnt#.', '.#nDnnnt#.', '.#nnnDtt#.', '..#tttt#..', '...####...', '..........'],
     'scone': ['..........', '....##....', '...#aa#...', '..#annn#..', '.#annYnn#.', '.#nYnnnY#.', '#nnnnYnnt#', '#tttttttt#', '.########.', '..........'],
+})
+# What the pizza shop works with
+INGREDIENTS.update({
+    'dough_thin': ['..........', '..........', '...####...', '.##aaaa##.', '#aaaaaaaa#', '#aWaaaaan#', '.##nnnn##.', '...####...', '..........', '..........'],
+    'dough_thick': ['..........', '...####...', '.##aaaa##.', '#aaWaaaaa#', '#aaaaaaan#', '#naaaaann#', '#nnnnnnnn#', '.##tttt##.', '...####...', '..........'],
+    'dough_rice': ['..........', '..........', '...####...', '.##VVVV##.', '#VvVVVVVN#', '#VVVvVVNN#', '.##NNNN##.', '...####...', '..........', '..........'],
+    'dough_sweetedge': ['..........', '...####...', '.##YyyY##.', '#YyaaaayY#', '#yaaaaaay#', '#YyaaaayY#', '#YYYYYYYY#', '.##TTTT##.', '...####...', '..........'],
+    'sauce_tomato': ['..........', '.########.', '.#llllll#.', '.#rrrrrR#.', '.#rwwwrR#.', '.#rwRwrR#.', '.#rwwwrR#.', '.#rrrrRR#.', '.########.', '..........'],
+    'sauce_cream': ['..........', '.########.', '.#llllll#.', '.#ccccca#.', '.#cwwwca#.', '.#cwbwca#.', '.#cwwwca#.', '.#cccaaa#.', '.########.', '..........'],
+    'sauce_fire': ['..........', '.########.', '.#llllll#.', '.#RRRRRD#.', '.#RyyyRD#.', '.#RyoyRD#.', '.#RyyyRD#.', '.#RRRDDD#.', '.########.', '..........'],
+    'sauce_garlicoil': ['...###....', '...#T#....', '..#####...', '.#yyyyY#..', '.#yaayY#..', '.#yawyY#..', '.#yaayY#..', '.#yyyYY#..', '..#####...', '..........'],
+    'sauce_soy': ['...###....', '...#n#....', '..#####...', '.#DTTTD#..', '.#TaaTD#..', '.#TanTD#..', '.#TaaTD#..', '.#TTDDD#..', '..#####...', '..........'],
+    'top_salami': ['..........', '...####...', '..#rrrr#..', '.#rowrrR#.', '.#rrrorR#.', '.#rorrwR#.', '.#rrwrrR#.', '..#RRRR#..', '...####...', '..........'],
+    'top_corn': ['..........', '....###...', '...#yyy#..', '..#ycyyY#.', '..#yyycY#.', '.##ycyyY#.', '#g#yyyY##.', '#gg#YY#G#.', '.#ggggG#..', '..#####...'],
+    'top_mushroom': ['..........', '...####...', '.##nnnn##.', '#nnannnnt#', '#nnnnnntt#', '.##aaaa##.', '...#aa#...', '...#an#...', '....##....', '..........'],
+    'top_potato': ['..........', '...####...', '.##nnnn##.', '#naannnnt#', '#nannnntt#', '.#nnnttt#.', '#rwrwrwrw#', '#wrwrwrwr#', '.########.', '..........'],
+    'top_pine': ['...g.g....', '..eggge...', '...ggg....', '..#YyY#...', '.#yYyYy#..', '.#YyYyY#..', '.#yYyYy#..', '.#YyYyY#..', '..#YyY#...', '...###....'],
+    'top_shrimp': ['..........', '..######..', '.#oookok#.', '#ok####oo#', '#oo#..#ko#', '.##...#oo#', '...###ok#.', '..#rrrr#..', '..#####...', '..........'],
+    'top_rocket': ['..........', '....##....', '...#ge#...', '.##ggg##..', '#geggegg#.', '.##ggg##..', '..#gegg#..', '...#gG#...', '....#G#...', '.....#....'],
+    'garlic_bread': ['..........', '......###.', '....##yyn#', '..##ygynt#', '##yygynt#.', '#ygynntt#.', '#nyntt##..', '#tttt#....', '.####.....', '..........'],
+    'corn_salad': ['..........', '..........', '...ycyc...', '..yygyyr..', '.ycyycyyc.', '##########', '#ssssssbb#', '.#ssssbb#.', '..######..', '..........'],
+    'cheese_stick': ['..........', '..##.##...', '.#nt#nt##.', '.#nt#nt#n#', '.#nt#nt#t#', '.#ntcnt#t#', '.########.', '#wwwwwwll#', '.########.', '..........'],
+    'pickle': ['..........', '..######..', '..#llll#..', '.########.', '.#sgesgs#.', '.#gegsge#.', '.#sgesgs#.', '.#gesgeg#.', '.########.', '..........'],
 })
 CUP = ['.....##...', '.....#r...', '.########.', '.#wwwwwl#.', '.#111111#.', '.#1w1111#.', '.#222222#.', '.#2w2222#.', '..#2222#..', '..#3333#..', '..#3333#..', '..######..']
 EMPTY = ['..............', '.......####...', '.####.#llll#..', '#llll##wTTw##.', '#wTTw##wwww#w#', '#wwww#.#ww###.', '.####...##....']
@@ -273,6 +298,87 @@ def bread():
         grid(r + ['.' * 15]).save(os.path.join(OUT, 'bread_top_%s.png' % k))
     grid(['.################.', '#nnnnnnnnnnnnnnnn#', '#tttttttttttttttt#', '.################.']).save(os.path.join(OUT, 'tray.png'))
     grid(['...####...', '...#..#...', '.########.', '#bbBbbBbb#', '#bbBbbBbb#', '#bbBwwBbb#', '#bbBwwBbb#', '#bbBbbBbb#', '#bbBbbBbb#', '#BBBBBBBB#', '.########.', '..#....#..']).save(os.path.join(OUT, 'suitcase.png'))
+
+
+# pizzas from above: a crust, a sauce and a topping laid over each other, in three sizes. The game cuts them into cells.
+CRUST = {'thin': ('#c07f45', '#e3ae6b', '#f7d9a0', .10), 'thick': ('#c98a4a', '#efbf7a', '#ffe6bd', .17), 'rice': ('#4a3440', '#6e5560', '#94798a', .11), 'sweetedge': ('#c96f22', '#f0a03c', '#fbd36a', .18)}
+SPREAD = {'tomato': ('#c93f2d', '#f2b84a', '#fbdc7c'), 'cream': ('#f3e2bb', '#fff3d6', '#ffffff'), 'fire': ('#9c2430', '#e2743a', '#f5ae4d'), 'garlicoil': ('#e2b452', '#f6dd8c', '#fff2bd'), 'soy': ('#7d4a2c', '#d69a4c', '#efc678')}
+PIECE = {
+    'cheese': ['..wwww...', '.wccccw..', 'wccwcccw.', 'wcccccca.', '.accccaa.', '..aaaa...'],
+    'salami': ['..RRRR..', '.RrrrrR.', 'RrorrwrR', 'RrrrrrrR', 'RrwrrorR', 'RrrrrrrR', '.RrrorR.', '..RRRR..'],
+    'corn': ['.yy..yy.', 'ycyyycyY', '.YY.yYY.', '..ycy...', '.yyyYyy.', '.YY.ycyY', '.....YY.'],
+    'mushroom': ['..tttt..', '.tnaant.', 'tnaaaant', 'tntaatnt', '.t.aa.t.', '...an...', '...tt...'],
+    'potato': ['.YYYY....', 'YyccyYrw.', 'YcccyYRrw', 'YyyyY.wRr', '.YYYrw.wR', '...RrwRr.', '....wRr..'],
+    'pepper': ['..GGG...', '.Ge.eG..', '.G...G..', '.Ge.eGG.', '..GGGe.G', '....G..G', '....GeeG', '.....GG.'],
+    'pine': ['.YYYYYYY', '.YyyycyY', '..YycyY.', '..YyyyY.', '...YyY..', '...YYY..', '....Y...'],
+    'shrimp': ['..oooo..', '.okkkko.', 'okoRRoko', 'oko..oko', '.o...okR', '....okR.', '..rrRo..', '.rr.....'],
+    'rocket': ['...G....', '.G.gG.G.', 'GggggggG', '.GgeggG.', 'GggeggG.', '.G.ggG..', '...gG...', '...G....'],
+}
+SPECK = {'cheese': 'cw', 'salami': 'Rr', 'corn': 'yY', 'mushroom': 'tn', 'potato': 'cR', 'pepper': 'Ge', 'pine': 'yY', 'shrimp': 'ok', 'rocket': 'Gg'}
+
+
+def pies():
+    import math
+    import random
+    for size, w, h in (('s', 14, 10), ('m', 22, 16), ('l', 104, 104)):
+        def at(x, y):  # how far out this pixel is, 1 = the edge
+            return math.hypot((x + .5 - w / 2) / (w / 2), (y + .5 - h / 2) / (h / 2))
+        for k, (dark, mid, light, rim) in CRUST.items():
+            im = Image.new('RGBA', (w, h)); rng = random.Random(k)
+            edge = 2.2 / w if size == 'l' else 2.0 / w
+            for y in range(h):
+                for x in range(w):
+                    f = at(x, y)
+                    if f <= 1:
+                        im.putpixel((x, y), rgba('ink') if f > 1 - edge * (1 if size == 'l' else 1.1) else hx(dark if (x - w / 2) + (y - h / 2) > w * .42 else (light if (x - w / 2) + (y - h / 2) < -w * .3 else mid)))
+            if size == 'l':  # blisters from the oven
+                for n in range(26):
+                    a = rng.random() * math.tau; r = 1 - rim * (.35 + .4 * rng.random()) - .02
+                    x, y = int(w / 2 + math.cos(a) * r * w / 2), int(h / 2 + math.sin(a) * r * h / 2)
+                    for dx, dy in ((0, 0), (1, 0), (0, 1)):
+                        im.putpixel((x + dx, y + dy), hx(dark))
+            im.save(os.path.join(OUT, 'pie_%s_crust_%s.png' % (size, k)))
+            if size == 'l':
+                im.resize((w, h)).save(os.path.join(OUT, 'pie_l_crust_%s.png' % k))
+        for k, (dark, mid, light) in SPREAD.items():
+            im = Image.new('RGBA', (w, h)); rng = random.Random(k)
+            blobs = [(rng.random() * math.tau, rng.random() ** .5 * .78, .07 + .11 * rng.random()) for _ in range(34)]
+            for y in range(h):
+                for x in range(w):
+                    f = at(x, y)
+                    if f > (.82 if size == 'l' else .74):
+                        continue
+                    u, v = (x + .5 - w / 2) / (w / 2), (y + .5 - h / 2) / (h / 2)
+                    if size != 'l':
+                        c = mid if f < .52 else dark
+                    else:
+                        near = min(math.hypot(u - math.cos(a) * r, v - math.sin(a) * r) / b for a, r, b in blobs)
+                        c = light if near < .45 else (mid if near < 1 else dark)
+                    im.putpixel((x, y), hx(c))
+            im.save(os.path.join(OUT, 'pie_%s_sauce_%s.png' % (size, k)))
+        for k, art in PIECE.items():
+            im = Image.new('RGBA', (w, h)); rng = random.Random(k)
+            spots = [(r, a + .39 + rng.uniform(-.1, .1)) for r, n in ((.2, 4), (.47, 8), (.71, 8)) for a in [math.tau * i / n for i in range(n)]]
+            if size == 'l':
+                g = grid(art)
+                for i, (r, a) in enumerate(spots):
+                    one = g.rotate(90 * (i % 4)) if k not in ('mushroom',) else (g if i % 2 else g.transpose(Image.FLIP_LEFT_RIGHT))
+                    im.alpha_composite(one, (int(w / 2 + math.cos(a) * r * w / 2 - one.width / 2), int(h / 2 + math.sin(a) * r * h / 2 - one.height / 2)))
+            else:
+                for i, (r, a) in enumerate(spots if size == 'm' else spots[4:]):
+                    x, y = int(w / 2 + math.cos(a) * r * w / 2), int(h / 2 + math.sin(a) * r * h / 2)
+                    im.putpixel((x, y), rgba(KEY[SPECK[k][0]]))
+                    if size == 'm':
+                        im.putpixel((x + 1, y), rgba(KEY[SPECK[k][1]]))
+            im.save(os.path.join(OUT, 'pie_%s_top_%s.png' % (size, k)))
+    grid(['......####........', '..####wwwl####....', '.#lwwwwwwwwwwl##..', '#lwwn.wwtwwwwnwl#.'.replace('.', 'w', 1), '#lwwwwwwwwwtnwwl#.', '.#mlwwtwwwwwwlm#..', '..####mllllm###...', '......####........']).save(os.path.join(OUT, 'pie_plate.png'))
+    for n in range(1, 7):  # stretched doughs on the table
+        rows = ['..##########..', '.#aaaWWaaaan#.'] + ['#aaaaaaaaaann#', '#nnnnnnnnnnnt#'] * n + ['.############.']
+        grid(rows).save(os.path.join(OUT, 'dough_pile_%d.png' % n))
+    FLAMES = {1: ['....y.....', '...yYy....', '..rYcYr...', '.TrryyrrT.'], 2: ['...y...y..', '..yYy.yY..', '.rYcYryYr.', '.rYccYYcr.', 'TrrYyyYrrT'],
+              3: ['..y....y..', '.yYy..yYy.', '.YcYyyYcY.', 'rYccYYccYr', 'rYccccccYr', 'TrrYyyYrrT']}
+    for n, r in FLAMES.items():
+        grid(r).save(os.path.join(OUT, 'fire_%d_0.png' % n)); grid([x[::-1] for x in r[:1]] + [('.' + x)[:len(x)] if i == 0 else x[::-1] for i, x in enumerate(r[1:])]).save(os.path.join(OUT, 'fire_%d_1.png' % n))
 
 
 def van(one, two):
@@ -545,6 +651,7 @@ def side(n, face='w3', top='w4', inner='w1'):
     return ((18, h), [rect(face, 1, h - 16, 16, 15, g='face', tone=0), rect(top, 1, 1, 16, h - 15, g='top', tone=0), rect(inner, 3, 3, 12, h - 19, g='in', tone=-1)])
 
 
+CHECK = [''.join('r' if (x // 3 + y // 3) % 2 == 0 else 'w' for x in range(26)) for y in range(20)]
 PROPS = {
     # 60x34, two tiers with room for five 10px products each
     'shelf_unit': ((60, 34), [
@@ -795,6 +902,67 @@ PROPS = {
         poly('w2', [[2, 18], [26, 18], [23, 42], [5, 42]], g='basket', form='cylinder'), rect('w3', 1, 16, 26, 4, g='rim', tone=0), px(6, 23, ['T.T.T.T.T.T.T.T.', '.T.T.T.T.T.T.T..', '................', 'T.T.T.T.T.T.T.T.', '.T.T.T.T.T.T.T..', '................', '.T.T.T.T.T.T.T..', 'T.T.T.T.T.T.T...'])]),
     'bake_tools': ((56, 24), [
         rect('w2', 1, 2, 54, 3, g='bar', tone=0), px(5, 5, ['.d.....d.....d.....d.....d......d.......d...', '.d.....d.....d.....d.....d......d.......d...', 'nnn...lll....d....TTT....d....lllll...rrrrr.', 'nnn..l.l.l..lll...TTT...lll..lwwwwwl..rrrrr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rrwrr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rwwwr.', 'nnn..l.l.l..lll...nnn...lll..lwwwwwl..rrwrr.', 'nnn...lll....l....nnn...lll...lllll...rrrrr.', '.n.....l..........nnn.................rrrrr.', '.n................nnn.................rrrrr.'])]),
+    # the pizza shop
+    'table_pizza': ((48, 42), [
+        rect('w1', 1, 6, 4, 24, g='bl', tone=0), rect('w3', 1, 28, 13, 5, g='sl', tone=0), rect('w1', 2, 33, 11, 7, g='ll', tone=-1),
+        rect('w1', 43, 6, 4, 24, g='br', tone=0), rect('w3', 34, 28, 13, 5, g='sr', tone=0), rect('w1', 35, 33, 11, 7, g='lr', tone=-1),
+        rect('w1', 14, 31, 4, 9, g='leg', tone=-1), rect('w1', 30, 31, 4, 9, g='leg2', tone=-1), rect('s4', 10, 7, 28, 25, g='cloth', tone=0),
+        px(11, 8, CHECK), px(11, 28, ['RlRlRlRlRlRlRlRlRlRlRlRlRl', 'RlRlRlRlRlRlRlRlRlRlRlRlRl', '.l.l.l.l.l.l.l.l.l.l.l.l.l'])]),
+    'kit_stretch': ((34, 32), [
+        rect('w2', 1, 16, 32, 14, g='front', tone=0), rect('s4', 1, 8, 32, 10, g='top', tone=0),
+        px(5, 20, ['TTTTTTTTTT..TTTTTTTTTT', '......................', '....DD..........DD....', '......................', 'TTTTTTTTTT..TTTTTTTTTT']),
+        px(3, 5, ['tt.........', '.nnnnnnnnn.', '.tttttttttt']), px(4, 11, ['.WW.l...W.', 'l..WW.l..W'])]),
+    'kit_topping': ((34, 32), [
+        rect('s1', 1, 17, 32, 13, g='front', tone=0), rect('s3', 1, 8, 32, 11, g='top', tone=0),
+        px(3, 9, ['dddddddddddddddddddddddddddd', 'drrrddccccddYYYYddggggddnnnd', 'drRrddcwccddYyYYddgeggddnand', 'drrrddccccddYYYYddggggddnnnd', 'dddddddddddddddddddddddddddd']),
+        px(5, 21, ['dddddddddd..dddddddddd', '......................', '......................', 'dddddddddd..dddddddddd'])]),
+    'kit_cutpass': ((34, 32), [
+        rect('r1', 1, 16, 32, 14, g='front', tone=0), rect('w3', 1, 8, 32, 10, g='top', tone=0), rect('w4', 3, 10, 28, 5, g='board', tone=0, line=False),
+        px(3, 18, ['wrwrwrwrwrwrwrwrwrwrwrwrwrwr', 'rwrwrwrwrwrwrwrwrwrwrwrwrwrw', 'wrwrwrwrwrwrwrwrwrwrwrwrwrwr']), px(27, 3, ['.lll.', 'lsmsl', 'lmdml', 'lsmsl', '.lll.', '..T..', '..T..'])]),
+    'kit_woodoven': ((54, 82), [
+        rect('s1', 20, 1, 14, 30, g='pipe', tone=0), rect('s2', 18, 9, 18, 3, g='ring', tone=0), rect('s2', 18, 20, 18, 3, g='ring2', tone=0),
+        ell('w4', 27, 47, 25, 24, g='dome'), rect('r1', 1, 45, 52, 36, g='base', tone=0), rect('r2', 1, 43, 52, 5, g='edge', tone=0),
+        *[px(3, 50 + 5 * i, ['DDDDD....' + ' ' * 0 + '.' * 30 + '....DDDDD']) for i in range(3)], *[px(3, 65 + 5 * i, ['DDDDDD' + '.' * 36 + 'DDDDDD']) for i in range(3)],
+        ell('w0', 27, 47, 18, 16, g='arch'), ell('s0', 27, 48, 15, 13, g='mouth', form='flat'), rect('s0', 12, 47, 30, 9, g='mouth2', tone=0, line=False),
+        rect('s2', 7, 56, 40, 4, g='sill', tone=0), rect('s0', 11, 64, 32, 14, g='store', tone=0),
+        px(13, 66, ['.nnn..nnn..nnn..nnn..nnn..', 'ntttnntttnntttnntttnntttn.', 'ntTtnntTtnntTtnntTtnntTtn.', '.nnn..nnn..nnn..nnn..nnn..', '..nnn..nnn..nnn..nnn..nnn.', '.ntttnntttnntttnntttnntttn', '.ntTtnntTtnntTtnntTtnntTtn', '..nnn..nnn..nnn..nnn..nnn.', '.nnn..nnn..nnn..nnn..nnn..', 'ntTtnntTtnntTtnntTtnntTtn.'])]),
+    'till_pizza': ((66, 44), [
+        rect('r1', 1, 28, 64, 14, g='front', tone=0), rect('w3', 1, 21, 64, 9, g='top', tone=0),
+        px(3, 32, ['DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDD', '...........................................................', '...........................................................', '....DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.DDDDDDDD.D']),
+        rect('s0', 8, 6, 20, 14, g='pos', tone=0), rect('b2', 10, 8, 16, 9, g='scr', tone=0, line=False), rect('s1', 15, 20, 6, 4, g='foot', tone=0),
+        px(12, 10, ['ssssss..yyyy', '............', 'ssss....yyyy', '............', 'sssss..yyyyy']),
+        rect('w4', 40, 18, 20, 5, g='x1', tone=0), rect('w4', 41, 13, 20, 5, g='x2', tone=0), rect('w4', 40, 8, 20, 5, g='x3', tone=0), px(46, 9, ['.rrrrr.', 'rrwrwrr'])]),
+    'flour_rack': ((56, 26), [
+        rect('w2', 1, 12, 54, 3, g='b1', tone=0), rect('w2', 1, 23, 54, 3, g='b2', tone=0),
+        rect('s4', 4, 3, 9, 9, g='f1', tone=0), rect('s4', 15, 3, 9, 9, g='f2', tone=0), px(6, 6, ['yy.yy', '.yyy.', '..y..']), px(17, 6, ['yy.yy', '.yyy.', '..y..']),
+        *[rect('r2', 29 + 8 * i, 4, 6, 8, g='c%d' % i, tone=0) for i in range(3)], *[px(30 + 8 * i, 6, ['wwww', 'wggw', 'wwww']) for i in range(3)],
+        *[rect('g1' if i % 2 else 'y2', 5 + 8 * i, 16, 6, 7, g='d%d' % i, tone=0) for i in range(6)]]),
+    'peel_rack': ((60, 34), [
+        rect('w1', 1, 2, 58, 3, g='bar', tone=0),
+        px(4, 5, ['....t..........t........T.......T.......', '....t..........t........T.......T.......', '....t..........t........T......lll......', '....t..........t........T.....l...l.....', '....t.........lll.......T.....l...l.....', '....t........lllll.....www.....lll......', '..nnnnn.....lllllll....www..............', '.nnnnnnn...lllllllll...www..............', '.nnnnnnnn..lslllllll...www..............',
+                  'nnnannnnn..lslllllll....................', 'nnnannnnn..lllllllll....................', 'nnnnnnnnn..lllllllll....................', 'nnnnnnnnn..mmmmmmmmm....................', '.nnnnnnn................................', '.ttttttt................................'])]),
+    'wood_pile': ((36, 40), [
+        rect('s0', 1, 2, 3, 36, g='a', tone=0), rect('s0', 32, 2, 3, 36, g='b', tone=0), rect('s0', 1, 36, 34, 3, g='c', tone=0),
+        *[ell('w2', 9 + 9 * (i % 3) + (4 if (i // 3) % 2 else 0) - (0 if (i // 3) % 2 else 0), 32 - 7 * (i // 3), 4, 4, g='l%d' % i) for i in range(12) if not ((i // 3) % 2 and i % 3 == 2)],
+        *[px(8 + 9 * (i % 3) + (4 if (i // 3) % 2 else 0), 31 - 7 * (i // 3), ['aa', 'at']) for i in range(12) if not ((i // 3) % 2 and i % 3 == 2)]]),
+    'garlic_braid': ((40, 28), [
+        rect('w1', 1, 1, 38, 3, g='bar', tone=0),
+        px(4, 4, ['...t.......G.......t....g....', '..waw.....RrR.....waw..ggg...', '.wwaaw...RrRrR...wwaaw.gGg...', '.waaaw..RrR.RrR..waaaw.ggg...', '..www....R...R....www..gGg...', '.wwaaw..RrR.RrR..wwaaw.ggg...', '.waaaw...R.R.R...waaaw..g....', '..www...RrR.RrR...www..ggg...', '.wwaaw...R...R...wwaaw.gGg...', '.waaaw..RrR.RrR..waaaw.ggg...', '..www....R...R....www...g....', '.wwaaw....R.R....wwaaw.......', '.waaaw...........waaaw.......', '..www.............www........'])]),
+    'basil_pot': ((26, 36), [
+        poly('r2', [[5, 22], [21, 22], [19, 35], [7, 35]], g='pot', form='cylinder'), rect('r3', 4, 20, 18, 4, g='rim', tone=0),
+        ell('g1', 13, 14, 11, 8, g='l1'), ell('g2', 8, 11, 6, 5, g='l2'), ell('g2', 18, 10, 6, 5, g='l3'), ell('g3', 13, 7, 5, 5, g='l4'), px(8, 9, ['e....e...e', '..e....e..', '....e.....', '.e.....e..'])]),
+    'soda_fridge': ((30, 54), [
+        rect('g1', 1, 1, 28, 52, g='f', tone=0), rect('y3', 3, 3, 24, 7, g='sign', tone=0, line=False), rect('b0', 4, 12, 22, 34, g='glass', tone=0),
+        px(7, 4, ['.gg...rr...gg...', 'gggg.rrrr.gggg..', 'gggg.rrrr.gggg..', '.gg...rr...gg...']),
+        px(6, 14, ['.D..D..D..g..g..g.', '.D..D..D..g..g..g.', 'DDDDDDDDDgggggggggg'[:18], 'DrDDrDDrDgwggwggwg', 'DrDDrDDrDgwggwggwg', 'DDDDDDDDDggggggggg', 'llllllllllllllllll', '..................', '.y..y..y..T..T..T.', 'yyyyyyyyyTTTTTTTTT', 'ywyywyywyTaTTaTTaT', 'ywyywyywyTaTTaTTaT', 'yyyyyyyyyTTTTTTTTT', 'llllllllllllllllll', '..................', '.ss.ss.ss.oo.oo.oo'[:18], '.ww.ww.ww.ww.ww.ww'[:18], '.ss.ss.ss.oo.oo.oo'[:18], 'llllllllllllllllll'])]),
+    'box_stack': ((30, 44), [
+        *[rect('w4' if i % 2 else 'w3', 2 + (i * 5 % 3), 37 - 6 * i, 25, 6, g='b%d' % i, tone=0) for i in range(6)], px(8, 40, ['rrrr.rrrrrr']), px(9, 28, ['rrrr.rrrrrr']), px(9, 16, ['rrrr.rrrrrr'])]),
+    'pizza_board': ((62, 30), [
+        rect('w1', 1, 1, 60, 28, g='f', tone=0), rect('s0', 3, 3, 56, 24, g='b', tone=0, line=False),
+        px(6, 5, ['...aaaaaa.......ccccccccccc......yyyy.....', '.aayyyyyyaa...............................', '.aYyrryyyyYa....wwwwwwww.........yyyy.....', 'aYyyrryyrryYa.............................', 'ayyyyyyyrryya...wwwwwwwwwwwwww...yyyy.....', 'ayrryyyyyyyya.............................', 'ayrryyrryyyya...wwwwwwwwww.......yyyy.....', 'aYyyyyrryyyYa.............................', '.aYyyyyyyrYa....pppppppp.........yyyy.....', '.aayyyyyyaa...............................', '...aaaaaa.......wwwwwwwwwwww.....yyyy.....'])]),
+    'tomato_cans': ((44, 24), [
+        rect('w2', 1, 20, 42, 3, g='b', tone=0), *[rect('r2', 3 + 10 * i, 9, 8, 11, g='c%d' % i, tone=0) for i in range(4)], *[px(4 + 10 * i, 12, ['wwwwww', 'wgrrgw', 'wrrrrw', 'wwwwww']) for i in range(4)],
+        *[rect('r2', 8 + 10 * i, 1, 8, 8, g='e%d' % i, tone=0) for i in range(3)], *[px(9 + 10 * i, 3, ['wwwwww', 'wrrrrw', 'wwwwww']) for i in range(3)]]),
     # the electronics shop
     'till_tech': ((60, 40), [
         rect('s3', 2, 15, 56, 23, g='front', tone=0), rect('b0', 2, 33, 56, 5, g='kick', tone=-1), rect('b2', 2, 30, 56, 2, g='glow', tone=0, line=False), rect('s4', 1, 10, 58, 7, g='top', tone=0),
@@ -1006,6 +1174,25 @@ def tiles():
     d.line([0, 12, 0, 21], fill=hx('#d9c39a')); d.line([8, 12, 8, 21], fill=hx('#d9c39a')); d.rectangle([0, 21, 15, 22], fill=rgba('w2'))
     im.save(os.path.join(OUT, 'tile_bar_bakery.png'))
 
+    # the pizza shop: white plaster over a band of bricks, brick-red floor tiles, a brick counter
+    def plaster(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#f7efe2')); d.rectangle([0, 0, 31, 1], fill=hx('#b98a63')); d.rectangle([0, 15, 31, 27], fill=hx('#8d3f30')); d.rectangle([0, 14, 31, 15], fill=rgba('w3')); d.rectangle([0, 27, 31, 27], fill=rgba('w0'))
+        for r in range(3):
+            for x in range(-8 + (r % 2) * 5, 32, 10):
+                d.rectangle([x, 16 + r * 4, x + 8, 18 + r * 4], fill=hx('#bd5f45')); d.line([x, 16 + r * 4, x + 8, 16 + r * 4], fill=hx('#d17a5b'))
+        for x, y in ((5, 6), (6, 6), (20, 10), (21, 10), (14, 4), (27, 8)):
+            d.point((x, y), fill=hx('#e6d8c2'))
+    tile('wall_pizza', 's4', plaster)
+    tile('brick_red', 'r1', checker('#c4694c', '#b95f45', '#d47f60', '#9c4c37'))
+
+    im = Image.new('RGBA', (16, 24))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 23], fill=rgba('ink')); d.rectangle([0, 1, 15, 8], fill=rgba('w3')); d.rectangle([0, 1, 15, 1], fill=rgba('w4')); d.rectangle([0, 7, 15, 8], fill=rgba('w2')); d.rectangle([0, 10, 15, 22], fill=hx('#8d3f30'))
+    for r in range(3):
+        for x in range(-4 + (r % 2) * 4, 16, 8):
+            d.rectangle([max(x, 0), 11 + r * 4, min(x + 6, 15), 13 + r * 4], fill=hx('#bd5f45')); d.line([max(x, 0), 11 + r * 4, min(x + 6, 15), 11 + r * 4], fill=hx('#d17a5b'))
+    im.save(os.path.join(OUT, 'tile_bar_pizza.png'))
+
     # the café: white wall over deep green boards, pale boards on the floor, brick-laid tiles and a green counter behind the bar
     def cafe_wall(d):
         d.rectangle([0, 0, 31, 31], fill=hx('#f6efe0')); d.rectangle([0, 0, 31, 1], fill=hx('#cbb994'))
@@ -1075,7 +1262,7 @@ def main():
         grid(r).save(os.path.join(OUT, 'icon_%s.png' % k))
     for k, r in EMOTES.items():
         grid(r).save(os.path.join(OUT, 'emote_%s.png' % k))
-    characters(); tiles(); bubble(); dishes(); bread(); props()
+    characters(); tiles(); bubble(); dishes(); bread(); pies(); props()
     building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
     building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
     building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))

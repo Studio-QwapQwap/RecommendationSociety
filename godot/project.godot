@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="추천사회 (Recommendation Society)"
-config/description="AI에게 추천받지 못하면 존재하기조차 어려워지는 도시 — Discounty × Supermarket Simulator 스타일 2D 픽셀 탑다운 상점 타이쿤"
+config/description="AI가 추천한 가게로 손님이 몰리는 거리에서, 내 가게를 꾸리는 게임"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.16470589, 0.11372549, 0.09019608, 1)
+boot_splash/image="res://splash.png"
+boot_splash/use_filter=false
 
 [autoload]
 
@@ -24,6 +28,7 @@ GameState="*res://scripts/sim/game_state.gd"
 Diner="*res://scripts/sim/diner.gd"
 Cafe="*res://scripts/sim/cafe.gd"
 Bakery="*res://scripts/sim/bakery.gd"
+Pizza="*res://scripts/sim/pizza.gd"
 
 [display]
 

@@ -274,7 +274,7 @@ func _build_food_tab() -> void:
 		var h := _row(10)
 		_card("#fff3d6" if n > 0 else "#fffaf0").add_child(h)
 		h.add_child(UiStyle.make_tray(PixelArt.tex("ing_" + id), 3))
-		var l := _text(h, "%s  %d개 남음\n%d개 한 봉 ₩%s%s" % [x["name_ko"], Diner.here.left(id), x["pack"], GameState.format_won(int(x["pack"]) * Diner.here.price_of(id)),
+		var l := _text(h, "%s  %d%s 남음\n%d%s 한 봉 ₩%s%s" % [x["name_ko"], Diner.here.left(id), x.get("unit", "개"), x["pack"], x.get("unit", "개"), GameState.format_won(int(x["pack"]) * Diner.here.price_of(id)),
 			"  ·  손님에게 ₩%s" % GameState.format_won(Diner.here.guest_price(id)) if Diner.here.guest_price(id) > 0 else ("  ·  지금 메뉴에는 안 써요" if not Diner.here.in_use().has(x) else "")], 12, "#1c1917")
 		_wrap(l)
 		var stepper := HBoxContainer.new()
@@ -312,7 +312,7 @@ func _build_menu_tab() -> void:
 		h.add_child(UiStyle.make_tray(Diner.here.food_art(d["id"]), 3))
 		var fair := Diner.here.fair_price(d)
 		var known := Diner.here.special(d)
-		_wrap(_text(h, ("특별 메뉴 · %s\n" % Diner.here.book["effects"][known["effect"]]["text"] if not known.is_empty() else "") + "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.parts(d).reduce(func(sum, id): return sum + Diner.here.cost_of(id), 0)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
+		_wrap(_text(h, ("특별 메뉴 · %s\n" % Diner.here.book["effects"][known["effect"]]["text"] if not known.is_empty() else "") + "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.own_cost(d)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
 		var id: String = d["id"]
 		var price := int(d["price"])
 		var stepper := HBoxContainer.new()
@@ -432,7 +432,7 @@ func _build_lab() -> void:
 	if not known.is_empty():
 		_text(content_box, "이미 메뉴판에 있어요: %s" % known["name_ko"], 13, "#57534e")
 		return
-	var missing := Diner.here.parts(d).filter(func(id): return Diner.here.left(id) < 1).map(func(id): return Diner.here.ingredient(id)["name_ko"])
+	var missing := Diner.here.missing_for(d).map(func(id): return Diner.here.ingredient(id)["name_ko"])
 	if tasters.is_empty():
 		_button(content_box, Diner.here.words["try"] if missing.is_empty() else "재료가 없어요: %s" % ", ".join(missing), "#d96b43", func():
 			tasters = Diner.here.try_out(d)

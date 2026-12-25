@@ -49,8 +49,8 @@ const CORNER := {"days": 2, "regulars": 2, "cost": 800000, "rent_more": 40000, "
 ## Pieces in one delivery box, by wholesale price: [up to this price, pieces].
 const BOX_SIZES := [[200000, 5], [500000, 2], [INF, 1]]
 
-## Kinds of shop that need a kitchen first. They cannot be started, but older saves of them still open.
-const NOT_READY := []
+## Kinds of shop that are not finished. They cannot be started, but older saves of them still open.
+const NOT_READY := ["supermarket_daiso"]
 
 ## The first week ends with a look back at how the shop was run. PROVISIONAL: every number here.
 ## The strongest of the three ways decides it; when none reaches 1, the shop was a bit of everything.
@@ -62,6 +62,7 @@ const WAYS := {
 	"chicken": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"chicken_hq": {"trend": 0.31, "trust": 0.48, "expert": 0.36}, # expert: anything on the head office's board that made somebody very happy
 	"coffee": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
+	"pizza": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"bakery": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 

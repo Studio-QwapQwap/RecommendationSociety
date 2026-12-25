@@ -6,6 +6,7 @@ class_name TitleScreen
 
 signal start_new_shop_requested(sector_id: String, shop_name: String, startup_type: String, use_test_data: bool)
 signal continue_shop_requested
+signal sources_requested
 
 var main_menu_layer: Control
 var deed_layer: Control
@@ -77,7 +78,8 @@ func fit() -> void:
 	rank_pill.visible = not small
 	footer.visible = not small
 	UiStyle.set_font(h1, 48 if small else 68)
-	left_col.get_node("MenuGap").custom_minimum_size.y = 12 if small else 44
+	left_col.get_node("MenuGap").custom_minimum_size.y = 44 if not small else 12 if UiStyle.portrait else 0
+	left_col.get_node("English").visible = not small or UiStyle.portrait
 	_fit_board()
 	paper.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fbf7ee"), Color("#633f22"), 12, 3, 10 if small else 28))
 	deed_cols.vertical = UiStyle.portrait
@@ -260,6 +262,7 @@ func _build_main_title_layer() -> void:
 
 	# English sub-wordmark
 	var en_sub := Label.new()
+	en_sub.name = "English"
 	en_sub.text = "RECOMMENDATION  SOCIETY"
 	UiStyle.set_font(en_sub, 14)
 	en_sub.add_theme_color_override("font_color", Color("#e5c8a2"))
@@ -282,7 +285,7 @@ func _build_main_title_layer() -> void:
 
 	# Quiet 2-line premise
 	var tagline := Label.new()
-	tagline.text = "AI에게 추천받지 못하면 존재하기조차 어려워지는 거리.\n추천받는 것과 사랑받는 것은 같은 것일까?"
+	tagline.text = "AI가 추천한 가게로 손님이 몰리는 거리에서,\n내 가게를 꾸리는 게임"
 	UiStyle.set_font(tagline, 15)
 	tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tagline.add_theme_color_override("font_color", Color("#e7dfd1"))
@@ -320,6 +323,13 @@ func _build_main_title_layer() -> void:
 	)
 	menu_v.add_child(btn_new)
 
+	var btn_sources := _make_menu_button("AI들이 실제로 한 답", false)
+	btn_sources.pressed.connect(func():
+		SoundFx.play_click()
+		sources_requested.emit()
+	)
+	menu_v.add_child(btn_sources)
+
 	btn_quit = _make_menu_button("게임 종료", false)
 	btn_quit.pressed.connect(func():
 		SoundFx.play_click()
@@ -330,10 +340,28 @@ func _build_main_title_layer() -> void:
 	# Quiet bottom-left build & attribution footer
 	footer = Label.new()
 	footer.position = Vector2(72, 676)
-	footer.text = "AI 추천 순위 출처: GenRank.com"
 	UiStyle.set_font(footer, 11)
 	footer.add_theme_color_override("font_color", Color(0.85, 0.80, 0.72, 0.65))
 	main_menu_layer.add_child(footer)
+	_say_week()
+	GenRankData.weeks_checked.connect(_say_week)
+
+
+func _say_week() -> void:
+	var d := GenRankData.latest_week().split("-")
+	var week := "%s년 %d월 %d일 주차" % [d[0], int(d[1]), int(d[2])]
+	footer.text = "이번 주 순위를 받지 못해서 %s 순위로 열었어요. 출처: GenRank.com" % week if GenRankData.late else "AI 추천 순위: %s까지, 출처: GenRank.com" % week
+
+
+## Straight to the contract for one kind of shop (the links on the page about the game).
+func open_deed_for(sector: String) -> void:
+	if not GameState.SECTORS.has(sector) or sector in MarketRules.NOT_READY:
+		return
+	selected_sector_id = sector
+	selected_use_test = not GenRankData.has_measured(sector)
+	if shop_name_input.text.begins_with("나의 작은 "):
+		shop_name_input.text = "나의 작은 " + GameState.SECTORS[sector]["name_ko"]
+	show_deed()
 
 
 func _make_menu_button(label_text: String, is_primary: bool) -> Button:
@@ -460,7 +488,7 @@ func _build_new_shop_deed_layer() -> void:
 	sec_grid.columns = 2
 	sec_grid.add_theme_constant_override("h_separation", 8)
 	sec_grid.add_theme_constant_override("v_separation", 8)
-	for sid in ["electronics", "chicken", "coffee", "bakery", "supermarket_daiso"]:
+	for sid in ["electronics", "chicken", "coffee", "bakery", "pizza", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
 		if sid in MarketRules.NOT_READY:
@@ -542,7 +570,7 @@ func _build_new_shop_deed_layer() -> void:
 	right_v.add_child(_make_field_label("AI 추천 순위"))
 	var dt_h := HBoxContainer.new()
 	dt_h.add_theme_constant_override("separation", 8)
-	for pair in [[true, "테스트 스냅샷\n1·2일차 변동 검증"], [false, "GenRank 실데이터\n로컬 프록시 연동"]]:
+	for pair in [[true, "테스트 스냅샷\n1·2일차 변동 검증"], [false, "실제 GenRank 순위"]]:
 		var b := Button.new()
 		b.text = pair[1]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -677,7 +705,7 @@ func _refresh_deed_ui() -> void:
 			12,
 			6
 		)
-	data_btns[false].text = "실제 GenRank 순위\n2026년 10월 25일 주차부터" if GenRankData.has_measured(selected_sector_id) else "GenRank 실데이터\n로컬 프록시 연동"
+	data_btns[false].text = "실제 GenRank 순위\n2026년 10월 25일 주차부터" if GenRankData.has_measured(selected_sector_id) else "실제 순위 없음"
 	data_note.text = "GenRank.com이 실제로 잰 순위로 하루하루가 바뀝니다. (2026년 10월 25일 주차부터)" if GenRankData.has_measured(selected_sector_id) else "이 업종은 가상 순위로 운영합니다."
 	for dt in data_btns.keys():
 		var active: bool = (dt == selected_use_test)

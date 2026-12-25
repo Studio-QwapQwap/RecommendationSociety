@@ -47,11 +47,14 @@ var canvas := Vector2i.ZERO
 var title_screen: TitleScreen
 var office_pc: OfficePcModal
 var dialogue_box: DialogueBox
+var pie_picker: PiePicker
+var source_sheet: SourceSheet
 var checkout_pos: CheckoutPosModal
 var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
+var receipt_week := ""
 var guide_panel: PanelContainer # the kitchen steps, in the first days of a restaurant
 var guide_lbl: Label
 var guide_steps := {}
@@ -87,8 +90,8 @@ func _ready() -> void:
 	GameState.checkout_queue_changed.connect(_refresh_hud)
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
-	for place in [Diner, Cafe, Bakery]:
-		place.must_choose.connect(func(team): dialogue_box.show_suggest(team))
+	for place in [Diner, Cafe, Bakery, Pizza]:
+		place.must_choose.connect(func(team): pie_picker.open(team) if team.get("split", false) else dialogue_box.show_suggest(team))
 
 	# Check for automated live GUI capture flags
 	for arg in OS.get_cmdline_user_args():
@@ -113,7 +116,7 @@ func _listen_to_world() -> void:
 ## A restaurant has another floor and another office than a shop. Call before starting or loading one.
 func _use_world(sector: String) -> void:
 	var diner := Diner.of(sector) != null
-	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld, "electronics": GadgetWorld}.get(sector, ShopWorld)
+	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld, Pizza.sector: PizzaWorld, "electronics": GadgetWorld}.get(sector, ShopWorld)
 	if world.get_script() == kind:
 		return
 	GameState.data = {}
@@ -146,7 +149,7 @@ func _process(delta: float) -> void:
 	hud_container.visible = not title_screen.visible and not ending_screen.visible
 	_show_guide()
 	_place_chip()
-	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible
+	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or pie_picker.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible or source_sheet.visible
 	world.set_input_blocked(any_modal)
 	GameState.modal_paused = any_modal
 
@@ -237,7 +240,7 @@ func _fit() -> void:
 	build_bar.offset_top = -38 if small else 54
 	build_bar.offset_bottom = -38 if small else 100
 	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(460, 0 if small else 360))
-	for screen in [title_screen, office_pc, dialogue_box, checkout_pos, ending_screen]:
+	for screen in [title_screen, office_pc, dialogue_box, pie_picker, checkout_pos, ending_screen, source_sheet]:
 		screen.fit()
 	if shelf_modal.visible:
 		shelf_modal.refresh()
@@ -288,6 +291,9 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if source_sheet.visible and event.is_action_pressed("ui_cancel"):
+		source_sheet.close()
+		return
 	if title_screen.visible or receipt_overlay.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -300,9 +306,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				checkout_pos.close_modal()
 			elif GameState.build_mode != "none":
 				GameState.set_build_mode("none")
-		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible:
+		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible:
 			GameState.set_build_mode("move" if GameState.build_mode == "none" else "none")
-		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible:
+		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible:
 			if office_pc.visible:
 				office_pc.close_modal()
 			elif world.pc_available():
@@ -565,6 +571,8 @@ func _build_modals() -> void:
 
 	dialogue_box = DialogueBox.new()
 	ui_root.add_child(dialogue_box)
+	pie_picker = PiePicker.new()
+	ui_root.add_child(pie_picker)
 
 	checkout_pos = CheckoutPosModal.new()
 	ui_root.add_child(checkout_pos)
@@ -621,6 +629,14 @@ func _build_modals() -> void:
 		else:
 			_to_the_morning()
 	)
+	var said_btn := Button.new()
+	said_btn.text = "오늘 순위에 쓰인 AI의 실제 답 보기"
+	UiStyle.style_button(said_btn, Color("#f6f1e7"), Color("#1c1917"), Color("#7c5832"), 13)
+	said_btn.pressed.connect(func():
+		SoundFx.play_click()
+		source_sheet.open(str(GameState.data["sector_id"]), receipt_week)
+	)
+	rv.add_child(said_btn)
 	rv.add_child(receipt_next_btn)
 	ui_root.add_child(receipt_overlay)
 
@@ -672,6 +688,11 @@ func _build_title_overlay() -> void:
 				ending_screen.show_card()
 	)
 	ui_root.add_child(title_screen)
+	title_screen.sources_requested.connect(func(): source_sheet.open())
+	source_sheet = SourceSheet.new() # above the title too
+	ui_root.add_child(source_sheet)
+	if OS.has_feature("web"):
+		title_screen.open_deed_for(str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('shop') || ''", true)))
 
 
 func _run_title_capture(out_dir: String) -> void:
@@ -839,6 +860,7 @@ func _show_toast(msg: String) -> void:
 
 
 func _show_receipt(receipt: Dictionary) -> void:
+	receipt_week = str(receipt["edition_week"])
 	receipt_overlay.visible = true
 	GameState.modal_paused = true
 	if Diner.on():

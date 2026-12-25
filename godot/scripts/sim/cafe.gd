@@ -80,6 +80,11 @@ func _practice_guest() -> Array:
 
 
 # === WHAT THE AIS SAY ===
+func renew(fresh: Dictionary) -> void:
+	super(fresh)
+	boards = {}
+
+
 func _said(question: String) -> Dictionary:
 	return real["answers"][question if question != "" else str(real["questions"][0]["slug"])]
 

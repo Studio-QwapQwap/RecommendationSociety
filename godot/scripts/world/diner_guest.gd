@@ -7,6 +7,7 @@ const SEAT := 18.0 # left and right of the middle of the table
 var team: Dictionary
 var world: DinerWorld
 var lead := true
+var nth := 0 # place in the team, 0 is whoever orders
 var sitting := false
 var was := ""
 var eating := 0.0
@@ -16,8 +17,7 @@ func _ready() -> void:
 	super()
 	facing = "right"
 	if team["phase"] in ["come", "leave"]:
-		if not lead:
-			position.x += -15.0 if position.x < 0.0 else 15.0
+		position.x += (-15.0 if position.x < 0.0 else 15.0) * nth
 	else:
 		_come_back()
 	was = str(team["phase"])
@@ -28,24 +28,28 @@ func _come_back() -> void:
 	if team["phase"] == "line":
 		position = _line_spot()
 	elif team["phase"] == "pay":
-		position = world.pay_spot(team) + Vector2(0 if lead else -15, 0)
+		position = _pay_spot()
 	else:
 		_sit()
 
 
 func _side() -> float:
-	return -1.0 if lead else 1.0
+	return -1.0 if nth % 2 == 0 else 1.0
+
+
+func _pay_spot() -> Vector2:
+	return world.pay_spot(team) + Vector2(-15 * (nth % 2), 12 * (nth / 2))
 
 
 func _seat() -> Vector2:
 	var r: Rect2 = world.rects.get(team["table"], Rect2(position, Vector2.ZERO))
-	return Vector2(r.get_center().x + _side() * SEAT, r.end.y - 14.0)
+	return Vector2(r.get_center().x + _side() * SEAT, r.end.y - 14.0 - 11.0 * (nth / 2))
 
 
 func _sit() -> void:
 	position = _seat()
 	sitting = true
-	facing = "right" if lead else "left"
+	facing = "right" if nth % 2 == 0 else "left"
 	sprite.play("idle_" + facing)
 	if lead:
 		Diner.here.sat_down(team)
@@ -53,7 +57,7 @@ func _sit() -> void:
 
 func _line_spot() -> Vector2:
 	var line := Diner.here.teams.filter(func(t): return t["phase"] == "line")
-	return Vector2(352 + maxi(0, line.find(team)) * 34 + (0 if lead else 14), 172)
+	return Vector2(352 + maxi(0, line.find(team)) * 34 + 14 * (nth % 2), 172 + 11 * (nth / 2))
 
 
 func _process(delta: float) -> void:
@@ -76,7 +80,7 @@ func _process(delta: float) -> void:
 func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void:
 	match phase_now:
 		"come":
-			if phase == Phase.ENTERING and _walk_to(ShopWorld.INSIDE, step):
+			if phase == Phase.ENTERING and _walk_to(ShopWorld.INSIDE + Vector2(0, 0 if nth < 2 else 10), step):
 				phase = Phase.ADMIRING
 				sprite.play("idle_down")
 				if lead:
@@ -97,8 +101,7 @@ func _act(phase_now: String, delta: float, step: float, speed_up: float) -> void
 			else:
 				_at_table(phase_now, delta * speed_up)
 		"pay":
-			var spot := world.pay_spot(team) + Vector2(0 if lead else -15, 0)
-			if _walk_to(spot, step):
+			if _walk_to(_pay_spot(), step):
 				sprite.play("idle_up" if world.walled() else "idle_down")
 				if lead:
 					Diner.here.reached_counter(team)
@@ -142,7 +145,7 @@ func _changed(to: String) -> void:
 			path_goal = Vector2.INF
 			timer = 0.0
 			if not lead:
-				timer = 0.5 if not stands else 0.0
+				timer = 0.5 * nth if not stands else 0.3 * (nth - 1)
 				return
 			if team.get("paid", false):
 				var mood := Diner.here.verdict(team)
@@ -176,4 +179,4 @@ func _at_table(phase_now: String, d: float) -> void:
 				bubble.visible = false
 			eating += d
 			# Heads go down for a bite, one after the other
-			sprite.position.y = PixelArt.CHAR_OFFSET.y + maxf(0.0, sin((eating + (0.0 if lead else 0.5)) * TAU)) * 1.2
+			sprite.position.y = PixelArt.CHAR_OFFSET.y + maxf(0.0, sin((eating + 0.5 * nth) * TAU)) * 1.2
