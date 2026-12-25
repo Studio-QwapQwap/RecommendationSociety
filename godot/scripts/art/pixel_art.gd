@@ -326,10 +326,16 @@ func get_cup_texture(base: String, milk: String, flavor: String) -> Texture2D:
 
 ## Look = sheet name: "player", a citizen id ("cit-3") or a staff role ("staff-cashier").
 func get_character_frames(look: String) -> SpriteFrames:
-	var key := "sf_" + look
+	if look.begins_with("cit-"): # where hair is cut, everybody wears it as they left the chair
+		var salon := get_node_or_null("/root/Hair") # by path: scripts run without the game have no autoloads
+		if salon != null and salon.on() and salon.here == salon:
+			return get_salon_frames(look, salon.look_of(look), salon.natural(look))
+	return _frames_of("sf_" + look, tex("char_" + look))
+
+
+func _frames_of(key: String, sheet: Texture2D) -> SpriteFrames:
 	if _cache.has(key):
 		return _cache[key]
-	var sheet := tex("char_" + look)
 	var sf := SpriteFrames.new()
 	sf.remove_animation("default")
 	var dirs := ["down", "up", "left", "right"]
@@ -383,3 +389,95 @@ func get_title_scrim_texture() -> ImageTexture:
 	_cache["title_scrim"] = tex
 	return tex
 
+
+
+
+# === THE HAIRDRESSER'S ===
+## Hair is drawn in five marker colours: dark, middle, light, the crown (roots show there) and strands (highlights).
+const HAIR_MARKS := ["400040", "800080", "ff00ff", "a000ff", "ff0080"]
+const HAIR_BORN := {"black": ["#3a2430", "#5a5a78"], "brown": ["#5c3226", "#8f5230"], "chest": ["#8f5230", "#c07f45"], "blond": ["#d98b2b", "#f7c53b"], "red": ["#7a2438", "#b8373f"], "grey": ["#8f93ad", "#c5cbd8"], "navy": ["#223a6b", "#2f66ad"], "violet": ["#6b4a9e", "#a47bd0"]}
+const HAIR_DYED := {"natural": ["#5c3226", "#97603a"], "ash": ["#5b5560", "#8d8489"], "red": ["#4e1626", "#86283b"], "orange": ["#c05a1c", "#f08c34"], "ink": ["#141c33", "#2a3a5e"], "mint": ["#3f9a86", "#7fd6bd"]}
+const HAIR_LENGTHS := ["short", "bob", "mid", "long"]
+const HAIR_WAVES := ["none", "cwave", "root", "big", "curl", "straight"]
+
+
+func _hair_shades(color: String, born: String) -> Array:
+	var two: Array = HAIR_DYED.get(color, HAIR_BORN.get(born, HAIR_BORN["chest"]))
+	return [Color(two[0]), Color(two[1])]
+
+
+## What stands for each marker on this head. part: how far the dye has come, more than 1 is too long.
+func _hair_paint(look: Dictionary, born: String) -> Dictionary:
+	var to := _hair_shades(str(look["color"]), born)
+	var part := float(look.get("part", 1.0))
+	if part < 1.0:
+		var was := _hair_shades(str(look.get("from", "none")), born)
+		to = [was[0].lerp(to[0], part), was[1].lerp(to[1], part)]
+	elif part > 1.15:
+		to = [to[0].darkened(0.25), to[1].darkened(0.2)]
+	var light: Color = to[1].lightened(0.38)
+	var crown: Color = _hair_shades("none", born)[1] if look.get("root", false) else to[1]
+	var strand: Color = Color("#ffe08a").lerp(to[1], 1.0 - minf(1.0, part)) if look["color"] == "highlight" else to[1]
+	return {HAIR_MARKS[0]: to[0], HAIR_MARKS[1]: to[1], HAIR_MARKS[2]: light, HAIR_MARKS[3]: crown, HAIR_MARKS[4]: strand}
+
+
+func _painted(sheet: String, r: Rect2i, paint: Dictionary) -> Image:
+	var img := _image(sheet).get_region(r)
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				var to = paint.get(c.to_html(false))
+				if to != null:
+					img.set_pixel(x, y, to)
+	return img
+
+
+## Colour on its way counts in steps, or every frame would be a new picture.
+func hair_key(look: Dictionary) -> String:
+	return "%s_%s_%s_%s_%d_%s_%s" % [look["length"], look["wave"], look["color"], look.get("from", ""), int(float(look.get("part", 1.0)) * 5.0), look.get("root", false), look.get("rolled", false)]
+
+
+func _salon_sheet(who: String, look: Dictionary, born: String) -> Texture2D:
+	var key := "salon_%s_%s_%s" % [who, born, hair_key(look)]
+	if not _cache.has(key):
+		var wave := 3 if look.get("rolled", false) else int({"cwave": 1, "big": 1, "curl": 2}.get(look["wave"], 0))
+		var r := Rect2i(HAIR_LENGTHS.find(look["length"]) * CHAR_W * 3, wave * CHAR_H * 4, CHAR_W * 3, CHAR_H * 4)
+		_cache[key] = _to_tex(_painted("salon_" + who, r, _hair_paint(look, born)))
+	return _cache[key]
+
+
+## Somebody from the town with their hair as it is today.
+func get_salon_frames(who: String, look: Dictionary, born: String) -> SpriteFrames:
+	return _frames_of("sf_%s_%s_%s" % [who, born, hair_key(look)], _salon_sheet(who, look, born))
+
+
+## The face in the mirror, 48 x 54.
+func get_mirror_texture(who: String, look: Dictionary, born: String, mouth: String) -> Texture2D:
+	var key := "mirror_%s_%s_%s_%s" % [who, born, hair_key(look), mouth]
+	if not _cache.has(key):
+		var nth := int(who.get_slice("-", 1)) if who.get_slice("-", 1).is_valid_int() else 34
+		_cache[key] = _to_tex(_head_of(_image("salon_faces").get_region(Rect2i(nth % 9 * 48, nth / 9 * 54, 48, 54)), look, born, mouth))
+	return _cache[key]
+
+
+func _head_of(face: Image, look: Dictionary, born: String, mouth: String) -> Image:
+	var r := Rect2i(HAIR_LENGTHS.find(look["length"]) * 48, HAIR_WAVES.find(look["wave"]) * 54, 48, 54)
+	var paint := _hair_paint(look, born)
+	var img := _painted("salon_back", r, paint)
+	var all := Rect2i(0, 0, 48, 54)
+	img.blend_rect(face, all, Vector2i.ZERO)
+	if mouth != "":
+		var m := _image("salon_mouth_" + mouth)
+		img.blend_rect(m, Rect2i(Vector2i.ZERO, m.get_size()), Vector2i(21, 32))
+	img.blend_rect(_painted("salon_front", r, paint), all, Vector2i.ZERO)
+	return img
+
+
+## A head of hair on its own, small enough for lists: "short", "bob" ... on whoever wears it best.
+func get_wig_texture(d: Dictionary) -> Texture2D:
+	var look := {"length": d.get("length", "bob"), "wave": d.get("wave", "none"), "color": d.get("color", "none")}
+	var key := "wig_" + hair_key(look)
+	if not _cache.has(key):
+		_cache[key] = _to_tex(_salon_sheet("cit-2", look, "chest").get_image().get_region(Rect2i(2, 2, 20, 18)))
+	return _cache[key]

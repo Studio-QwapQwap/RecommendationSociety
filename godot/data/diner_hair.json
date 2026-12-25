@@ -1,0 +1,1034 @@
+{
+ "note": "미용실 숫자와 문구. 모두 사비 확정 전 초안",
+ "start": {
+  "cash": 1000000,
+  "rent": 110000,
+  "care": 20000,
+  "pantry": {
+   "towel": 20,
+   "dye_natural": 5,
+   "dye_ash": 4,
+   "perm_cwave": 4,
+   "care": 4,
+   "shampoo": 4
+  }
+ },
+ "day": {
+  "calls": 8,
+  "walk_ins": 2,
+  "open_seconds": 270,
+  "last_call": 240,
+  "open_hour": 10.0,
+  "close_hour": 19.0,
+  "fridge_room": 14,
+  "towel_room": 5,
+  "morning_price": 1.3,
+  "slot": 15,
+  "slots": 16
+ },
+ "seconds": {
+  "order": 1.0,
+  "snip": 2.8,
+  "mix": 1.6,
+  "dye": 4.0,
+  "roll": 5.0,
+  "neutral": 2.0,
+  "lead": 0.5,
+  "rinse": 3.5,
+  "dry": 3.5,
+  "mirror": 1.0,
+  "pay": 1.6,
+  "clear": 1.4,
+  "toss": 0.5,
+  "eat": 4.0
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 예약이 적고, 약이 천천히 지나치고, 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_calls": 3,
+  "slower": 1.5,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "wait_seconds": {
+  "color": 24,
+  "set1": 18,
+  "set2": 10
+ },
+ "heat": 0.8,
+ "over": {
+  "good": 8,
+  "late_loss": 20,
+  "late_off": 0.25,
+  "ruined": 20,
+  "ruined_loss": 45,
+  "early": 0.8,
+  "early_loss": 15
+ },
+ "deep": {
+  "light": 0.75,
+  "normal": 1.0,
+  "dark": 1.25
+ },
+ "deep_words": {
+  "light": "연하게",
+  "normal": "보통으로",
+  "dark": "진하게"
+ },
+ "jobs": {
+  "cut": 0.5,
+  "color": 0.24,
+  "perm": 0.18,
+  "both": 0.08
+ },
+ "job_words": {
+  "cut": "커트",
+  "color": "염색",
+  "perm": "펌",
+  "both": "펌과 염색"
+ },
+ "price": {
+  "cut": 13000,
+  "times": 2.9
+ },
+ "length_loss": 10,
+ "no_loss": 25,
+ "ask_loss": 15,
+ "top": 94,
+ "tell": {
+  "questions": 2,
+  "asked_back": 3,
+  "asked_back_trust": 0.08
+ },
+ "back_trust": 0.15,
+ "grow_days": 5,
+ "root_days": 3,
+ "again": [
+  4,
+  6
+ ],
+ "team_size": [
+  1.0
+ ],
+ "line": {
+  "room": 4,
+  "patience": 45
+ },
+ "wait": {
+  "long": 35,
+  "long_loss": 8,
+  "very_long": 60,
+  "very_long_loss": 20,
+  "leave": 90
+ },
+ "axes": [
+  "neat",
+  "bright",
+  "mood",
+  "easy"
+ ],
+ "ingredients": [
+  {
+   "id": "towel",
+   "name_ko": "수건과 샴푸",
+   "cost": 1500,
+   "pack": 10,
+   "room": 1,
+   "keep": 60,
+   "from_day": 1,
+   "unit": "벌"
+  },
+  {
+   "id": "dye_natural",
+   "name_ko": "자연 갈색 염색약",
+   "cost": 7000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "dye_ash",
+   "name_ko": "재빛 갈색 염색약",
+   "cost": 9000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "dye_red",
+   "name_ko": "팥죽색 염색약",
+   "cost": 9000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "dye_orange",
+   "name_ko": "귤색 염색약",
+   "cost": 10000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "dye_highlight",
+   "name_ko": "가닥 염색 약",
+   "cost": 12000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 4,
+   "unit": "번"
+  },
+  {
+   "id": "dye_ink",
+   "name_ko": "먹물색 염색약",
+   "cost": 8000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 4,
+   "unit": "번"
+  },
+  {
+   "id": "dye_mint",
+   "name_ko": "박하색 염색약",
+   "cost": 14000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 6,
+   "unit": "번"
+  },
+  {
+   "id": "perm_cwave",
+   "name_ko": "끝만 말기 펌약",
+   "cost": 9000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "perm_root",
+   "name_ko": "뿌리 살리기 펌약",
+   "cost": 8000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "perm_big",
+   "name_ko": "굵은 웨이브 펌약",
+   "cost": 12000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "perm_curl",
+   "name_ko": "곱슬곱슬 펌약",
+   "cost": 13000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 4,
+   "unit": "번"
+  },
+  {
+   "id": "perm_straight",
+   "name_ko": "곧게 펴기 펌약",
+   "cost": 12000,
+   "pack": 3,
+   "room": 1,
+   "keep": 30,
+   "from_day": 6,
+   "unit": "번"
+  },
+  {
+   "id": "care",
+   "name_ko": "머릿결 영양",
+   "cost": 4000,
+   "pack": 4,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "번",
+   "price": 15000,
+   "kind": "side"
+  },
+  {
+   "id": "shampoo",
+   "name_ko": "가져가는 샴푸",
+   "cost": 6000,
+   "pack": 4,
+   "room": 1,
+   "keep": 90,
+   "from_day": 1,
+   "unit": "병",
+   "price": 12000,
+   "kind": "drink"
+  }
+ ],
+ "lengths": [
+  {
+   "id": "short",
+   "name_ko": "짧게",
+   "short": "짧은 머리",
+   "uses": "",
+   "taste": {
+    "neat": 1,
+    "easy": 2
+   },
+   "from_day": 1
+  },
+  {
+   "id": "bob",
+   "name_ko": "단발",
+   "short": "단발",
+   "uses": "",
+   "taste": {
+    "neat": 1,
+    "bright": 1,
+    "easy": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "mid",
+   "name_ko": "어깨 길이",
+   "short": "어깨 머리",
+   "uses": "",
+   "taste": {
+    "mood": 1,
+    "easy": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "long",
+   "name_ko": "길게 다듬기",
+   "short": "긴 머리",
+   "uses": "",
+   "taste": {
+    "mood": 2
+   },
+   "from_day": 1
+  }
+ ],
+ "waves": [
+  {
+   "id": "none",
+   "name_ko": "그대로",
+   "short": "",
+   "uses": "",
+   "taste": {
+    "neat": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "cwave",
+   "name_ko": "끝만 말기",
+   "short": "끝말이",
+   "uses": "perm_cwave",
+   "taste": {
+    "neat": 1,
+    "mood": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "root",
+   "name_ko": "뿌리 살리기",
+   "short": "뿌리볼륨",
+   "uses": "perm_root",
+   "taste": {
+    "bright": 1,
+    "easy": 1
+   },
+   "from_day": 3
+  },
+  {
+   "id": "big",
+   "name_ko": "굵은 웨이브",
+   "short": "웨이브",
+   "uses": "perm_big",
+   "taste": {
+    "mood": 2
+   },
+   "from_day": 3
+  },
+  {
+   "id": "curl",
+   "name_ko": "곱슬곱슬",
+   "short": "곱슬",
+   "uses": "perm_curl",
+   "taste": {
+    "bright": 2,
+    "easy": 1
+   },
+   "from_day": 4
+  },
+  {
+   "id": "straight",
+   "name_ko": "곧게 펴기",
+   "short": "곧은",
+   "uses": "perm_straight",
+   "taste": {
+    "neat": 2,
+    "easy": 1
+   },
+   "from_day": 6
+  }
+ ],
+ "colors": [
+  {
+   "id": "none",
+   "name_ko": "색 그대로",
+   "short": "",
+   "uses": "",
+   "taste": {
+    "easy": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "natural",
+   "name_ko": "자연 갈색",
+   "short": "갈색",
+   "uses": "dye_natural",
+   "taste": {
+    "neat": 1,
+    "easy": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "ash",
+   "name_ko": "재빛 갈색",
+   "short": "재빛",
+   "uses": "dye_ash",
+   "taste": {
+    "mood": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "red",
+   "name_ko": "팥죽색",
+   "short": "팥죽색",
+   "uses": "dye_red",
+   "taste": {
+    "mood": 2
+   },
+   "from_day": 3
+  },
+  {
+   "id": "orange",
+   "name_ko": "귤색",
+   "short": "귤색",
+   "uses": "dye_orange",
+   "taste": {
+    "bright": 2
+   },
+   "from_day": 3
+  },
+  {
+   "id": "highlight",
+   "name_ko": "가닥 염색",
+   "short": "가닥",
+   "uses": "dye_highlight",
+   "taste": {
+    "bright": 1,
+    "mood": 1
+   },
+   "from_day": 4
+  },
+  {
+   "id": "ink",
+   "name_ko": "먹물색",
+   "short": "먹물색",
+   "uses": "dye_ink",
+   "taste": {
+    "neat": 1,
+    "mood": 1
+   },
+   "from_day": 4
+  },
+  {
+   "id": "mint",
+   "name_ko": "박하색",
+   "short": "박하색",
+   "uses": "dye_mint",
+   "taste": {
+    "bright": 3,
+    "easy": -1
+   },
+   "from_day": 6
+  }
+ ],
+ "menu": [
+  {
+   "id": "short",
+   "name_ko": "짧은 커트",
+   "length": "short",
+   "wave": "none",
+   "color": "none",
+   "price": 13000,
+   "memo": ""
+  },
+  {
+   "id": "bob",
+   "name_ko": "단발 커트",
+   "length": "bob",
+   "wave": "none",
+   "color": "none",
+   "price": 13000,
+   "memo": ""
+  },
+  {
+   "id": "brown",
+   "name_ko": "자연 갈색 염색",
+   "length": "mid",
+   "wave": "none",
+   "color": "natural",
+   "price": 33000,
+   "memo": ""
+  },
+  {
+   "id": "curlend",
+   "name_ko": "끝만 만 머리",
+   "length": "mid",
+   "wave": "cwave",
+   "color": "none",
+   "price": 39000,
+   "memo": ""
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "neat": 2,
+    "bright": 0,
+    "mood": 1,
+    "easy": 3
+   },
+   "happy": "역시 여기네요. 다음에도 부탁해요.",
+   "sad": "어, 오늘은 좀 다르네요?",
+   "first_happy": "동네에 이런 데가 생기다니! 또 올게요.",
+   "first_sad": "음, 제가 말을 잘못했나 봐요."
+  },
+  "rational": {
+   "like": {
+    "neat": 3,
+    "bright": 0,
+    "mood": 0,
+    "easy": 2
+   },
+   "happy": "딱 말한 대로예요. 깔끔하네요.",
+   "sad": "제가 말한 것과 다른데요."
+  },
+  "ai_devotee": {
+   "like": {
+    "neat": 1,
+    "bright": 1,
+    "mood": 3,
+    "easy": 1
+   },
+   "happy": "AI한테도 자랑해야겠어요!",
+   "sad": "생각했던 머리가 아니에요."
+  },
+  "trend_chaser": {
+   "like": {
+    "neat": 0,
+    "bright": 2,
+    "mood": 3,
+    "easy": 1
+   },
+   "happy": "거울 앞에서 사진부터 찍을래요!",
+   "sad": "사진은 나중에 찍을게요..."
+  },
+  "taste_driven": {
+   "like": {
+    "neat": 2,
+    "bright": 0,
+    "mood": 3,
+    "easy": 0
+   },
+   "happy": "빛에 비춰 보니 더 좋아요.",
+   "sad": "느낌이 좀 달라요."
+  },
+  "explorer": {
+   "like": {
+    "neat": 0,
+    "bright": 3,
+    "mood": 1,
+    "easy": 1
+   },
+   "happy": "이런 머리는 처음 해 봐요!",
+   "sad": "좀 더 과감해도 됐는데."
+  }
+ },
+ "rivals": [
+  {
+   "id": "hv-1",
+   "name_ko": "가르마골목",
+   "flavor": "단정한 짧은 머리",
+   "match": {
+    "length": "short"
+   },
+   "look": "간판이 반으로 나뉜 집",
+   "from_day": 1
+  },
+  {
+   "id": "hv-2",
+   "name_ko": "빗소리살롱",
+   "flavor": "끝을 만 머리",
+   "match": {
+    "wave": "cwave"
+   },
+   "look": "빗방울 소리를 틀어 두는 집",
+   "from_day": 1
+  },
+  {
+   "id": "hv-3",
+   "name_ko": "물결공방",
+   "flavor": "재빛 염색",
+   "match": {
+    "color": "ash"
+   },
+   "look": "창문이 물결 모양인 집",
+   "from_day": 1
+  },
+  {
+   "id": "hv-4",
+   "name_ko": "삼단머리집",
+   "flavor": "긴 머리 다듬기",
+   "match": {
+    "length": "long"
+   },
+   "look": "계단이 딱 세 칸인 집",
+   "from_day": 1
+  },
+  {
+   "id": "hv-5",
+   "name_ko": "거울호수",
+   "flavor": "굵은 웨이브",
+   "match": {
+    "wave": "big"
+   },
+   "look": "거울이 벽보다 큰 집",
+   "from_day": 3
+  },
+  {
+   "id": "hv-6",
+   "name_ko": "앞머리상회",
+   "flavor": "뿌리를 살린 머리",
+   "match": {
+    "wave": "root"
+   },
+   "look": "문 위 차양이 앞머리 같은 집",
+   "from_day": 3
+  },
+  {
+   "id": "hv-7",
+   "name_ko": "곱슬언덕",
+   "flavor": "곱슬곱슬한 머리",
+   "match": {
+    "wave": "curl"
+   },
+   "look": "올라가는 길이 꼬불꼬불한 집",
+   "from_day": 4
+  },
+  {
+   "id": "hv-8",
+   "name_ko": "가위바위숲",
+   "flavor": "가닥 염색",
+   "match": {
+    "color": "highlight"
+   },
+   "look": "화분이 손님보다 많은 집",
+   "from_day": 4
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "menu_room": [
+  [
+   1,
+   6
+  ],
+  [
+   4,
+   9
+  ],
+  [
+   7,
+   12
+  ]
+ ],
+ "specials": [
+  {
+   "id": "hr-1",
+   "length": "short",
+   "wave": "none",
+   "color": "natural",
+   "name_ko": "월요일 회의",
+   "effect": "trust",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "hint": "회의에서 아무도 못 알아봤으면 좋겠어요. 단정하게요.",
+   "from_day": 1
+  },
+  {
+   "id": "hr-2",
+   "length": "bob",
+   "wave": "cwave",
+   "color": "none",
+   "name_ko": "쉼표 단발",
+   "effect": "easy",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "hint": "단발인데 끝이 살짝 말렸으면요. 쉼표처럼.",
+   "from_day": 1
+  },
+  {
+   "id": "hr-3",
+   "length": "long",
+   "wave": "cwave",
+   "color": "ash",
+   "name_ko": "비 오는 창가",
+   "effect": "photo",
+   "fans": [
+    "taste_driven",
+    "ai_devotee"
+   ],
+   "hint": "길이는 두고, 재빛으로, 끝만 말아 주세요. 비 오는 날 같게.",
+   "from_day": 1
+  },
+  {
+   "id": "hr-4",
+   "length": "mid",
+   "wave": "root",
+   "color": "natural",
+   "name_ko": "아침 십 분",
+   "effect": "easy",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "hint": "아침에 십 분이면 끝나는 머리요. 뿌리가 자꾸 가라앉아요.",
+   "from_day": 3
+  },
+  {
+   "id": "hr-5",
+   "length": "long",
+   "wave": "big",
+   "color": "red",
+   "name_ko": "극장 마지막 줄",
+   "effect": "photo",
+   "fans": [
+    "taste_driven",
+    "ai_devotee"
+   ],
+   "hint": "굵은 웨이브에 팥죽색이요. 어두운 데서만 붉게 보이는.",
+   "from_day": 3
+  },
+  {
+   "id": "hr-6",
+   "length": "bob",
+   "wave": "root",
+   "color": "orange",
+   "name_ko": "귤 상자",
+   "effect": "word",
+   "fans": [
+    "explorer",
+    "trend_chaser"
+   ],
+   "hint": "귤 상자를 열었을 때 그 색이요. 짧게요.",
+   "from_day": 3
+  },
+  {
+   "id": "hr-7",
+   "length": "short",
+   "wave": "curl",
+   "color": "none",
+   "name_ko": "양떼목장",
+   "effect": "kids",
+   "fans": [
+    "explorer",
+    "regular"
+   ],
+   "hint": "그냥 양이 되고 싶어요.",
+   "from_day": 4
+  },
+  {
+   "id": "hr-8",
+   "length": "mid",
+   "wave": "big",
+   "color": "highlight",
+   "name_ko": "저녁 여섯 시 빛",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "hint": "해 질 때 몇 가닥만 빛나잖아요. 그거요.",
+   "from_day": 4
+  },
+  {
+   "id": "hr-9",
+   "length": "mid",
+   "wave": "cwave",
+   "color": "ink",
+   "name_ko": "먹 가는 오후",
+   "effect": "trust",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "새까만데 딱딱하지 않게요.",
+   "from_day": 4
+  },
+  {
+   "id": "hr-10",
+   "length": "short",
+   "wave": "curl",
+   "color": "mint",
+   "name_ko": "박하사탕",
+   "effect": "word",
+   "fans": [
+    "explorer",
+    "trend_chaser"
+   ],
+   "hint": "박하사탕 먹은 색이요. 머리도 시원하게 짧게.",
+   "from_day": 6
+  },
+  {
+   "id": "hr-11",
+   "length": "long",
+   "wave": "straight",
+   "color": "ink",
+   "name_ko": "붓글씨",
+   "effect": "trust",
+   "fans": [
+    "rational",
+    "taste_driven"
+   ],
+   "hint": "붓으로 한 번에 그은 것처럼 곧고 검게요.",
+   "from_day": 6
+  },
+  {
+   "id": "hr-12",
+   "length": "bob",
+   "wave": "curl",
+   "color": "red",
+   "name_ko": "팥빙수 머리",
+   "effect": "kids",
+   "fans": [
+    "trend_chaser",
+    "explorer"
+   ],
+   "hint": "곱슬곱슬한 팥빙수요. 농담 아니에요.",
+   "from_day": 4
+  }
+ ],
+ "special_score": {
+  "fans": 20,
+  "others": 5
+ },
+ "effects": {
+  "trust": {
+   "text": "마음에 든 손님이 더 빨리 단골이 돼요",
+   "trust": 0.05
+  },
+  "easy": {
+   "text": "손질이 쉬워서 다음에 왔을 때 더 좋아해요",
+   "score": 8
+  },
+  "photo": {
+   "text": "사진이 퍼져서 다음 날 예약 전화가 한 통 더 와요",
+   "teams": 1
+  },
+  "word": {
+   "text": "길에서 그 머리를 보고 똑같이 해 달라는 손님이 와요"
+  },
+  "kids": {
+   "text": "온 가족이 좋아해서 평판이 더 올라요",
+   "reputation": 0.03
+  }
+ },
+ "natural": {
+  "note": "주민의 원래 머리: 번호 순서. 길이와 타고난 색",
+  "length": [
+   "short",
+   "short",
+   "long",
+   "bob",
+   "short",
+   "mid",
+   "long",
+   "short",
+   "bob",
+   "short",
+   "mid",
+   "short",
+   "bob",
+   "short",
+   "long",
+   "short",
+   "mid",
+   "short",
+   "short",
+   "long",
+   "short",
+   "bob",
+   "short",
+   "short",
+   "long",
+   "short",
+   "long",
+   "short",
+   "long",
+   "bob",
+   "short",
+   "long",
+   "short",
+   "mid"
+  ],
+  "color": [
+   "black",
+   "grey",
+   "chest",
+   "violet",
+   "brown",
+   "red",
+   "blond",
+   "navy",
+   "black",
+   "chest",
+   "grey",
+   "blond",
+   "navy",
+   "grey",
+   "violet",
+   "black",
+   "brown",
+   "red",
+   "black",
+   "red",
+   "brown",
+   "blond",
+   "grey",
+   "navy",
+   "chest",
+   "black",
+   "blond",
+   "brown",
+   "red",
+   "grey",
+   "grey",
+   "black",
+   "brown",
+   "violet"
+  ]
+ },
+ "say": {
+  "opening": {
+   "both": [
+    "티 안 나게 확 바꿔 주세요."
+   ],
+   "color": [
+    "색 좀 바꿔 볼까 해요. 튀는 건 모르겠어요.",
+    "어려 보이게요. 근데 어려 보이려는 티는 나면 안 돼요."
+   ],
+   "perm": [
+    "머리가 자꾸 가라앉아요. 어떻게 좀 해 주세요.",
+    "그냥 알아서 해 주세요."
+   ],
+   "cut": [
+    "조금만요. 진짜 조금만.",
+    "그냥 알아서 해 주세요.",
+    "깔끔하게만 해 주세요."
+   ]
+  },
+  "same": "지난번이랑 똑같이요.",
+  "photo": "저기 붙은 「{name}」 사진처럼 해 주세요.",
+  "root": "뿌리가 다 자랐어요. 색 좀 다시 해 주세요.",
+  "asked_back": [
+   "AI가 저한테 되묻더라고요. 그래서 그냥 걸어왔어요.",
+   "어디 사냐고만 물어보고 끝났어요. 사장님은 뭐 물어보실 거예요?"
+  ],
+  "ask": {
+   "length": "길이는요?",
+   "easy": "아침에 손질하세요?",
+   "mood": "어떤 느낌이 좋으세요?",
+   "no": "싫은 게 있으세요?"
+  },
+  "length": {
+   "short": "귀가 보일 만큼 짧게요.",
+   "bob": "턱에 닿을 만큼이요.",
+   "mid": "어깨에 닿을 정도면 좋겠어요.",
+   "long": "길이는 두고 끝만 다듬어 주세요."
+  },
+  "easy": [
+   "아침마다 만지는 거 좋아해요.",
+   "빗질은 해요.",
+   "바빠서 거의 못 해요.",
+   "손도 대기 싫어요. 자고 일어난 그대로 나가요."
+  ],
+  "mood": {
+   "neat": "단정해 보였으면 좋겠어요.",
+   "bright": "밝고 발랄했으면 좋겠어요.",
+   "mood": "분위기 있어 보이고 싶어요."
+  },
+  "no": "{x}만 아니면 돼요.",
+  "nothing": "딱히 없어요. 편하게 해 주세요."
+ },
+ "setup": {
+  "note": "처음 가게를 차릴 때의 안내. 시설은 개업 선물이라 돈이 들지 않는다",
+  "put": {
+   "hr_towel": "수건장부터요. 수건이 없으면 아무것도 못 해요.",
+   "hr_mix": "약은 손님이 안 보이는 안쪽에서 섞어요.",
+   "hr_basin": "샴푸대는 물이 나오는 안쪽 벽에요.",
+   "hr_sofa": "일찍 온 손님이 앉을 소파예요. 창가가 좋아요.",
+   "hr_chair": "거울과 의자는 홀 벽을 따라 놓아요."
+  },
+  "more": {
+   "hr_chair": "의자를 {n}개 더 놓아요. 한 분이 약을 바르고 기다리는 동안 다른 분을 자를 수 있어요."
+  },
+  "practice": "옆 가게 사장님이 개업을 축하하러 왔어요. 의자로 모셔 볼까요?",
+  "pc": "염색약과 수건은 안쪽 발주 PC에서 사요. 한번 켜 보세요.",
+  "door": "준비 끝! 문을 열기 전에 예약표를 맞춰요.",
+  "neighbour": {
+   "name": "옆 가게 사장",
+   "hello": "갈색으로 해 주세요. 그리고 다듬기만요. 진짜 조금만요.",
+   "happy": "어머, 진짜 조금만 잘랐네! 이런 데 처음이에요.",
+   "sad": "조금만이라고 했는데... 그래도 고마워요.",
+   "done": "연습 끝! 연습에 쓴 약과 돈은 그대로예요. 남은 의자를 놓아 보세요."
+  }
+ }
+}

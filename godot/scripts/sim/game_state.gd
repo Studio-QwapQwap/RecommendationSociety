@@ -65,6 +65,7 @@ const SECTORS := {
 	"pizza": {"id": "pizza", "name_ko": "화덕 피자집", "brands": []},
 	"burger": {"id": "burger", "name_ko": "수제 버거집", "brands": []},
 	"tteok": {"id": "tteok", "name_ko": "골목 떡볶이집", "brands": []},
+	"hair": {"id": "hair", "name_ko": "동네 미용실", "brands": []},
 	"supermarket_daiso": {
 		"id": "supermarket_daiso",
 		"name_ko": "생활용품점",
@@ -88,6 +89,7 @@ const FLOOR_THEMES := [
 	{"id": "brick_red", "name_ko": "붉은 벽돌 바닥", "cost": 0, "sector": "pizza"},
 	{"id": "diner_check", "name_ko": "흑백 바둑판 타일", "cost": 0, "sector": "burger"},
 	{"id": "school_green", "name_ko": "옛날 초록 타일", "cost": 0, "sector": "tteok"},
+	{"id": "salon_oak", "name_ko": "물 빠진 회갈색 마루", "cost": 0, "sector": "hair"},
 	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
 	{"id": "tech_tile", "name_ko": "밝은 회색 타일", "cost": 0, "sector": "electronics"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},
@@ -160,7 +162,7 @@ func start_new_shop(sector_id: String = "electronics", shop_name: String = "쾁�
 		shop_started.emit()
 		state_changed.emit()
 		layout_changed.emit()
-		toast_emitted.emit("\"%s\" 개업! 메뉴와 재료를 살펴보고, 문에서 영업을 시작하세요." % data["shop_name"])
+		toast_emitted.emit((Diner.here.reword("\"%s\" 개업! 메뉴와 재료를 살펴보고, 문에서 영업을 시작하세요.") if Diner.on() else "\"%s\" 개업! 메뉴와 재료를 살펴보고, 문에서 영업을 시작하세요.") % data["shop_name"])
 		return
 	var sec: Dictionary = SECTORS.get(sector_id, SECTORS["electronics"])
 	var is_real := not use_test_data and GenRankData.has_measured(str(sec["id"]))

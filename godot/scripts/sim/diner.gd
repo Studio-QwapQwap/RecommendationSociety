@@ -62,8 +62,17 @@ func _ready() -> void:
 
 ## The restaurant of this kind, null for a shop.
 func of(kind: String) -> Eatery:
-	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger", "tteok": "Tteok"}.get(kind, "")
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger", "tteok": "Tteok", "hair": "Hair"}.get(kind, "")
 	return get_node("/root/" + place) if place != "" else null
+
+
+## The piece that what was ordered goes into.
+var store := "kit_fridge"
+
+
+## Texts of the shared screens, for a shop that sells no food.
+func reword(text: String) -> String:
+	return text
 
 
 func on() -> bool:
@@ -353,15 +362,15 @@ func spot_error(def_id: String, rect: Rect2i) -> String:
 	if plan.is_empty():
 		return ""
 	if on_bar(def_id):
-		return "" if plan["bar"].encloses(rect) else "%s: 주방 앞 긴 카운터 위에 놓아 주세요." % FurnitureCatalog.find(def_id)["name_ko"]
+		return "" if plan["bar"].encloses(rect) else reword("%s: 주방 앞 긴 카운터 위에 놓아 주세요.") % FurnitureCatalog.find(def_id)["name_ko"]
 	if FurnitureCatalog.find(def_id)["kind"] == "kitchen":
 		if not plan["kitchen"].encloses(rect):
-			return "주방 시설은 주방 안에 놓아 주세요."
+			return reword("주방 시설은 주방 안에 놓아 주세요.")
 		if plan.has("back") and not plan["back"].encloses(rect):
 			return "벽에 붙은 작업대 위에 놓아 주세요."
 		return "발주 PC가 있는 자리입니다." if plan["pc"].intersects(rect) else ""
 	if ["kitchen", "bar", "gate", "side"].any(func(k): return plan[k].intersects(rect)):
-		return "주방에는 놓을 수 없어요. 홀에 놓아 주세요."
+		return reword("주방에는 놓을 수 없어요. 홀에 놓아 주세요.")
 	return ""
 
 
@@ -1650,7 +1659,7 @@ func _maybe_tip(team: Dictionary) -> void:
 			tally["tip"] = s["id"]
 			hints.append(s["id"])
 			team["tip"] = s["hint"]
-			GameState.toast_emitted.emit("손님 이야기에서 새 메뉴 힌트를 얻었어요! 메뉴 도감에 적어 뒀어요.")
+			GameState.toast_emitted.emit(reword("손님 이야기에서 새 메뉴 힌트를 얻었어요! 메뉴 도감에 적어 뒀어요."))
 			return
 
 
@@ -1896,8 +1905,9 @@ func fridge_room() -> int:
 	return int(book["day"]["fridge_room"]) * pieces("kit_fridge").size()
 
 
+## Samples can fill it beyond the brim: what takes no further room can still be bought then.
 func fits(basket: Dictionary) -> bool:
-	return fridge_used(basket) <= fridge_room()
+	return fridge_used(basket) <= maxi(fridge_room(), fridge_used())
 
 
 func buy(basket: Dictionary) -> bool:
@@ -2006,7 +2016,7 @@ func try_out(d: Dictionary) -> Array:
 			var n := suits(c["archetype"], d)
 			var kind: Dictionary = book["types"][c["archetype"]]
 			out.append({"citizen_id": c["id"], "name": c["name"], "archetype": c["archetype"], "mood": "happy" if n >= 80 else ("okay" if n >= 60 else "sad"),
-				"words": _own_words(kind, "happy", true) if n >= 80 and c["archetype"] != "ai_devotee" else ("와, 이건 꼭 메뉴에 올려 주세요!" if n >= 80 else ("나쁘지 않아요." if n >= 60 else ("음, 저는 잘 모르겠어요." if n >= 40 else _own_words(kind, "sad", true))))})
+				"words": _own_words(kind, "happy", true) if n >= 80 and c["archetype"] != "ai_devotee" else (reword("와, 이건 꼭 메뉴에 올려 주세요!") if n >= 80 else ("나쁘지 않아요." if n >= 60 else ("음, 저는 잘 모르겠어요." if n >= 40 else _own_words(kind, "sad", true))))})
 	GameState.save_game()
 	GameState.state_changed.emit()
 	return out
@@ -2038,8 +2048,8 @@ func name_error(dish_name: String, menu_id: String = "") -> String:
 		return "이름은 %d자까지 쓸 수 있어요." % NAME_LONG
 	for i in range(clean.length()):
 		if not UiStyle.can_draw(clean[i]):
-			return "「%s」은(는) 메뉴판에 쓸 수 없는 글자예요." % clean[i]
-	return "같은 이름의 메뉴가 있어요." if kept()["menu"].any(func(d): return d["id"] != menu_id and d["name_ko"] == clean) else ""
+			return reword("「%s」은(는) 메뉴판에 쓸 수 없는 글자예요.") % clean[i]
+	return reword("같은 이름의 메뉴가 있어요.") if kept()["menu"].any(func(d): return d["id"] != menu_id and d["name_ko"] == clean) else ""
 
 
 ## The board, the orders and the log all read the name from the dish. A chain's dishes keep the names they came with.

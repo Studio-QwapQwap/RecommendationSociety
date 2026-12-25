@@ -51,6 +51,12 @@ const PIECES := [
 	{"id": "kit_frypot", "name_ko": "분식 튀김기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 250000, "desc": "모둠 튀김을 네 접시까지 한 번에 튀깁니다", "sector": ["tteok"]},
 	{"id": "kit_steamer", "name_ko": "순대 찜기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 120000, "desc": "순대를 따뜻하게 둡니다", "sector": ["tteok"]},
 	{"id": "stand_shelf", "name_ko": "서서 먹는 선반", "kind": "table", "size": Vector2i(4, 1), "place": "", "cost": 90000, "desc": "학생 넷이 서서 컵떡볶이를 먹습니다", "sector": ["tteok"]},
+	{"id": "hr_chair", "name_ko": "거울과 미용 의자", "kind": "table", "size": Vector2i(2, 2), "place": "", "cost": 200000, "desc": "한 분이 앉습니다. 의자가 늘면 예약 전화도 늘어납니다", "sector": ["hair"]},
+	{"id": "hr_basin", "name_ko": "샴푸대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 250000, "desc": "약을 헹구는 곳. 두 대면 두 분을 함께 모실 수 있습니다", "sector": ["hair"]},
+	{"id": "hr_mix", "name_ko": "약 섞는 자리", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "염색약을 섞습니다", "sector": ["hair"]},
+	{"id": "hr_towel", "name_ko": "수건장", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 60000, "desc": "수건 다섯 상자와 약 열네 상자까지 넣어 둡니다", "sector": ["hair"]},
+	{"id": "hr_heat", "name_ko": "열기구", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 180000, "desc": "약이 스며드는 시간이 20% 짧아집니다", "sector": ["hair"]},
+	{"id": "hr_sofa", "name_ko": "기다리는 소파", "kind": "table", "size": Vector2i(3, 1), "place": "", "cost": 90000, "desc": "일찍 온 손님 네 분이 기다립니다", "sector": ["hair"]},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
@@ -62,7 +68,7 @@ const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "s
 
 ## What can be bought for this kind of shop: its own pieces, and decoration that suits any.
 static func sold_to(sector: String) -> Array:
-	if sector in ["chicken", "coffee", "bakery", "pizza", "burger", "tteok"]:
+	if sector in ["chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair"]:
 		return PIECES.filter(func(p): return sector in p.get("sector", []) or (p["kind"] == "decor" and not p.has("corner") and p["id"] != "listening_stand"))
 	return PIECES.filter(func(p): return not p.has("sector"))
 

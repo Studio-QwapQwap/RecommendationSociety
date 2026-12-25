@@ -288,7 +288,7 @@ func _new_guest() -> DinerGuest:
 
 ## What was ordered comes in through the door. It is in the fridge already, this only shows it.
 func _on_delivered(goods: Array) -> void:
-	var there := bodies.keys().filter(func(k): return _def(k) == "kit_fridge")
+	var there := bodies.keys().filter(func(k): return _def(k) == Diner.here.store)
 	if there.is_empty():
 		return
 	for ch in ysort_layer.get_children():
@@ -344,6 +344,11 @@ func _task_here() -> Dictionary:
 	return {}
 
 
+## Which way to look while working at a piece, "" for towards it.
+func faces(_at: String, _from: Vector2) -> String:
+	return ""
+
+
 func do_task(t: Dictionary) -> void:
 	if player.input_blocked or t.is_empty() or not stands.has(t["at"]):
 		return
@@ -353,6 +358,8 @@ func do_task(t: Dictionary) -> void:
 	looking = false
 	var act := func():
 		player.facing = "up" if rects[t["at"]].get_center().y < player.position.y - 4.0 else ("down" if rects[t["at"]].position.y > player.position.y else player.facing)
+		if faces(t["at"], player.position) != "":
+			player.facing = faces(t["at"], player.position)
 		Diner.here.begin(Diner.here.me, t)
 	if gap(t["at"], player.position) < REACH:
 		player.stop()
@@ -417,7 +424,7 @@ func idle_step() -> Dictionary:
 
 func walk_and_do(spot: String) -> void:
 	if spot == "fridge" and not player.input_blocked:
-		var id: String = Diner.here.pieces("kit_fridge")[0]["id"]
+		var id: String = Diner.here.pieces(Diner.here.store)[0]["id"]
 		player.follow_path(find_path(player.position, stands[id]), func(): request_open_office_pc.emit())
 		return
 	if spot == "help" and not player.input_blocked: # to the PC, straight to where people are hired
@@ -448,7 +455,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						press_at = Vector2.INF
 						do_task(t)
 						return
-				if not GameState.is_open and _def(id) == "kit_fridge":
+				if not GameState.is_open and _def(id) == Diner.here.store:
 					press_at = Vector2.INF
 					walk_and_do("fridge")
 					return
@@ -479,15 +486,15 @@ func _update_proximity_prompt() -> void:
 				prompt = "[E] " + str(t["label"])
 				cb = func(): do_task(t)
 		elif pp.distance_to(pc_pos) < 46.0:
-			prompt = "[E] 사무실 PC 열기 (재료·메뉴·순위·직원)"
+			prompt = Diner.here.reword("[E] 사무실 PC 열기 (재료·메뉴·순위·직원)")
 			cb = func(): request_open_office_pc.emit()
 		elif pp.distance_to(DOOR_POS) < 38.0:
 			prompt = "[E] 가게 문 열고 영업 시작!"
 			cb = func(): GameState.open_business_day()
 		else:
-			for f in Diner.here.pieces("kit_fridge"):
+			for f in Diner.here.pieces(Diner.here.store):
 				if gap(f["id"], pp) < REACH:
-					prompt = "[E] 냉장고 보기 (%s)" % Diner.here.in_fridge()
+					prompt = "[E] %s 보기 (%s)" % [Diner.here.words.get("store", "냉장고"), Diner.here.in_fridge()]
 					cb = func(): request_open_office_pc.emit()
 	active_interact_callable = cb
 	if prompt != last_prompt:

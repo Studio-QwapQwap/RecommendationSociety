@@ -488,7 +488,7 @@ func _build_new_shop_deed_layer() -> void:
 	sec_grid.columns = 2
 	sec_grid.add_theme_constant_override("h_separation", 8)
 	sec_grid.add_theme_constant_override("v_separation", 8)
-	for sid in ["electronics", "chicken", "coffee", "bakery", "pizza", "burger", "tteok", "supermarket_daiso"]:
+	for sid in ["electronics", "chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
 		if sid in MarketRules.NOT_READY:
@@ -680,7 +680,7 @@ func _refresh_deed_ui() -> void:
 		selected_startup_type = "independent"
 	startup_btns["franchise"].disabled = not chains_here
 	startup_btns["franchise"].text = "프랜차이즈 가맹\n본사 재료 · 본사 메뉴" if chains_here else "프랜차이즈 가맹\n준비 중"
-	startup_btns["independent"].text = "개인 독립 창업\n내 메뉴 · 로열티 0%" if diner else "개인 독립 창업\n로열티 0% · 자유 경영"
+	startup_btns["independent"].text = place.reword("개인 독립 창업\n내 메뉴 · 로열티 0%") if diner else "개인 독립 창업\n로열티 0% · 자유 경영"
 	chain_box.visible = chains_here and selected_startup_type == "franchise"
 	var fee := _refresh_chains() if chain_box.visible else 0
 	if not chain_box.visible and shop_name_input.text.ends_with(CHAIN_SHOP):

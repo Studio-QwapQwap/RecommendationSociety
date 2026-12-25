@@ -31,6 +31,7 @@ Bakery="*res://scripts/sim/bakery.gd"
 Pizza="*res://scripts/sim/pizza.gd"
 Burger="*res://scripts/sim/burger.gd"
 Tteok="*res://scripts/sim/tteok.gd"
+Hair="*res://scripts/sim/hair.gd"
 
 [display]
 

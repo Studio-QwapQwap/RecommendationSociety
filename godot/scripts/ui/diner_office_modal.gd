@@ -10,6 +10,7 @@ var question := "" # which of the questions the ranking answers
 var tasters: Array = [] # what they said about the last dish that was made
 var name_edit: LineEdit
 var typed := ""
+var made_for := "" # the kind of shop the tabs were written for
 var renaming := "" # the dish on the board whose name is being changed
 
 
@@ -24,11 +25,12 @@ func _tabs() -> Array:
 		["people", "단골 수첩"],
 		["staff", "직원 채용"],
 		["decor", "시설·인테리어"],
-	]
+	].map(func(t): return [t[0], Diner.here.reword(t[1])])
 
 
 func open_modal(tab: String = "food") -> void:
-	if tab_buttons.keys() != _tabs().map(func(t): return t[0]):
+	if made_for != Diner.here.sector or tab_buttons.keys() != _tabs().map(func(t): return t[0]):
+		made_for = Diner.here.sector
 		_make_tabs()
 	basket = Diner.here.advised()
 	super(tab if tab_buttons.has(tab) else str(Diner.here.words.get("evening", "food")))
@@ -50,6 +52,10 @@ func _build_tab() -> void:
 			super()
 
 
+func _text(parent: Node, txt: String, size_px: int, col: String) -> Label:
+	return super(parent, Diner.here.reword(txt), size_px, col)
+
+
 func _card(col: String = "#fffaf0") -> Container:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiStyle.make_panel(Color(col), Color("#c99a66"), 10, 1, 8))
@@ -59,7 +65,7 @@ func _card(col: String = "#fffaf0") -> Container:
 
 func _button(parent: Node, txt: String, col: String, act: Callable, off: bool = false, light: bool = false) -> Button:
 	var b := Button.new()
-	b.text = txt
+	b.text = Diner.here.reword(txt)
 	b.disabled = off
 	UiStyle.style_button(b, Color(col), Color("#1c1917") if light else Color.WHITE, Color(col).darkened(0.25), 12)
 	b.pressed.connect(act)
@@ -253,7 +259,7 @@ func _build_food_tab() -> void:
 	_button(buy_row, "살 것이 없어요" if cost == 0 else ("돈이 모자라요 (₩%s)" if short else "담은 재료 사기 (-₩%s)") % GameState.format_won(cost), "#d96b43", func():
 		if Diner.here.buy(basket):
 			basket = {}
-			GameState.toast_emitted.emit("재료를 샀어요. " + ("내일 아침에 들어와요." if evening else "제자리에 넣어 뒀어요."))
+			GameState.toast_emitted.emit(Diner.here.reword("재료를 샀어요. ") + ("내일 아침에 들어와요." if evening else "제자리에 넣어 뒀어요."))
 			if evening: # the day is done
 				close_modal()
 			else:
@@ -285,7 +291,7 @@ func _build_food_tab() -> void:
 			refresh()
 		, n == 0, true).tooltip_text = "%s 덜기" % x["name_ko"]
 		var count := Label.new()
-		count.text = "%d봉" % n
+		count.text = Diner.here.words.get("pack", "%d봉") % n
 		count.custom_minimum_size.x = 44
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		count.add_theme_color_override("font_color", Color("#1c1917"))
@@ -341,7 +347,7 @@ func _build_menu_tab() -> void:
 				if wrong != "":
 					GameState.toast_emitted.emit(wrong)
 				elif Diner.here.rename_dish(id, box.text):
-					GameState.toast_emitted.emit("이제 메뉴 이름은 「%s」이에요." % box.text.strip_edges())
+					GameState.toast_emitted.emit(Diner.here.reword("이제 메뉴 이름은 「%s」이에요.") % box.text.strip_edges())
 					renaming = ""
 					typed = ""
 					refresh()
@@ -472,7 +478,7 @@ func _build_lab() -> void:
 			if Diner.here.name_error(name_edit.text, old) != "":
 				GameState.toast_emitted.emit(Diner.here.name_error(name_edit.text, old))
 			elif Diner.here.put_on_menu(d, name_edit.text, old):
-				GameState.toast_emitted.emit("메뉴판에 「%s」을(를) 올렸어요!%s" % [name_edit.text, Diner.here.words.get("added", "")])
+				GameState.toast_emitted.emit(Diner.here.reword("「%s」, 메뉴판에 올렸어요!%s") % [name_edit.text, Diner.here.words.get("added", "")])
 				tasters = []
 				typed = ""
 				basket = Diner.here.advised()
@@ -522,7 +528,7 @@ func _build_market_tab() -> void:
 
 
 func _note(memory: Dictionary) -> String:
-	var n: String = NOTES[memory["mood"]]
+	var n: String = Diner.here.words.get("notes", NOTES)[memory["mood"]]
 	return n % memory["name"] if n.contains("%s") else n
 
 

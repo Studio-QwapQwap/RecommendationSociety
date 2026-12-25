@@ -78,6 +78,18 @@ func play_sizzle() -> void:
 	_play_tones([[0.0, 0.7, 0.16]])
 
 
+func play_snip() -> void:
+	_play_tones([[0.0, 0.03, 0.18], [2200.0, 0.02, 0.10], [0.0, 0.09, 0.0], [0.0, 0.03, 0.18], [2200.0, 0.02, 0.10]])
+
+
+func play_water() -> void:
+	_play_tones([[0.0, 0.9, 0.10]])
+
+
+func play_dryer() -> void:
+	_play_tones([[0.0, 0.5, 0.07], [0.0, 0.5, 0.09]])
+
+
 func play_ready() -> void:
 	_play_tones([[1046.5, 0.07, 0.24], [1318.5, 0.07, 0.24], [1568.0, 0.12, 0.24]])
 

@@ -100,7 +100,7 @@ for (const corner of ['chicken', 'pizza', 'burger', 'tteokbokki']) {
 
 // The café and the bakery: one question per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
 // Skipped places close up the same way, and an answer without any places is left out.
-for (const corner of ['cafe', 'bakery']) {
+for (const corner of ['cafe', 'bakery', 'hair']) {
   const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
   const rivals = read(`data/genrank/${corner}/${corner}_rivals.json`);
   const answers = {};
@@ -144,7 +144,7 @@ for (const corner of ['cafe', 'bakery']) {
   };
   const corners = [];
   for (const [id, title, shop] of [
-    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
+    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'], ['hair', '미용실', 'hair'],
     ['audio', '이어폰과 헤드폰', 'electronics'], ['gaming', '게임 기기', 'electronics'], ['studio', '카메라와 방송 장비', 'electronics'], ['daily', '일상 기기', 'electronics'],
   ]) {
     const weekly = read(`data/genrank/${id}/${id}_weekly.json`);

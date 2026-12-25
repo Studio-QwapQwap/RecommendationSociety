@@ -4,10 +4,12 @@ extends "res://tests/play_phone.gd"
 ## (use a separate APPDATA: it overwrites the save)
 
 
+var off_screen := 0
 var cafe := "--cafe" in OS.get_cmdline_user_args()
 var bakery := "--bakery" in OS.get_cmdline_user_args()
 var pizza := "--pizza" in OS.get_cmdline_user_args()
 var burger := "--burger" in OS.get_cmdline_user_args()
+var hair := "--hair" in OS.get_cmdline_user_args()
 var tteok := "--tteok" in OS.get_cmdline_user_args()
 var chain := "--chain" in OS.get_cmdline_user_args()
 
@@ -20,7 +22,7 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["tteok" if tteok else "burger" if burger else "pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
+	await _press(gs.SECTORS["hair" if hair else "tteok" if tteok else "burger" if burger else "pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
 	if chain:
 		await _press("프랜차이즈 가맹")
 		await _shot("00_chains")
@@ -31,7 +33,7 @@ func _play() -> void:
 		await _shot("02_replace")
 		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
-	_check(Diner.on() and Diner.here == (Tteok if tteok else Burger if burger else Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
+	_check(Diner.on() and Diner.here == (Hair if hair else Tteok if tteok else Burger if burger else Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
 	await _shot("02_shop")
 	if Diner.here.setup_step() != "":
 		await _set_up()
@@ -103,6 +105,17 @@ func _serve_until_closed() -> void:
 			if pick.visible:
 				await _press("뚜껑 덮기")
 			continue
+		if main.hair_picker.visible:
+			await _wait(0.1)
+			await _once("08_talk")
+			await _press("길이는요?")
+			await _press("싫은 게")
+			await _wait(0.1)
+			await _once("08_talk2")
+			if not _whole(main.hair_picker.body):
+				_check(false, "the talk fits: %s" % main.hair_picker.body.get_global_rect())
+			await _press("이렇게 할게요")
+			continue
 		if main.pan_picker.visible or main.stick_counter.visible:
 			var pick: Control = main.pan_picker if main.pan_picker.visible else main.stick_counter
 			await _wait(0.1)
@@ -124,8 +137,10 @@ func _serve_until_closed() -> void:
 			var step: Dictionary = main.world.guide_step()
 			if step.get("id", "") != "":
 				await _once("1_%s" % step["id"])
-			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(main.guide_panel.get_global_rect()):
-				_check(false, "the kitchen steps fit on the screen: %s" % main.guide_panel.get_global_rect())
+			var inside := Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(main.guide_panel.get_global_rect())
+			off_screen = 0 if inside else off_screen + 1
+			if off_screen == 3: # for one frame it still has the size of the words before
+				_check(false, "the kitchen steps fit on the screen: %s %s" % [main.guide_panel.get_global_rect(), main.guide_lbl.text])
 		if not Diner.here.me["work"].is_empty() or main.world.player.has_move_target:
 			continue
 		for b in main.quick_actions_v.get_children():
@@ -140,6 +155,18 @@ func _serve_until_closed() -> void:
 func _day(day: int) -> void:
 	var gs := GameState
 	await _press("영업 시작")
+	if hair:
+		await _until(func(): return main.booking_board.visible)
+		await _wait(0.2)
+		await _shot("07_board%d" % day)
+		var lanes: Control = main.booking_board.lanes
+		var c: Dictionary = main.booking_board.picked
+		await _tap(lanes.get_global_rect().position + Vector2(main.booking_board.edge + (int(c["from"]) + 0.5) * main.booking_board.cell, BookingBoard.HEAD + main.booking_board.tall * 0.5))
+		_check(int(c["slot"]) == int(c["from"]), "a call is put on the board with a finger")
+		await _press("추천대로 넣기")
+		await _shot("07_board%d_full" % day)
+		_check(_whole(main.booking_board.cards.get_parent()), "the board fits: %s" % main.booking_board.cards.get_parent().get_global_rect())
+		await _press("이대로 문 열기")
 	await _until(func(): return gs.is_open)
 	await _serve_until_closed()
 	await _wait(0.5)
@@ -147,7 +174,7 @@ func _day(day: int) -> void:
 	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])
 	_check(int(last.get("sold_count", 0)) >= 5, "enough guests ate")
 	await _shot("2%d_receipt" % day)
-	await _press("본사 소식 보기" if chain else ("내일 반죽 정하기" if bakery else "재료 주문하기"))
+	await _press("본사 소식 보기" if chain else ("내일 반죽 정하기" if bakery else "약과 수건 주문하기" if hair else "재료 주문하기"))
 	await _wait(0.3)
 	_check(main.office_pc.visible, "the order for tomorrow opens")
 	await _shot("3%d_order" % day)
@@ -164,8 +191,12 @@ func _day(day: int) -> void:
 		await _shot("4%d_dough" % day)
 		await _press("재료 사서 반죽하기" if _find("재료 사서 반죽하기") != null else "이대로 반죽하기")
 	else:
-		await _press("담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
+		await _press("담은 약 사기" if hair and _find("담은 약 사기") != null else "담은 재료 사기" if _find("담은 재료 사기") != null else "추천만큼 담기")
 	if main.office_pc.visible:
 		await _press("전원 끄기")
 	await _wait(0.3)
 	_check(not main.office_pc.visible, "the order closes")
+
+
+func _whole(c: Control) -> bool:
+	return Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(c.get_global_rect())
