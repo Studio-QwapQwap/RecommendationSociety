@@ -31,3 +31,4 @@ Thumbs.db
 # GenRank API originals: only the condensed rankings and sources are public
 data/genrank/*/raw/
 data/genrank/*/manifest.json
+film-out/

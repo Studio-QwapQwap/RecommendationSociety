@@ -157,6 +157,9 @@ func _process(delta: float) -> void:
 func _show_guide() -> void:
 	var step: Dictionary = world.guide_step() if world is DinerWorld else {}
 	guide_panel.visible = not step.is_empty()
+	# on a wide screen the steps hang over the billboard: its words do not peek out underneath
+	world.billboard_top_lbl.visible = UiStyle.compact or step.is_empty()
+	world.billboard_main_lbl.visible = world.billboard_top_lbl.visible
 	var words := str(step.get("words", ""))
 	if UiStyle.portrait:
 		words = words.replace(". ", ".\n").replace("! ", "!\n")
