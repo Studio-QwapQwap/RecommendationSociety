@@ -1,0 +1,1114 @@
+{
+ "note": "떡볶이집 숫자와 문구. 모두 사비 확정 전 초안",
+ "start": {
+  "cash": 1000000,
+  "rent": 45000,
+  "care": 10000,
+  "pantry": {
+   "rice_rice": 36,
+   "tsauce_market": 20,
+   "tsauce_fire": 16,
+   "tsauce_soy": 10,
+   "ttop_fishcake": 16,
+   "ttop_ramyeon": 10,
+   "kit": 40,
+   "skewer": 24,
+   "mixed_fry": 8,
+   "sundae": 6,
+   "mini_gimbap": 3,
+   "cola": 10,
+   "cider": 10,
+   "yogurt": 10
+  },
+  "pans": [
+   "market",
+   "hot"
+  ]
+ },
+ "day": {
+  "teams": 13,
+  "open_seconds": 270,
+  "last_call": 235,
+  "open_hour": 11.0,
+  "close_hour": 20.0,
+  "fridge_room": 30,
+  "morning_price": 1.3,
+  "school": [
+   95,
+   145
+  ],
+  "students": 7,
+  "student_gap": 4.0
+ },
+ "seconds": {
+  "order": 1.2,
+  "plate": 1.2,
+  "plate_more": 0.9,
+  "plate_side": 0.6,
+  "cups": 0.8,
+  "cups_each": 0.5,
+  "cup": 0.6,
+  "fries": 1,
+  "serve": 0.8,
+  "pay": 1.6,
+  "clear": 2.2,
+  "fill": 2.5,
+  "stir": 1,
+  "broth": 0.8,
+  "dump": 1.5,
+  "eat": 24,
+  "eat_stand": 12,
+  "toss": 0.5
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 손님이 적고, 판이 천천히 졸고, 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_teams": 3,
+  "slower": 1.5,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "pan": {
+  "fill": [
+   6,
+   12
+  ],
+  "ready": 20,
+  "good": 30,
+  "thick": 100,
+  "swollen": 170,
+  "thin_loss": 5,
+  "thick_loss": 8,
+  "stir_every": 35,
+  "stick_after": 50,
+  "stick_loss": 10,
+  "broth_loss": 10
+ },
+ "skewer": {
+  "price": 1000,
+  "chance": [
+   0.45,
+   0.35,
+   0.2
+  ]
+ },
+ "broth_cup": {
+  "score": 10,
+  "for_seconds": 14
+ },
+ "extra": {
+  "from": 225,
+  "score": 5
+ },
+ "students": {
+  "price": 2500,
+  "room": 4,
+  "patience": 45,
+  "kinds": [
+   "regular",
+   "rational",
+   "explorer",
+   "trend_chaser"
+  ],
+  "happy": [
+   "학원 가기 전에 딱이에요!",
+   "내일도 여기서 만나자.",
+   "국물까지 다 먹었어요!"
+  ],
+  "okay": [
+   "맛있다. 가자!"
+  ],
+  "sad": [
+   "오늘 건 좀 별로다."
+  ],
+  "full": [
+   "선반이 꽉 찼네. 가자."
+  ],
+  "slow": [
+   "학원 늦겠다. 그냥 가자."
+  ]
+ },
+ "team_size": [
+  0.4,
+  0.42,
+  0.18
+ ],
+ "cold": {
+  "after": 25,
+  "loss": 10
+ },
+ "line": {
+  "room": 5,
+  "patience": 40
+ },
+ "wait": {
+  "long": 45,
+  "long_loss": 10,
+  "very_long": 75,
+  "very_long_loss": 25,
+  "leave": 120
+ },
+ "axes": {
+  "spicy": "매운맛",
+  "sweet": "단맛",
+  "savory": "감칠맛",
+  "chewy": "쫄깃함"
+ },
+ "ingredients": [
+  {
+   "id": "rice_wheat",
+   "name_ko": "밀떡",
+   "cost": 500,
+   "pack": 12,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "인분"
+  },
+  {
+   "id": "rice_rice",
+   "name_ko": "쌀떡",
+   "cost": 650,
+   "pack": 12,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "인분"
+  },
+  {
+   "id": "rice_cheese",
+   "name_ko": "치즈떡",
+   "cost": 900,
+   "pack": 12,
+   "room": 1,
+   "keep": 3,
+   "from_day": 4,
+   "unit": "인분"
+  },
+  {
+   "id": "rice_sweetp",
+   "name_ko": "고구마떡",
+   "cost": 900,
+   "pack": 12,
+   "room": 1,
+   "keep": 3,
+   "from_day": 6,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_market",
+   "name_ko": "시장 고추장 양념",
+   "cost": 400,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_fire",
+   "name_ko": "불꽃 양념",
+   "cost": 450,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_soy",
+   "name_ko": "궁중 간장 양념",
+   "cost": 450,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_rose",
+   "name_ko": "로제 양념",
+   "cost": 800,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 3,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_garlic",
+   "name_ko": "마늘 양념",
+   "cost": 600,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 4,
+   "unit": "인분"
+  },
+  {
+   "id": "tsauce_jajang",
+   "name_ko": "짜장 양념",
+   "cost": 550,
+   "pack": 12,
+   "room": 1,
+   "keep": 7,
+   "from_day": 6,
+   "unit": "인분"
+  },
+  {
+   "id": "ttop_fishcake",
+   "name_ko": "어묵 듬뿍",
+   "cost": 500,
+   "pack": 10,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_egg",
+   "name_ko": "삶은 달걀",
+   "cost": 400,
+   "pack": 10,
+   "room": 1,
+   "keep": 5,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_scallion",
+   "name_ko": "대파 듬뿍",
+   "cost": 300,
+   "pack": 10,
+   "room": 1,
+   "keep": 4,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_ramyeon",
+   "name_ko": "라면 사리",
+   "cost": 500,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_cheese",
+   "name_ko": "치즈 이불",
+   "cost": 900,
+   "pack": 10,
+   "room": 1,
+   "keep": 14,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_glass",
+   "name_ko": "넓적 당면",
+   "cost": 600,
+   "pack": 10,
+   "room": 1,
+   "keep": 14,
+   "from_day": 3,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_sausage",
+   "name_ko": "비엔나",
+   "cost": 800,
+   "pack": 10,
+   "room": 1,
+   "keep": 7,
+   "from_day": 4,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_squid",
+   "name_ko": "오징어",
+   "cost": 1100,
+   "pack": 10,
+   "room": 1,
+   "keep": 2,
+   "from_day": 6,
+   "unit": "번"
+  },
+  {
+   "id": "ttop_cabbage",
+   "name_ko": "양배추 산더미",
+   "cost": 300,
+   "pack": 10,
+   "room": 1,
+   "keep": 3,
+   "from_day": 4,
+   "unit": "번"
+  },
+  {
+   "id": "kit",
+   "name_ko": "육수와 대파, 접시",
+   "cost": 200,
+   "pack": 20,
+   "room": 0,
+   "keep": 14,
+   "from_day": 1,
+   "unit": "벌"
+  },
+  {
+   "id": "skewer",
+   "name_ko": "어묵 꼬치",
+   "cost": 350,
+   "pack": 20,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "개"
+  },
+  {
+   "id": "mixed_fry",
+   "name_ko": "모둠튀김",
+   "cost": 1400,
+   "pack": 8,
+   "room": 1,
+   "keep": 7,
+   "from_day": 1,
+   "unit": "접시",
+   "price": 4000,
+   "kind": "side",
+   "weight": 0.45,
+   "per_team": 0.3,
+   "fry": 9,
+   "batch": 4
+  },
+  {
+   "id": "sundae",
+   "name_ko": "순대",
+   "cost": 1700,
+   "pack": 6,
+   "room": 1,
+   "keep": 3,
+   "from_day": 1,
+   "unit": "접시",
+   "price": 4500,
+   "kind": "side",
+   "weight": 0.3,
+   "per_team": 0.22
+  },
+  {
+   "id": "mini_gimbap",
+   "name_ko": "꼬마김밥",
+   "cost": 1200,
+   "pack": 3,
+   "room": 1,
+   "keep": 1,
+   "from_day": 1,
+   "unit": "접시",
+   "price": 3500,
+   "kind": "side",
+   "weight": 0.25,
+   "per_team": 0.2
+  },
+  {
+   "id": "cola",
+   "name_ko": "콜라",
+   "cost": 400,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "잔",
+   "price": 2000,
+   "kind": "drink",
+   "weight": 0.35,
+   "per_team": 0.35
+  },
+  {
+   "id": "cider",
+   "name_ko": "사이다",
+   "cost": 400,
+   "pack": 10,
+   "room": 0,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "잔",
+   "price": 2000,
+   "kind": "drink",
+   "weight": 0.35,
+   "per_team": 0.35
+  },
+  {
+   "id": "yogurt",
+   "name_ko": "요구르트",
+   "cost": 300,
+   "pack": 10,
+   "room": 1,
+   "keep": 10,
+   "from_day": 1,
+   "unit": "병",
+   "price": 1000,
+   "kind": "drink",
+   "weight": 0.3,
+   "per_team": 0.3
+  }
+ ],
+ "rices": [
+  {
+   "id": "wheat",
+   "name_ko": "밀떡",
+   "uses": "rice_wheat",
+   "taste": {
+    "savory": 1
+   },
+   "from_day": 1
+  },
+  {
+   "id": "rice",
+   "name_ko": "쌀떡",
+   "uses": "rice_rice",
+   "taste": {
+    "chewy": 2
+   },
+   "from_day": 1
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈떡",
+   "uses": "rice_cheese",
+   "taste": {
+    "savory": 2,
+    "chewy": 1
+   },
+   "from_day": 4
+  },
+  {
+   "id": "sweetp",
+   "name_ko": "고구마떡",
+   "uses": "rice_sweetp",
+   "taste": {
+    "sweet": 1,
+    "chewy": 2
+   },
+   "from_day": 6
+  }
+ ],
+ "sauces": [
+  {
+   "id": "market",
+   "name_ko": "시장 고추장 양념",
+   "uses": "tsauce_market",
+   "taste": {
+    "spicy": 1,
+    "sweet": 2
+   },
+   "from_day": 1,
+   "short": "시장"
+  },
+  {
+   "id": "fire",
+   "name_ko": "불꽃 양념",
+   "uses": "tsauce_fire",
+   "taste": {
+    "spicy": 3
+   },
+   "from_day": 1,
+   "short": "매운"
+  },
+  {
+   "id": "soy",
+   "name_ko": "궁중 간장 양념",
+   "uses": "tsauce_soy",
+   "taste": {
+    "sweet": 1,
+    "savory": 1
+   },
+   "from_day": 1,
+   "short": "간장"
+  },
+  {
+   "id": "rose",
+   "name_ko": "로제 양념",
+   "uses": "tsauce_rose",
+   "taste": {
+    "spicy": 1,
+    "sweet": 1,
+    "savory": 2
+   },
+   "from_day": 3,
+   "short": "로제"
+  },
+  {
+   "id": "garlic",
+   "name_ko": "마늘 양념",
+   "uses": "tsauce_garlic",
+   "taste": {
+    "spicy": 1,
+    "sweet": 1,
+    "savory": 1
+   },
+   "from_day": 4,
+   "short": "마늘"
+  },
+  {
+   "id": "jajang",
+   "name_ko": "짜장 양념",
+   "uses": "tsauce_jajang",
+   "taste": {
+    "sweet": 2,
+    "savory": 1
+   },
+   "from_day": 6,
+   "short": "짜장"
+  }
+ ],
+ "toppings": [
+  {
+   "id": "fishcake",
+   "name_ko": "어묵 듬뿍",
+   "uses": "ttop_fishcake",
+   "taste": {
+    "savory": 1
+   },
+   "from_day": 1,
+   "short": "어묵"
+  },
+  {
+   "id": "egg",
+   "name_ko": "삶은 달걀",
+   "uses": "ttop_egg",
+   "taste": {
+    "savory": 1
+   },
+   "from_day": 1,
+   "short": "달걀"
+  },
+  {
+   "id": "scallion",
+   "name_ko": "대파 듬뿍",
+   "uses": "ttop_scallion",
+   "taste": {
+    "sweet": 1
+   },
+   "from_day": 1,
+   "short": "대파"
+  },
+  {
+   "id": "ramyeon",
+   "name_ko": "라면 사리",
+   "uses": "ttop_ramyeon",
+   "taste": {
+    "chewy": 1
+   },
+   "from_day": 1,
+   "short": "라면"
+  },
+  {
+   "id": "cheese",
+   "name_ko": "치즈 이불",
+   "uses": "ttop_cheese",
+   "taste": {
+    "savory": 2
+   },
+   "from_day": 3,
+   "short": "치즈"
+  },
+  {
+   "id": "glass",
+   "name_ko": "넓적 당면",
+   "uses": "ttop_glass",
+   "taste": {
+    "chewy": 2
+   },
+   "from_day": 3,
+   "short": "당면"
+  },
+  {
+   "id": "sausage",
+   "name_ko": "비엔나",
+   "uses": "ttop_sausage",
+   "taste": {
+    "sweet": 1,
+    "savory": 1
+   },
+   "from_day": 4,
+   "short": "비엔나"
+  },
+  {
+   "id": "squid",
+   "name_ko": "오징어",
+   "uses": "ttop_squid",
+   "taste": {
+    "savory": 1,
+    "chewy": 2
+   },
+   "from_day": 6,
+   "short": "오징어"
+  },
+  {
+   "id": "cabbage",
+   "name_ko": "양배추 산더미",
+   "uses": "ttop_cabbage",
+   "taste": {
+    "sweet": 1,
+    "chewy": 1
+   },
+   "from_day": 4,
+   "short": "양배추"
+  }
+ ],
+ "menu": [
+  {
+   "id": "market",
+   "name_ko": "시장 떡볶이",
+   "rice": "rice",
+   "sauce": "market",
+   "topping": "fishcake",
+   "price": 5000,
+   "memo": "기본. 싫어하는 손님이 적다"
+  },
+  {
+   "id": "rabokki",
+   "name_ko": "라볶이",
+   "rice": "rice",
+   "sauce": "market",
+   "topping": "ramyeon",
+   "price": 5000,
+   "memo": "같은 판에서 토핑만 바꾼다"
+  },
+  {
+   "id": "hot",
+   "name_ko": "매운 떡볶이",
+   "rice": "rice",
+   "sauce": "fire",
+   "topping": "fishcake",
+   "price": 5500,
+   "memo": "매운 것을 찾는 손님이 있다"
+  },
+  {
+   "id": "soy",
+   "name_ko": "간장 떡볶이",
+   "rice": "rice",
+   "sauce": "soy",
+   "topping": "fishcake",
+   "price": 5500,
+   "memo": "하나도 맵지 않다"
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "spicy": 1,
+    "sweet": 2,
+    "savory": 1,
+    "chewy": 1
+   },
+   "happy": "역시 이 집 떡볶이예요. 또 올게요.",
+   "sad": "어, 오늘은 좀 다르네요?",
+   "first_happy": "동네에 분식집이 생기다니! 또 올게요.",
+   "first_sad": "음, 제 입맛에는 안 맞네요."
+  },
+  "rational": {
+   "like": {
+    "spicy": 0,
+    "sweet": 2,
+    "savory": 1,
+    "chewy": 2
+   },
+   "happy": "이 값에 이 정도면 잘 먹었네요.",
+   "sad": "이 값이면 다른 데도 가 볼래요."
+  },
+  "ai_devotee": {
+   "like": {
+    "spicy": 3,
+    "sweet": 0,
+    "savory": 2,
+    "chewy": 1
+   },
+   "happy": "AI 말이 맞았네요!",
+   "sad": "AI가 말한 맛이 아닌데요."
+  },
+  "trend_chaser": {
+   "like": {
+    "spicy": 1,
+    "sweet": 1,
+    "savory": 3,
+    "chewy": 1
+   },
+   "happy": "국물 색 좀 보세요. 사진부터 찍었어요!",
+   "sad": "사진 찍을 게 없네요."
+  },
+  "taste_driven": {
+   "like": {
+    "spicy": 2,
+    "sweet": 1,
+    "savory": 1,
+    "chewy": 3
+   },
+   "happy": "떡이 쫄깃해요. 불 앞에 오래 서 계셨네요.",
+   "sad": "떡 맛이 잘 안 나요."
+  },
+  "explorer": {
+   "like": {
+    "spicy": 3,
+    "sweet": 1,
+    "savory": 2,
+    "chewy": 2
+   },
+   "happy": "이런 조합은 처음 먹어 봐요!",
+   "sad": "평범하네요. 더 매운 건 없어요?"
+  }
+ },
+ "rivals": [
+  {
+   "id": "tv-1",
+   "name_ko": "종점냄비",
+   "flavor": "시장 고추장 떡볶이",
+   "match": {
+    "sauce": "market"
+   },
+   "look": "버스가 돌아 나가는 자리에 있는 집",
+   "from_day": 1
+  },
+  {
+   "id": "tv-2",
+   "name_ko": "빨강양동이",
+   "flavor": "아주 매운 떡볶이",
+   "match": {
+    "sauce": "fire"
+   },
+   "look": "문 앞에 빨간 양동이가 걸린 집",
+   "from_day": 1
+  },
+  {
+   "id": "tv-3",
+   "name_ko": "국자할멈",
+   "flavor": "간장 떡볶이",
+   "match": {
+    "sauce": "soy"
+   },
+   "look": "간판에 큰 국자가 달린 집",
+   "from_day": 1
+  },
+  {
+   "id": "tv-4",
+   "name_ko": "문방구옆집",
+   "flavor": "라면 사리 떡볶이",
+   "match": {
+    "topping": "ramyeon"
+   },
+   "look": "옆집 뽑기 기계가 더 유명한 집",
+   "from_day": 1
+  },
+  {
+   "id": "tv-5",
+   "name_ko": "골목냄비",
+   "flavor": "로제 떡볶이",
+   "match": {
+    "sauce": "rose"
+   },
+   "look": "분홍 등이 켜지는 집",
+   "from_day": 3
+  },
+  {
+   "id": "tv-6",
+   "name_ko": "딱지분식",
+   "flavor": "치즈를 덮은 떡볶이",
+   "match": {
+    "topping": "cheese"
+   },
+   "look": "벽이 온통 딱지인 집",
+   "from_day": 3
+  },
+  {
+   "id": "tv-7",
+   "name_ko": "담벼락분식",
+   "flavor": "마늘 떡볶이",
+   "match": {
+    "sauce": "garlic"
+   },
+   "look": "낙서를 지우지 않는 집",
+   "from_day": 4
+  },
+  {
+   "id": "tv-8",
+   "name_ko": "고무신분식",
+   "flavor": "짜장 떡볶이",
+   "match": {
+    "sauce": "jajang"
+   },
+   "look": "신발을 벗고 들어가는 집",
+   "from_day": 6
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "menu_room": [
+  [
+   1,
+   4
+  ],
+  [
+   3,
+   6
+  ],
+  [
+   6,
+   8
+  ]
+ ],
+ "specials": [
+  {
+   "id": "tk-1",
+   "rice": "wheat",
+   "sauce": "market",
+   "topping": "fishcake",
+   "name_ko": "하굣길 떡볶이",
+   "effect": "kids",
+   "fans": [
+    "regular",
+    "rational"
+   ],
+   "hint": "학교 앞에서 먹던 거요. 말랑한 떡에 어묵이 반이었어요.",
+   "from_day": 1
+  },
+  {
+   "id": "tk-2",
+   "rice": "rice",
+   "sauce": "fire",
+   "topping": "egg",
+   "name_ko": "울다가 웃는 떡볶이",
+   "effect": "thirst",
+   "fans": [
+    "ai_devotee",
+    "explorer"
+   ],
+   "hint": "제일 매운 양념에 달걀 하나. 달걀이 있어야 살아요.",
+   "from_day": 1
+  },
+  {
+   "id": "tk-3",
+   "rice": "rice",
+   "sauce": "soy",
+   "topping": "scallion",
+   "name_ko": "마루 밑 떡볶이",
+   "effect": "kids",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "hint": "안 매운데 파 향이 나던, 간장 색 떡볶이요.",
+   "from_day": 1
+  },
+  {
+   "id": "tk-4",
+   "rice": "wheat",
+   "sauce": "rose",
+   "topping": "cheese",
+   "name_ko": "분홍 노을",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "regular"
+   ],
+   "hint": "분홍색인데 치즈가 늘어나요.",
+   "from_day": 3
+  },
+  {
+   "id": "tk-5",
+   "rice": "rice",
+   "sauce": "fire",
+   "topping": "glass",
+   "name_ko": "소방서 앞집",
+   "effect": "thirst",
+   "fans": [
+    "explorer",
+    "taste_driven"
+   ],
+   "hint": "넓적한 당면에 불꽃 양념이요. 물 많이 주세요.",
+   "from_day": 3
+  },
+  {
+   "id": "tk-6",
+   "rice": "rice",
+   "sauce": "rose",
+   "topping": "glass",
+   "name_ko": "리본 떡볶이",
+   "effect": "photo",
+   "fans": [
+    "trend_chaser",
+    "taste_driven"
+   ],
+   "hint": "당면이 리본처럼 넓고 소스는 분홍색이었어요.",
+   "from_day": 3
+  },
+  {
+   "id": "tk-7",
+   "rice": "cheese",
+   "sauce": "garlic",
+   "topping": "scallion",
+   "name_ko": "마늘밭 이웃",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "ai_devotee"
+   ],
+   "hint": "떡 안에서 치즈가 나오고 마늘 향이 났어요.",
+   "from_day": 4
+  },
+  {
+   "id": "tk-8",
+   "rice": "rice",
+   "sauce": "garlic",
+   "topping": "ramyeon",
+   "name_ko": "시험 끝난 날",
+   "effect": "kids",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "시험 끝나면 라면 사리에 마늘 양념이죠.",
+   "from_day": 4
+  },
+  {
+   "id": "tk-9",
+   "rice": "cheese",
+   "sauce": "market",
+   "topping": "sausage",
+   "name_ko": "도시락 뒤집힌 날",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "trend_chaser"
+   ],
+   "hint": "소시지랑 치즈떡이 빨간 양념에 섞인 거요.",
+   "from_day": 4
+  },
+  {
+   "id": "tk-10",
+   "rice": "sweetp",
+   "sauce": "jajang",
+   "topping": "egg",
+   "name_ko": "까만 놀이터",
+   "effect": "kids",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "hint": "까만 떡볶이에 달걀이요. 떡에서 고구마 맛이 났어요.",
+   "from_day": 6
+  },
+  {
+   "id": "tk-11",
+   "rice": "cheese",
+   "sauce": "fire",
+   "topping": "squid",
+   "name_ko": "항구의 불빛",
+   "effect": "trust",
+   "fans": [
+    "explorer",
+    "ai_devotee"
+   ],
+   "hint": "오징어가 들어간 아주 매운 거요. 떡에는 치즈가 있고요.",
+   "from_day": 6
+  },
+  {
+   "id": "tk-12",
+   "rice": "sweetp",
+   "sauce": "jajang",
+   "topping": "cabbage",
+   "name_ko": "이삿날 떡볶이",
+   "effect": "no_cold",
+   "fans": [
+    "rational",
+    "taste_driven"
+   ],
+   "hint": "짜장 양념에 양배추 산더미. 이사하던 날 먹었어요.",
+   "from_day": 6
+  }
+ ],
+ "special_score": {
+  "fans": 20,
+  "others": 5
+ },
+ "effects": {
+  "trust": {
+   "text": "맛있게 먹은 손님이 더 빨리 단골이 돼요",
+   "trust": 0.05
+  },
+  "kids": {
+   "text": "학생과 여럿이 온 손님이 더 좋아해요",
+   "score": 10
+  },
+  "thirst": {
+   "text": "모두가 음료를 시켜요"
+  },
+  "no_cold": {
+   "text": "식어도 맛있어요"
+  },
+  "photo": {
+   "text": "손님이 사진을 찍어서 다음 날 한 팀이 더 와요",
+   "teams": 1
+  }
+ },
+ "odd": {
+  "score": -20,
+  "pairs": [
+   {
+    "sauce": "rose",
+    "topping": "squid",
+    "words": "분홍 바다에 오징어가 떠 있네요."
+   },
+   {
+    "sauce": "jajang",
+    "topping": "cheese",
+    "words": "까만데 하얗고, 맛은 회색이에요."
+   },
+   {
+    "rice": "sweetp",
+    "sauce": "fire",
+    "words": "고구마가 화가 났어요."
+   }
+  ]
+ },
+ "orders": {
+  "each_seconds": 0.2,
+  "missing_loss": 5,
+  "side": 0.5,
+  "drink": 0.45
+ },
+ "alcohol": {
+  "on": false,
+  "adults": []
+ },
+ "setup": {
+  "note": "처음 가게를 차릴 때의 안내. 시설은 개업 선물이라 돈이 들지 않는다",
+  "put": {
+   "kit_fridge": "떡이랑 어묵이 들어갈 냉장고예요.",
+   "kit_frypot": "튀김기는 벽에 붙여요.",
+   "kit_steamer": "순대를 따뜻하게 두는 찜기예요.",
+   "kit_pass": "다 된 접시를 올려 두는 곳이에요. 계산대 옆에 놓아요.", "kit_tteokpan": "떡볶이 판이에요. 손님이 보이는 카운터 위에 놓아요.",
+   "kit_oden": "어묵통은 판 옆이에요. 김이 나야 손님이 멈춰요.",
+   "stand_shelf": "학생들은 선반에 서서 먹고 금방 가요. 창가나 벽 쪽이 좋아요.",
+   "table_set": "식탁을 놓으면 첫 손님이 와요."
+  },
+  "more": {
+   "kit_tteokpan": "판을 하나 더 놓아요. 순한 맛과 매운맛을 따로 끓일 수 있어요.",
+   "table_set": "식탁을 {n}개 더 놓아요. 손님이 지나갈 길은 비워 두세요."
+  },
+  "practice": "옆 가게 사장님이 개업을 축하하러 왔어요. 판에 떡볶이를 끓여 볼까요?",
+  "pc": "재료는 주방의 발주 PC에서 사요. 한번 켜 보세요.",
+  "door": "준비 끝! 문을 열면 첫날이 시작돼요.",
+  "neighbour": {
+   "name": "옆 가게 사장",
+   "hello": "저 매운 거 잘 못 먹어요. 그래도 매운 걸로 한 접시요.",
+   "happy": "국물 안 주셨으면 울 뻔했어요. 내일 또 올게요.",
+   "sad": "맵네요, 매워요! 그래도 맛은 있어요.",
+   "done": "연습 끝! 연습에 쓴 재료와 돈은 그대로예요. 남은 식탁을 놓아 보세요."
+  }
+ }
+}

@@ -365,6 +365,7 @@ func _build_static_backdrop() -> void:
 		room_dark.append(dark)
 	for d in _wall_things():
 		_sprite(bg_layer, d[0], Vector2(d[1], d[2]))
+	bg_layer.move_child(door_sign, -1) # hangs in front of a window
 
 	# Awning and sign hang over the pavement: people walk under them
 	var front := Node2D.new()

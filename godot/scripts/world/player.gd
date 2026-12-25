@@ -100,20 +100,9 @@ func _process(delta: float) -> void:
 	else:
 		keys_held = 0.0
 	if has_move_target:
-		var diff := move_target - global_position
-		while diff.length() <= 2.5 and has_move_target:
-			path.remove_at(0)
-			if path.is_empty():
-				var cb := on_arrive
-				stop()
-				if cb.is_valid():
-					cb.call()
-			else:
-				move_target = path[0]
-				diff = move_target - global_position
-		if has_move_target:
-			dir = diff.normalized()
+		dir = _along_path(delta)
 
+	var on_path := has_move_target
 	sprite.speed_scale = (pace if has_move_target else (1.5 if keys_held > 1.0 else 1.0))
 	velocity = dir * MOVE_SPEED * sprite.speed_scale
 	if velocity.length() > 1.0:
@@ -122,6 +111,31 @@ func _process(delta: float) -> void:
 		else:
 			facing = "down" if velocity.y > 0.0 else "up"
 		sprite.play("walk_" + facing)
-		move_and_slide()
+		if not on_path:
+			move_and_slide()
 	else:
 		sprite.play("idle_" + facing)
+
+
+## The path leads round the furniture already, so it is walked to the point: cutting its corners got the shopkeeper caught on a
+## table by a single pixel. Returns the way they are heading, ZERO on arrival.
+func _along_path(delta: float) -> Vector2:
+	var left := MOVE_SPEED * pace * delta
+	var dir := Vector2.ZERO
+	while has_move_target and left > 0.0:
+		var diff := move_target - global_position
+		if diff.length() > left:
+			dir = diff.normalized()
+			global_position += dir * left
+			return dir
+		left -= diff.length()
+		global_position = move_target
+		path.remove_at(0)
+		if path.is_empty():
+			var done := on_arrive
+			stop()
+			if done.is_valid():
+				done.call()
+			return Vector2.ZERO
+		move_target = path[0]
+	return dir

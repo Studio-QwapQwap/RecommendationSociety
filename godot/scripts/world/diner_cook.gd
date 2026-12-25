@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 			facing = "down"
 			sprite.play("idle_down")
 		return
-	if not can.any(func(t): return t["id"] == task.get("id", "") and t["at"] == task["at"]):
-		task = can[0]
+	var same := can.filter(func(t): return t["id"] == task.get("id", "") and t["at"] == task["at"])
+	task = can[0] if same.is_empty() else same[0] # as it is now: somebody else may be waiting at the same till
 	if _walk_to(world.stand_for(task, position) if world.stands.has(task["at"]) else position, step):
 		Diner.here.begin(Diner.here.cook, task)

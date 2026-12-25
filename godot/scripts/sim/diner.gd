@@ -62,7 +62,7 @@ func _ready() -> void:
 
 ## The restaurant of this kind, null for a shop.
 func of(kind: String) -> Eatery:
-	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger"}.get(kind, "")
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger", "tteok": "Tteok"}.get(kind, "")
 	return get_node("/root/" + place) if place != "" else null
 
 
@@ -1312,8 +1312,11 @@ func next_dish() -> String:
 
 func begin(who: Dictionary, task: Dictionary) -> void:
 	# The room may have changed while they walked over
-	if not tasks(who).any(func(t): return t["id"] == task["id"] and t["at"] == task["at"]):
+	var now := tasks(who).filter(func(t): return t["id"] == task["id"] and t["at"] == task["at"])
+	if now.is_empty():
 		return
+	if not now.any(func(t): return t["team"] == task["team"]): # whoever this was for has left, and the next one is there
+		task = now[0]
 	who["work"] = task.merged({"left": float(task["seconds"]), "total": float(task["seconds"])})
 	if task["id"] == "fry":
 		SoundFx.play_sizzle()

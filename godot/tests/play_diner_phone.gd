@@ -8,6 +8,7 @@ var cafe := "--cafe" in OS.get_cmdline_user_args()
 var bakery := "--bakery" in OS.get_cmdline_user_args()
 var pizza := "--pizza" in OS.get_cmdline_user_args()
 var burger := "--burger" in OS.get_cmdline_user_args()
+var tteok := "--tteok" in OS.get_cmdline_user_args()
 var chain := "--chain" in OS.get_cmdline_user_args()
 
 
@@ -19,7 +20,7 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["burger" if burger else "pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
+	await _press(gs.SECTORS["tteok" if tteok else "burger" if burger else "pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
 	if chain:
 		await _press("프랜차이즈 가맹")
 		await _shot("00_chains")
@@ -30,7 +31,7 @@ func _play() -> void:
 		await _shot("02_replace")
 		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
-	_check(Diner.on() and Diner.here == (Burger if burger else Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
+	_check(Diner.on() and Diner.here == (Tteok if tteok else Burger if burger else Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
 	await _shot("02_shop")
 	if Diner.here.setup_step() != "":
 		await _set_up()
@@ -101,6 +102,23 @@ func _serve_until_closed() -> void:
 			await _once("08_stack_done")
 			if pick.visible:
 				await _press("뚜껑 덮기")
+			continue
+		if main.pan_picker.visible or main.stick_counter.visible:
+			var pick: Control = main.pan_picker if main.pan_picker.visible else main.stick_counter
+			await _wait(0.1)
+			await _once("08_pan" if pick == main.pan_picker else "08_sticks")
+			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(pick.frame.get_global_rect()):
+				_check(false, "the window fits: %s" % pick.frame.get_global_rect())
+			if pick == main.stick_counter:
+				await _press("%d개" % int(Tteok._team(pick.team_id)["sticks"]))
+			else:
+				var want: Array = pick.choices.filter(func(c): return c[2])
+				var many: Array = pick.frame.find_children("*", "Button", true, false).filter(func(b): return b.text.contains("인분") and not b.disabled)
+				if want.is_empty():
+					await _press("나중에")
+				else:
+					await _tap(many[0].get_global_rect().get_center())
+			await _wait(0.1)
 			continue
 		if main.guide_panel.visible:
 			var step: Dictionary = main.world.guide_step()

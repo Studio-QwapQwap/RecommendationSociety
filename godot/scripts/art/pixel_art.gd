@@ -146,6 +146,27 @@ func get_burger_texture(layers: Array, size: String, lid: bool, room: Vector2i =
 	return _cache[key]
 
 
+## What boils in a wide pan. look: 0 still raw, 1 good, 2 thick, 3 swollen; full: 0 to 2; f: which of the two pictures.
+const STEWS := ["market", "fire", "soy", "rose", "garlic", "jajang"]
+const PLATE_TOPS := ["fishcake", "egg", "scallion", "ramyeon", "cheese", "glass", "sausage", "squid", "cabbage"]
+func get_pan_texture(sauce: String, look: int, full: int, f: int) -> Texture2D:
+	return _cut_out("tteok_pan", Rect2(28 * (full * 2 + f), 11 * (maxi(0, STEWS.find(sauce)) * 4 + look), 28, 11))
+
+
+func get_tteok_plate(sauce: String, topping: String) -> Texture2D:
+	return _cut_out("tteok_plate", Rect2(16 * maxi(0, PLATE_TOPS.find(topping)), 12 * maxi(0, STEWS.find(sauce)), 16, 12))
+
+
+func _cut_out(sheet: String, r: Rect2) -> Texture2D:
+	var key := "cut_%s_%s" % [sheet, r]
+	if not _cache.has(key):
+		var part := AtlasTexture.new()
+		part.atlas = tex(sheet)
+		part.region = r
+		_cache[key] = part
+	return _cache[key]
+
+
 ## A tray with somebody's burgers in front, and fries and drinks behind them.
 func get_tray_texture(burgers: Array, more: Array) -> Texture2D:
 	var key := "tray_%s_%s" % [str(burgers), str(more)]

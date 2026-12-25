@@ -20,10 +20,10 @@ const PIECES := [
 	{"id": "typing_stand", "name_ko": "타건 체험대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 200000, "desc": "팔지 않는 체험대. 손님이 멈춰서 두드려 봅니다", "corner": "gaming"},
 	{"id": "photo_booth", "name_ko": "촬영 체험 공간", "kind": "decor", "size": Vector2i(2, 2), "place": "", "cost": 300000, "desc": "팔지 않는 체험 공간. 손님이 배경 앞에서 카메라를 써 봅니다", "corner": "studio"},
 	{"id": "repair_bench", "name_ko": "수리 작업대", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 350000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다", "corner": "daily"},
-	{"id": "table_set", "name_ko": "식탁과 의자", "kind": "table", "size": Vector2i(3, 2), "place": "", "cost": 120000, "desc": "한 팀이 앉습니다. 식탁이 늘면 손님도 조금 늘어납니다", "sector": ["chicken", "coffee", "pizza", "burger"]},
+	{"id": "table_set", "name_ko": "식탁과 의자", "kind": "table", "size": Vector2i(3, 2), "place": "", "cost": 120000, "desc": "한 팀이 앉습니다. 식탁이 늘면 손님도 조금 늘어납니다", "sector": ["chicken", "coffee", "pizza", "burger", "tteok"]},
 	{"id": "kit_fryer", "name_ko": "튀김기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 350000, "desc": "한 번에 두 마리를 튀깁니다", "sector": ["chicken"]},
-	{"id": "kit_pass", "name_ko": "음식 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "소스를 묻히고 접시를 세 개까지 올려 둡니다", "sector": ["chicken"]},
-	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "식재료를 40칸까지 보관합니다", "sector": ["chicken", "coffee", "bakery", "pizza", "burger"]},
+	{"id": "kit_pass", "name_ko": "음식 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "마무리한 접시를 올려 둡니다", "sector": ["chicken", "tteok"]},
+	{"id": "kit_fridge", "name_ko": "냉장고", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 300000, "desc": "식재료를 40칸까지 보관합니다", "sector": ["chicken", "coffee", "bakery", "pizza", "burger", "tteok"]},
 	{"id": "kit_prep", "name_ko": "손질대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "닭에 튀김옷을 입힙니다", "sector": ["chicken"]},
 	{"id": "kit_machine", "name_ko": "커피 머신과 그라인더", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 450000, "desc": "한 번에 두 잔을 내립니다. 두 대면 기다리는 시간이 크게 줄어듭니다", "sector": ["coffee"]},
 	{"id": "kit_make", "name_ko": "제조대", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "우유와 시럽을 넣어 음료를 완성합니다", "sector": ["coffee"]},
@@ -46,6 +46,11 @@ const PIECES := [
 	{"id": "kit_stack", "name_ko": "버거 쌓는 자리", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "쪽지를 보고 버거를 한 층씩 쌓습니다", "sector": ["burger"]},
 	{"id": "kit_tray", "name_ko": "쟁반 내는 곳", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 80000, "desc": "다 된 버거를 번호별 쟁반에 모읍니다", "sector": ["burger"]},
 	{"id": "tray_return", "name_ko": "퇴식대", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 50000, "desc": "손님이 다 먹은 쟁반을 여섯 개까지 놓고 갑니다", "sector": ["burger"]},
+	{"id": "kit_tteokpan", "name_ko": "떡볶이 판", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 250000, "desc": "한 가지 떡볶이를 열두 인분까지 끓입니다", "sector": ["tteok"]},
+	{"id": "kit_oden", "name_ko": "어묵통", "kind": "kitchen", "size": Vector2i(2, 1), "place": "", "cost": 150000, "desc": "손님이 꼬치를 직접 골라 먹습니다. 국물은 거저 줍니다", "sector": ["tteok"]},
+	{"id": "kit_frypot", "name_ko": "분식 튀김기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 250000, "desc": "모둠 튀김을 네 접시까지 한 번에 튀깁니다", "sector": ["tteok"]},
+	{"id": "kit_steamer", "name_ko": "순대 찜기", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 120000, "desc": "순대를 따뜻하게 둡니다", "sector": ["tteok"]},
+	{"id": "stand_shelf", "name_ko": "서서 먹는 선반", "kind": "table", "size": Vector2i(4, 1), "place": "", "cost": 90000, "desc": "학생 넷이 서서 컵떡볶이를 먹습니다", "sector": ["tteok"]},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
@@ -57,7 +62,7 @@ const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "s
 
 ## What can be bought for this kind of shop: its own pieces, and decoration that suits any.
 static func sold_to(sector: String) -> Array:
-	if sector in ["chicken", "coffee", "bakery", "pizza", "burger"]:
+	if sector in ["chicken", "coffee", "bakery", "pizza", "burger", "tteok"]:
 		return PIECES.filter(func(p): return sector in p.get("sector", []) or (p["kind"] == "decor" and not p.has("corner") and p["id"] != "listening_stand"))
 	return PIECES.filter(func(p): return not p.has("sector"))
 

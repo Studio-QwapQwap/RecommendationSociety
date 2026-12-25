@@ -9,8 +9,8 @@ S = os.path.join(ROOT, 'godot', 'assets', 'sprites')
 IMG, OG = os.path.join(ROOT, 'site', 'img'), os.path.join(ROOT, 'site', 'og')
 FONT = lambda px: ImageFont.truetype(os.path.join(ROOT, 'godot', 'assets', 'fonts', 'Galmuri11-Bold.ttf'), px)
 sprite = lambda n: Image.open(os.path.join(S, n + '.png')).convert('RGBA')
-SHOP = {'chicken': 'chicken', 'pizza': 'pizza', 'burger': 'burger', 'cafe': 'coffee', 'bakery': 'bakery'}
-GUEST = {'chicken': 3, 'pizza': 6, 'coffee': 9, 'bakery': 12, 'electronics': 15, 'burger': 8}
+SHOP = {'chicken': 'chicken', 'pizza': 'pizza', 'burger': 'burger', 'tteokbokki': 'tteok', 'cafe': 'coffee', 'bakery': 'bakery'}
+GUEST = {'chicken': 3, 'pizza': 6, 'coffee': 9, 'bakery': 12, 'electronics': 15, 'burger': 8, 'tteok': 2}
 
 for a in sys.argv[1:]:
     name, src = a.split('=', 1)

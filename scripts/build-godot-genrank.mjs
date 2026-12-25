@@ -73,8 +73,8 @@ for (const corner of ['audio', 'gaming', 'studio', 'daily']) {
   console.log(`${corner}: ${out.weeks.length} weeks, ${products.length} products`);
 }
 
-// The chicken, pizza and burger shops: whole brands instead of products. Shared places keep the same rank; names stay out here too.
-for (const corner of ['chicken', 'pizza', 'burger']) {
+// The chicken, pizza, burger and tteokbokki shops: whole brands instead of products. Shared places keep the same rank; names stay out here too.
+for (const corner of ['chicken', 'pizza', 'burger', 'tteokbokki']) {
   const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
   const rivals = read(`data/genrank/${corner}/${corner}_rivals.json`);
   const answers = {};
@@ -144,7 +144,7 @@ for (const corner of ['cafe', 'bakery']) {
   };
   const corners = [];
   for (const [id, title, shop] of [
-    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
+    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
     ['audio', '이어폰과 헤드폰', 'electronics'], ['gaming', '게임 기기', 'electronics'], ['studio', '카메라와 방송 장비', 'electronics'], ['daily', '일상 기기', 'electronics'],
   ]) {
     const weekly = read(`data/genrank/${id}/${id}_weekly.json`);
