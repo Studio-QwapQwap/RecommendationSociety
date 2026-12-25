@@ -29,6 +29,7 @@ Diner="*res://scripts/sim/diner.gd"
 Cafe="*res://scripts/sim/cafe.gd"
 Bakery="*res://scripts/sim/bakery.gd"
 Pizza="*res://scripts/sim/pizza.gd"
+Burger="*res://scripts/sim/burger.gd"
 
 [display]
 

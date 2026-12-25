@@ -63,6 +63,7 @@ const SECTORS := {
 	},
 	"bakery": {"id": "bakery", "name_ko": "동네 빵집", "brands": []},
 	"pizza": {"id": "pizza", "name_ko": "화덕 피자집", "brands": []},
+	"burger": {"id": "burger", "name_ko": "수제 버거집", "brands": []},
 	"supermarket_daiso": {
 		"id": "supermarket_daiso",
 		"name_ko": "생활용품점",
@@ -84,6 +85,7 @@ const FLOOR_THEMES := [
 	{"id": "red_oak", "name_ko": "붉은 나무 마루", "cost": 0, "sector": "chicken"},
 	{"id": "bakery_stone", "name_ko": "베이지 돌 바닥", "cost": 0, "sector": "bakery"},
 	{"id": "brick_red", "name_ko": "붉은 벽돌 바닥", "cost": 0, "sector": "pizza"},
+	{"id": "diner_check", "name_ko": "흑백 바둑판 타일", "cost": 0, "sector": "burger"},
 	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
 	{"id": "tech_tile", "name_ko": "밝은 회색 타일", "cost": 0, "sector": "electronics"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},

@@ -18,12 +18,13 @@ if (!process.env.SITE_URL) console.log(`SITE_URL이 없어 ${SITE} 로 만듭니
 
 const AIS = [['chatgpt', 'ChatGPT'], ['naver_briefing', '네이버 AI 브리핑'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['naver_ai_tab', '네이버 AI탭'], ['google_overview', '구글 AI 개요']];
 const CORNERS = [
-  ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
+  ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'],
   ['audio', '이어폰과 헤드폰', 'electronics'], ['gaming', '게임 기기', 'electronics'], ['studio', '카메라와 방송 장비', 'electronics'], ['daily', '일상 기기', 'electronics'],
 ];
 const SHOPS = [
   ['chicken', '치킨집', '튀기고, 양념하고, 식탁으로 날라요. 토핑을 섞어 내 메뉴도 만들어요.'],
   ['pizza', '화덕 피자집', '입맛이 다른 네 사람이 한 판을 나눠 먹어요. 칸을 나누고, 화덕의 불을 돌봐요.'],
+  ['burger', '수제 버거집', '손님마다 다른 쪽지를 보고 버거를 쌓아요. 철판에서 고기를 뒤집고, 점심시간을 버텨요.'],
   ['coffee', '카페', '커피를 두 잔씩 뽑아요. 손님마다 AI에게 다른 질문을 하고 와요.'],
   ['bakery', '빵집', '내일 구울 반죽을 전날 저녁에 정해요. 남은 빵은 마감 전에 싸게 팔아요.'],
   ['electronics', '전자기기 매장', '순위를 보고 발주하고, 매대를 직접 놓아요. 순위에 없는 숨은 물건도 있어요.'],
@@ -129,7 +130,7 @@ fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 const urls = [];
 const week = corners[0].weeks.at(-1).week_start;
 const weekFirst = corners[0].weeks[0].week_start;
-const rows = [['치킨', ['chicken']], ['피자', ['pizza']], ['카페', ['cafe']], ['빵집', ['bakery']], ['이어폰과 헤드폰', ['audio']]].map(([n, ids]) => [n, kept(ids)]).sort((a, b) => b[1].rate - a[1].rate);
+const rows = [['치킨', ['chicken']], ['피자', ['pizza']], ['햄버거', ['burger']], ['카페', ['cafe']], ['빵집', ['bakery']], ['이어폰과 헤드폰', ['audio']]].map(([n, ids]) => [n, kept(ids)]).sort((a, b) => b[1].rate - a[1].rate);
 console.log('1위 유지', JSON.stringify(rows));
 
 /** The name most AIs put first this week. */

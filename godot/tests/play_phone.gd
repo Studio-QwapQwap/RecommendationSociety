@@ -124,7 +124,7 @@ func _play() -> void:
 
 
 func _find(text: String) -> Button:
-	for b in main.find_children("*", "Button", true, false):
+	for b in (main.stack_picker if main.stack_picker.visible else main).find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion() and b.text.contains(text):
 			return b
 	return null

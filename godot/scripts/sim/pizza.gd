@@ -41,24 +41,8 @@ func start(shop_name: String, use_test_data: bool, _head_office: String = "", dr
 	super(shop_name, use_test_data, "", draw)
 
 
-## The three brands the AIs name most stand for places whose taste the first ingredients can already make.
 func _owners(rng: RandomNumberGenerator) -> Array:
-	var first: Array = []
-	var later: Array = []
-	for r in book["rivals"]:
-		(first if int(r["from_day"]) == 1 else later).append(r["id"])
-	_shuffle(first, rng)
-	later.append(first.pop_back())
-	_shuffle(later, rng)
-	return first + later
-
-
-func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(list.size() - 1, 0, -1):
-		var j := rng.randi() % (i + 1)
-		var t = list[i]
-		list[i] = list[j]
-		list[j] = t
+	return _early_owners(rng)
 
 
 func _first_pieces() -> Array:
@@ -231,35 +215,8 @@ func end_practice() -> void:
 	fires = {}
 
 
-## Who comes along: neighbours who have no visit of their own today, then people from further away.
 func _guests() -> Array:
-	var out := super()
-	var busy := {}
-	for t in out:
-		busy[t["citizen_id"]] = true
-	var others: Array = GameState.data["citizens"].map(func(c): return c["id"]).filter(func(id): return not busy.has(id))
-	for i in range(GameState.data["citizens"].size(), 34):
-		others.append("cit-%d" % i)
-	for t in out:
-		var who := str(t["citizen_id"])
-		var roll := GameState._daily_roll("how many", who)
-		var n := 0
-		for chance in book["team_size"]:
-			n += 1
-			roll -= float(chance)
-			if roll <= 0.0:
-				break
-		t["people"] = [who]
-		t["tastes"] = [t["archetype"]]
-		while t["people"].size() < n and not others.is_empty():
-			var id := str(others.pop_front())
-			var known := GameState.find_citizen(id)
-			t["people"].append(id)
-			t["tastes"].append(known["archetype"] if not known.is_empty() else GameState.ARCHETYPES[int(GameState._daily_roll("taste", id) * GameState.ARCHETYPES.size())])
-		t["friend"] = t["people"][1] if t["people"].size() > 1 else ""
-		if str(t["hello"]).ends_with(" 자리 있나요?"):
-			t["hello"] = "여기 %s 자리 있나요?" % ["한 명", "두 명", "세 명", "네 명"][t["people"].size() - 1]
-	return out
+	return _with_company(super())
 
 
 func _tick_kitchen(d: float) -> void:
@@ -401,7 +358,7 @@ func tasks(who: Dictionary) -> Array:
 	var menu := next_dish()
 	if menu != "" and oil_free() > 0 and pile.has(dish(menu)["dough"]) and not _taken("top", "", who):
 		out.append(_task("top", pieces("kit_topping")[0]["id"], "%s 토핑 올리기" % short_name(menu), float(need["top"]) + float(need["top_cell"]) * dish(menu).get("halves", [0]).size()))
-	var dough := next_dough(int(book["pile"]["cook_keeps" if who == cook else "room"]))
+	var dough := next_dough(int(book["pile"]["cook_keeps" if is_same(who, cook) else "room"]))
 	if dough != "" and not _taken("stretch", "", who):
 		out.append(_task("stretch", pieces("kit_stretch")[0]["id"], "%s 펴기 (%d장 있음)" % [_find(book["doughs"], dough)["name_ko"], pile.size()], need["stretch"]))
 	for id in fryers:
@@ -469,7 +426,7 @@ func _finish(who: Dictionary, task: Dictionary) -> void:
 			SoundFx.play_shelf_stock()
 		"cut":
 			var plate := {"menu": h["menu"], "cooked": h["cooked"], "turn": h["turn"], "t": 0.0}
-			if who == cook:
+			if is_same(who, cook):
 				plates.append(plate)
 				who["hands"] = {}
 			else:

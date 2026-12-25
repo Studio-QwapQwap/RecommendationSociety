@@ -405,7 +405,7 @@ func guide_step() -> Dictionary:
 	var jobs := actions() if Diner.here.me["work"].is_empty() else [Diner.here.me["work"]]
 	if not jobs.is_empty():
 		var id := str(jobs[0]["id"])
-		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift", "side": "fry", "wood": "bake"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
+		return {"id": {"take": "serve", "pickup": "serve", "shelve": "serve", "brew": "finish", "toss": "lift", "side": "fry", "wood": "bake", "wrap": "stack", "empty": "clear"}.get(id, id), "at": jobs[0]["at"], "words": step_words.get(id, "")}
 	return idle_step()
 
 

@@ -381,6 +381,138 @@ def pies():
         grid(r).save(os.path.join(OUT, 'fire_%d_0.png' % n)); grid([x[::-1] for x in r[:1]] + [('.' + x)[:len(x)] if i == 0 else x[::-1] for i, x in enumerate(r[1:])]).save(os.path.join(OUT, 'fire_%d_1.png' % n))
 
 
+# --- the burger shop -----------------------------------------------------------
+def _bun(top, light, dots):
+    return ['..........', '..######..', '.#%s#.' % (light * 2 + dots[0] + top * 2 + dots[1]), '#%s#' % (light + top + dots[1] + top * 2 + dots[0] + top * 2), '#%s#' % (top * 7 + 'T'), '##########', '.#aaaaaa#.', '.#%s#.' % (top * 5 + 'T'), '..######..', '..........']
+
+
+def _patty(a, b, c):
+    return ['..........', '..........', '..######..', '.#%s#.' % (c + a * 2 + c + a * 2), '#%s#' % (a + c + a * 3 + b + a * 2), '#%s#' % (a * 3 + b + a * 2 + b * 2), '#%s#' % (b * 8), '.#%s#.' % (b * 6), '..######..', '..........']
+
+
+def _bottle(a, b, mark):
+    return ['....##....', '....%s....' % (a * 2), '...####...', '..#%s#..' % (a * 3 + b), '..#%s#..' % (a * 3 + b), '..#%s#..' % ('w' * 3 + 'l'), '..#%s#..' % ('w' + mark * 2 + 'l'), '..#%s#..' % ('w' * 3 + 'l'), '..#%s#..' % (a * 3 + b), '..######..']
+
+
+INGREDIENTS.update({
+    'bun_sesame': _bun('n', 'a', 'cw'), 'bun_butter': _bun('y', 'c', 'cy'), 'bun_grain': _bun('t', 'n', 'Da'), 'bun_potato': _bun('a', 'w', 'aa'),
+    'patty_beef': _patty('T', 'D', 't'), 'patty_chicken': _patty('n', 't', 'a'), 'patty_shrimp': _patty('o', 'K', 'k'), 'patty_bean': _patty('G', 'D', 'e'),
+    'sauce_house': _bottle('o', 'r', 'Y'), 'sauce_bulgogi': _bottle('T', 'D', 'T'), 'sauce_chili': _bottle('r', 'R', 'r'), 'sauce_garlic': _bottle('c', 'y', 'n'), 'sauce_peanut': _bottle('t', 'T', 't'),
+    'slice_cheese': ['..........', '....##....', '..##yy##..', '##yYyyyy##', '#yyyyyYyy#', '#oyyyyyyo#', '.##oyyo##.', '...#oo#...', '....##....', '..........'],
+    'top_fresh': ['..........', '..##..##..', '.#ee##ge#.', '#egeegge#.', '#gegg####.', '.#gg#rrr#.', '.###roorr#', '...#rorrr#', '...#rrrr#.', '....####..'],
+    'top_pickle': ['..........', '..####....', '.#gggg#...', '#gesseg#..', '#gsegsg###', '#gsgesgegg', '#gesse#seg', '.#gggg#esg', '..####ggg#', '.....####.'],
+    'top_onion': ['..........', '..######..', '.#tnnnnt#.', '#tn####nt#', '#n#ntn##n#', '#n##nt#nt#', '#tn####nt#', '.#tnnntT#.', '..######..', '..........'],
+    'top_jalapeno': ['..........', '..####....', '.#GGGG#...', '#GeeeeG#..', '#GeceeG##.', '#GeeceG#G#', '#GeeeeG#e#', '.#GGGG#eG#', '..#####GG#', '.....####.'],
+    'top_bacon': ['..........', '.##....##.', '#Rr#..#kR#', '#rkr##krR#', '.#Rkrrk#..', '.##rkRr##.', '#Rr#..#kR#', '#rkr##krR#', '.#Rkrrk#..', '..#####...'],
+    'top_egg': ['..........', '...####...', '..#wwww##.', '.#wwyywww#', '#wwyccyww#', '#wwycyyww#', '#lwwyywwl#', '.#lwwwwl#.', '..######..', '..........'],
+    'top_hash': ['..........', '..#######.', '.#yYyyYyy#', '#yyaYyyay#', '#YyyyaYyY#', '#yaYyyyay#', '#YyyYayYY#', '.#YYyYYY#.', '..######..', '..........'],
+    'onion': ['..........', '...####...', '..#wvvw#..', '.#vw##wv#.', '#wv#ww#vw#', '#vw#wl#wv#', '#wv####vw#', '.#wvvvvw#.', '..######..', '..........'],
+    'onion_ring': ['..........', '..####....', '.#nyyn#...', '#ny##yn##.', '#y#..#yyn#', '#ny##yn#y#', '.#nyyn#.y#', '..#####yn#', '...#nyyn#.', '....####..'],
+    'cheese_fries': ['..#.#.#...', '.#y#y#y#..', '.#yooyo#..', '.#ooyoo#..', '.#rorrR#..', '.#rwwrR#..', '.#rwwrR#..', '..#rrR#...', '..####....', '..........'],
+    'milkshake': ['.....#r...', '...##r#...', '..#wwr##..', '.#wwwwww#.', '.########.', '..#pppP#..', '..#pwpP#..', '..#pppP#..', '..#pppP#..', '...####...'],
+    'tray': ['..........', '..........', '..........', '..........', '.########.', '#rrrrrrrr#', '#rRRRRRRr#', '.########.', '..........', '..........'],
+})
+# dark, middle, light, how it hangs over the edge
+LAYERS = {
+    'patty_beef': ('#4a2417', '#74402a', '#96593a', 'meat'), 'patty_chicken': ('#a8652a', '#dc9a4b', '#f3c67c', 'meat'), 'patty_shrimp': ('#b85f3f', '#ef9a76', '#fcc4a6', 'meat'), 'patty_bean': ('#3f4a26', '#6d7a3c', '#97a35a', 'meat'),
+    'top_cheese': ('#d98b2b', '#f7c53b', '#fff0a0', 'drip'), 'top_fresh': ('#2f7a45', '#5cae4b', '#a4d65e', 'leaf'), 'top_pickle': ('#3f7a3a', '#86b84e', '#cfe59a', 'coins'), 'top_onion': ('#8f5230', '#c98f52', '#ecc58b', 'coins'),
+    'top_jalapeno': ('#1f5a35', '#3d9a4a', '#b7e07a', 'coins'), 'top_bacon': ('#7a2438', '#b8473f', '#f3a18b', 'leaf'), 'top_egg': ('#c5cbd8', '#ffffff', '#f7c53b', 'egg'), 'top_pine': ('#c98a20', '#f3cf4c', '#fff0a0', 'coins'), 'top_hash': ('#a8652a', '#e2a94a', '#f9dc93', 'meat'),
+    'sauce_house': ('#c9573a', '#f08a5c', '#ffb98f', 'sauce'), 'sauce_bulgogi': ('#3a1c12', '#5f2f1b', '#8a4c2c', 'sauce'), 'sauce_chili': ('#8f1f2b', '#cf3a35', '#f2705c', 'sauce'), 'sauce_garlic': ('#d9c07a', '#fbeeb8', '#fffbe0', 'sauce'), 'sauce_peanut': ('#8f5a2a', '#c48a48', '#e6b877', 'sauce'),
+    'onion': ('#a47bd0', '#f3ecf7', '#ffffff', 'coins'),
+}
+BUNS = {'sesame': ('#a8622c', '#dc9a4b', '#f6c987'), 'butter': ('#b9742a', '#efb347', '#ffe09a'), 'grain': ('#6b3f22', '#9c6234', '#c4915a'), 'potato': ('#c79a55', '#f3d596', '#fff0c9')}
+
+
+def burgers():
+    """The layers of a burger from the side, stacked in the game: l for the window, s for tables and hands."""
+    import math
+    import random
+    ink = rgba('ink')
+    W = 84
+
+    def strip(h, inside, colour):
+        im = Image.new('RGBA', (W, h))
+        for y in range(h):
+            for x in range(W):
+                if inside(x, y):
+                    edge = not all(0 <= x + dx < W and 0 <= y + dy < h and inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                    im.putpixel((x, y), ink if edge else hx(colour(x, y)))
+        return im
+    for k, (dark, mid, light, how) in LAYERS.items():
+        rng = random.Random(k)
+        if how == 'meat':
+            bumps = [rng.choice((0, 0, 1)) for _ in range(W // 4 + 1)]
+            specks = {(rng.randrange(6, W - 6), rng.randrange(2, 9)) for _ in range(46)}
+            im = strip(12, lambda x, y: (4 if y in (0, 11) else (2 if y in (1, 10) else 1)) + bumps[x // 4] <= x <= W - 1 - (4 if y in (0, 11) else (2 if y in (1, 10) else 1)) - bumps[x // 4],
+                       lambda x, y: light if y <= 2 else (dark if y >= 9 or (x, y) in specks else (light if (x + 1, y) in specks and y < 6 else mid)))
+        elif how == 'drip':
+            drop = [max(0, round(5 * math.cos((x - 14 - 26 * round((x - 14) / 26)) / 13 * math.pi / 2) ** 3)) for x in range(W)]
+            im = strip(11, lambda x, y: 2 <= x <= W - 3 and y <= 4 + drop[x], lambda x, y: light if y <= 1 else (dark if y >= 3 + drop[x] else mid))
+        elif how == 'leaf':
+            wave = [round(2 + 2 * math.sin(x / 3.2 + 1)) for x in range(W)]
+            im = strip(11, lambda x, y: wave[x] - 1 <= y <= wave[x] + 6, lambda x, y: light if y <= wave[x] + (2 if k == 'top_bacon' else 1) else (dark if y >= wave[x] + 5 else mid))
+        elif how == 'coins':
+            def in_coin(x, y, n=5):
+                i = min(n - 1, max(0, (x - 4) // 15))
+                return 0 <= x - 4 - 15 * i < 16 and (y in range(1, 6) if 1 <= x - 4 - 15 * i <= 14 else y in range(2, 5))
+            im = strip(7, in_coin, lambda x, y: light if y <= 2 else mid if (x - 4) % 15 not in (0, 1) else dark)
+        elif how == 'egg':
+            im = strip(12, lambda x, y: (x - W / 2) ** 2 / 1500 + (y - 8) ** 2 / 14 <= 1 or ((x - W / 2) ** 2 / 170 + (y - 7) ** 2 / 46 <= 1), lambda x, y: ('#fff0a0' if y <= 3 else light) if (x - W / 2) ** 2 / 120 + (y - 7) ** 2 / 34 <= 1 and y <= 7 else (dark if y >= 10 else mid))
+        else:
+            drop = [max(0, round(4 * math.cos((x - 20 - 21 * round((x - 20) / 21)) / 8 * math.pi / 2)) if abs(x - 20 - 21 * round((x - 20) / 21)) < 8 else 0) for x in range(W)]
+            im = strip(9, lambda x, y: 6 <= x <= W - 7 and y <= 3 + drop[x], lambda x, y: light if y <= 1 else (dark if y >= 2 + drop[x] else mid))
+        im.save(os.path.join(OUT, 'burger_l_%s.png' % k))
+        # small: one or two rows
+        rows = {'meat': 2, 'egg': 2}.get(how, 1)
+        sm = Image.new('RGBA', (16, rows))
+        for y in range(rows):
+            for x in range(16):
+                a = x in (0, 15)
+                col = dark if a or (rows == 2 and y == 1) else (mid if how not in ('coins', 'leaf') or (x // 2) % 2 else light)
+                if how == 'egg' and 5 <= x <= 10: col = light
+                if how == 'sauce' and x in (0, 15): continue
+                sm.putpixel((x, y), hx(col))
+        sm.save(os.path.join(OUT, 'burger_s_%s.png' % k))
+    for k, (dark, mid, light) in BUNS.items():
+        rng = random.Random(k)
+        seeds = [(rng.randrange(16, W - 16), rng.randrange(5, 17)) for _ in range({'sesame': 20, 'grain': 26}.get(k, 0))]
+        seeds = [q for i, q in enumerate(seeds) if all(abs(q[0] - o[0]) > 4 or abs(q[1] - o[1]) > 3 for o in seeds[:i])]
+        dome = lambda x, y: ((x - W / 2 + .5) / 38) ** 4 + ((y - 25) / 25) ** 2 <= 1 and y <= 26
+        def on_top(x, y):
+            for sx, sy in seeds:
+                if (x, y) in ((sx, sy), (sx + 1, sy), (sx + 2, sy)) or (x, y) == (sx + 1, sy - 1):
+                    return '#fff3cf' if k == 'sesame' else ('#f0d9a8' if (sx + sy) % 2 else '#4a2a18')
+            return light if (y < 7 and x < W * .62) or (y < 11 and x < W * .3) else (dark if y >= 23 or x > W - 12 else mid)
+        strip(28, dome, on_top).save(os.path.join(OUT, 'burger_l_lid_%s.png' % k))
+        strip(14, lambda x, y: 4 + (0 if y < 9 else (y - 8) ** 2 // 4) <= x <= W - 5 - (0 if y < 9 else (y - 8) ** 2 // 4), lambda x, y: '#fff0cf' if y <= 3 else (dark if y >= 11 else mid)).save(os.path.join(OUT, 'burger_l_bun_%s.png' % k))
+        lid = Image.new('RGBA', (16, 5))
+        for y, (x0, x1) in enumerate(((4, 11), (2, 13), (1, 14), (1, 14), (1, 14))):
+            for x in range(x0, x1 + 1):
+                lid.putpixel((x, y), ink if x in (x0, x1) or y == 0 else hx(light if y == 1 and x < 9 else (dark if y == 4 else mid)))
+        for x, y in ((5, 2), (8, 1), (10, 2)) if k in ('sesame', 'grain') else ():
+            lid.putpixel((x, y), hx('#fff3cf' if k == 'sesame' else '#4a2a18'))
+        lid.save(os.path.join(OUT, 'burger_s_lid_%s.png' % k))
+        low = Image.new('RGBA', (16, 3))
+        for y, (x0, x1) in enumerate(((1, 14), (1, 14), (2, 13))):
+            for x in range(x0, x1 + 1):
+                low.putpixel((x, y), ink if x in (x0, x1) or y == 2 else hx(mid if y else light))
+        low.save(os.path.join(OUT, 'burger_s_bun_%s.png' % k))
+    # on the griddle, from above
+    for k in ('patty_beef', 'patty_chicken', 'patty_shrimp', 'patty_bean'):
+        dark, mid, light, _ = LAYERS[k]
+        raw = {'patty_beef': ('#b8473f', '#e27a6a'), 'patty_chicken': ('#e8c08a', '#fbe3b8'), 'patty_shrimp': ('#eaa9a0', '#fcd3c8'), 'patty_bean': ('#8fa05a', '#bccb86')}[k]
+        for state, (a, b) in {'raw': raw, 'done': (mid, light), 'burnt': ('#2a1a18', '#4a3430')}.items():
+            im = Image.new('RGBA', (12, 7))
+            for y, (x0, x1) in enumerate(((3, 8), (1, 10), (0, 11), (0, 11), (0, 11), (1, 10), (3, 8))):
+                for x in range(x0, x1 + 1):
+                    im.putpixel((x, y), ink if x in (x0, x1) or y in (0, 6) else hx(b if y <= 2 and x < 7 else a))
+            im.save(os.path.join(OUT, 'grill_%s_%s.png' % (k, state)))
+    grid(['.....#####.....', '....#wwwww#....', '....#wwwwl#....', '....#wwwwl#....', '....#wwwll#....', '.....#####.....', '......#m#......', '......#m#......', '......#m#......', '....#######....', '....#rrrrR#....', '....#######....']).save(os.path.join(OUT, 'flag_stand.png'))
+    grid(['..####################..', '.#rrrrrrrrrrrrrrrrrrrr#.', '#rrwwlwwlwwlwwlwwlwwlrr#', '#rrwlwwlwwlwwlwwlwwlwrr#', '#rRwwlwwlwwlwwlwwlwwlRr#', '#RRRRRRRRRRRRRRRRRRRRRR#', '.######################.']).save(os.path.join(OUT, 'burger_tray.png'))
+    grid(['....................', '..##################', '.#rrrrrrrrrrrrrrrrr#', '#rrwwl.##..wwlww.rr#'.replace('.', 'w'), '#rRwwwl#t#wwww#n#Rr#'.replace('..', 'ww'), '#RRRRRRRRRRRRRRRRRR#', '.##################.']).save(os.path.join(OUT, 'burger_tray_empty.png'))
+    grid(['...####...', '..#rrrr#..', '..#roor#..', '.#wwwwww#.', '.#wwwwwl#.', '.#wwwwwl#.', '..#wwwl#..', '...####...']).save(os.path.join(OUT, 'burger_sauce_cup.png'))
+
+
 def van(one, two):
     """The delivery van, driving to the left, in the colours of whoever sent it."""
     m = [['.'] * 44 for _ in range(24)]
@@ -963,6 +1095,59 @@ PROPS = {
     'tomato_cans': ((44, 24), [
         rect('w2', 1, 20, 42, 3, g='b', tone=0), *[rect('r2', 3 + 10 * i, 9, 8, 11, g='c%d' % i, tone=0) for i in range(4)], *[px(4 + 10 * i, 12, ['wwwwww', 'wgrrgw', 'wrrrrw', 'wwwwww']) for i in range(4)],
         *[rect('r2', 8 + 10 * i, 1, 8, 8, g='e%d' % i, tone=0) for i in range(3)], *[px(9 + 10 * i, 3, ['wwwwww', 'wrrrrw', 'wwwwww']) for i in range(3)]]),
+    # the burger shop
+    'till_burger': ((66, 44), [
+        rect('r2', 1, 28, 64, 14, g='front', tone=0), rect('s3', 1, 21, 64, 9, g='top', tone=0), rect('s2', 1, 33, 64, 3, g='line', tone=0, line=False),
+        rect('s0', 6, 6, 20, 14, g='pos', tone=0), rect('b2', 8, 8, 16, 9, g='scr', tone=0, line=False), rect('s1', 13, 20, 6, 4, g='foot', tone=0),
+        px(10, 10, ['ssssss..yyyy', '............', 'ssss....yyyy', '............', 'sssss..yyyyy']),
+        rect('s1', 33, 19, 28, 6, g='rack', tone=0), *[rect('s4', 34 + 9 * i, 7, 8, 9, g='flag%d' % i, tone=0) for i in range(3)], *[px(37 + 9 * i, 16, ['d', 'd', 'd', 'd']) for i in range(3)],
+        px(36, 9, ['.rr......rrr......rr..', '..r........r........r.', '..r......rrr.......rr.', '..r......r..........r.', '..r......rrr......rr..'])]),
+    'table_booth': ((52, 36), [
+        rect('r1', 1, 13, 6, 18, g='bl', tone=0), rect('r3', 1, 11, 6, 4, g='tl', tone=0), rect('r2', 1, 23, 15, 6, g='sl', tone=0), rect('s1', 3, 29, 9, 5, g='ll', tone=-1),
+        rect('r1', 45, 13, 6, 18, g='br', tone=0), rect('r3', 45, 11, 6, 4, g='tr', tone=0), rect('r2', 36, 23, 15, 6, g='sr', tone=0), rect('s1', 40, 29, 9, 5, g='lr', tone=-1),
+        rect('s1', 23, 22, 6, 12, g='leg', tone=-1), rect('s2', 13, 19, 26, 5, g='edge', tone=0), rect('s4', 13, 4, 26, 16, g='top', tone=0),
+        px(15, 6, ['.rr', '.rr', 'rrr', 'rwr', 'rrr']), px(19, 7, ['yy.', 'yy.', 'yYy', 'yyy'])]),
+    'kit_griddle': ((50, 36), [
+        rect('s1', 1, 17, 48, 17, g='front', tone=0), rect('s3', 1, 5, 48, 3, g='back', tone=0), rect('s0', 1, 7, 48, 12, g='plate', tone=0), rect('s2', 1, 18, 48, 3, g='lip', tone=0),
+        px(4, 24, ['dd....dd....dd....dd....dd....dd....dd....', 'dr....dr....dr....dr....dr....dr....dr....']), px(4, 29, ['#' * 42, 'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm'])]),
+    'kit_drawer': ((18, 36), [
+        rect('s1', 1, 9, 16, 25, g='f', tone=0), rect('s3', 1, 5, 16, 6, g='t', tone=0), rect('s2', 3, 12, 12, 9, g='d1', tone=0), rect('s2', 3, 23, 12, 9, g='d2', tone=0),
+        px(5, 15, ['oooooooo', 'rrrrrrrr']), px(6, 26, ['dddddd']), px(5, 6, ['r.y.g'])]),
+    'kit_fries': ((18, 36), [
+        rect('s1', 1, 16, 16, 18, g='front', tone=0), rect('s2', 1, 6, 16, 12, g='top', tone=0), rect('y1', 3, 9, 12, 7, g='oil', tone=0), rect('s3', 1, 2, 16, 6, g='hood', tone=0),
+        px(4, 4, ['g.r.....yy']), px(4, 21, ['rrrrrrrrrr', 'ryryryryry', 'ryryryryry', 'rrrrrrrrrr']), px(4, 29, ['dddddddddd'])]),
+    'kit_stack': ((34, 32), [
+        rect('r2', 1, 16, 32, 14, g='front', tone=0), rect('s2', 1, 21, 32, 3, g='line', tone=0, line=False), rect('s3', 1, 7, 32, 11, g='top', tone=0),
+        px(3, 8, ['dddddddddddddddddddddddddddd', 'dggeedrrrrdyyyydnnnndoooodvd', 'degggdrorrdyyyydgeggdoroodwd', 'dddddddddddddddddddddddddddd'])]),
+    'kit_tray': ((34, 30), [
+        rect('r2', 1, 14, 32, 14, g='front', tone=0), rect('s2', 1, 19, 32, 3, g='line', tone=0, line=False), rect('s4', 1, 6, 32, 10, g='top', tone=0),
+        px(27, 1, ['.www', 'wwwl', 'wrwl', 'wwwl', 'wrwl', 'wwwl'])]),
+    'tray_return': ((18, 44), [
+        rect('r1', 1, 1, 16, 41, g='f', tone=0), rect('s4', 3, 3, 12, 6, g='sign', tone=0, line=False), rect('s0', 3, 11, 12, 19, g='hole', tone=0), rect('r2', 3, 32, 12, 9, g='door', tone=0),
+        px(5, 4, ['.g.....g', 'ggg...gg', '.g.ggg.g', '...g....'][:4]), px(6, 35, ['wwwwww', '.wwww.'])]),
+    'bun_rack': ((60, 28), [
+        rect('s1', 1, 12, 58, 3, g='b1', tone=0), rect('s1', 1, 25, 58, 2, g='b2', tone=0),
+        *[ell('y1', 8 + 13 * i, 9, 5, 4, g='u%d' % i) for i in range(4)], *[ell('y1', 12 + 13 * i, 22, 5, 4, g='v%d' % i) for i in range(4)],
+        *[px(6 + 13 * i, 7, ['c..c', '..c.']) for i in range(4)]]),
+    'order_rail': ((124, 40), [
+        rect('s2', 1, 2, 122, 8, g='hood', tone=0), rect('s3', 1, 9, 122, 4, g='lip', tone=0), rect('s1', 6, 17, 112, 3, g='rail', tone=0),
+        *[rect('s4', 10 + 15 * i, 19, 9, 13 + (i * 7 % 3) * 2, g='s%d' % i, tone=0) for i in range(7)],
+        *[px(12 + 15 * i, 22, [('dddd.', 'rrr..', 'ddddd', 'gg...', 'ddd..')[(i + j) % 5] if j % 2 == 0 else '.....' for j in range(9)]) for i in range(7)]]),
+    'globe_lamp': ((16, 26), [
+        px(7, 0, ['d'] * 13), rect('s1', 5, 11, 6, 3, g='cap', tone=0), ell('y3', 8, 18, 6, 6, g='g')]),
+    'burger_sign': ((46, 30), [
+        rect('r1', 1, 1, 44, 28, g='f', tone=0), rect('b0', 3, 3, 40, 24, g='b', tone=0, line=False),
+        px(13, 5, ['....yyyyyyyyyy....', '..yy..........yy..', '.y...c...c...c..y.', '.y..............y.', '.yyyyyyyyyyyyyyyy.', '..................', 'gggggggggggggggggg', 'g..g..g..g..g..g..', '..................', '.rrrrrrrrrrrrrrrr.', '.r..............r.', '.rrrrrrrrrrrrrrrr.', '..................', '.yyyyyyyyyyyyyyyy.', '.y..............y.', '..yyyyyyyyyyyyyy..'])]),
+    'jukebox': ((32, 52), [
+        ell('w1', 16, 15, 15, 14, g='body'), rect('w1', 1, 15, 30, 35, g='body', tone=0), ell('y2', 16, 15, 11, 10, g='arch'), rect('b0', 6, 14, 20, 11, g='win', tone=0),
+        px(9, 16, ['.ddd...ddd...d', 'dddd..dddd..dd', 'ddrdd.ddydd.dd', 'dddd..dddd..dd', '.ddd...ddd...d']), rect('s2', 5, 27, 22, 5, g='keys', tone=0), px(7, 29, ['r.r.y.y.g.g.b.b.b.']),
+        px(6, 35, ['rr..yyyyyyyy..rr', 'rr..y.y..y.y..rr', 'rr..y..yy..y..rr', 'rr..y..yy..y..rr', 'rr..y.y..y.y..rr', 'rr..yyyyyyyy..rr', 'rr............rr', 'rr............rr'])]),
+    'drink_fountain': ((34, 54), [
+        rect('s1', 1, 30, 32, 22, g='base', tone=0), rect('s3', 1, 26, 32, 6, g='top', tone=0), rect('r2', 3, 3, 28, 24, g='body', tone=0), rect('s4', 5, 5, 24, 6, g='sign', tone=0, line=False), rect('s0', 5, 14, 24, 12, g='bay', tone=0),
+        px(7, 6, ['.dd...yy...oo...gg..', 'dddd.yyyy.oooo.gggg.', 'dddd.yyyy.oooo.gggg.', '.dd...yy...oo...gg..']), px(8, 15, ['m....m....m....m', 'm....m....m....m', '................', '.....ww.........', '....wwww........', '....wDDw........', '....wDDw........', '.....ww.........']),
+        px(4, 36, ['ww.ww.ww.ww.ww.ww.ww.ww.ww', 'll.ll.ll.ll.ll.ll.ll.ll.ll'])]),
+    'cactus': ((20, 40), [
+        rect('r2', 4, 27, 12, 11, g='pot', tone=0), rect('r3', 3, 25, 14, 4, g='rim', tone=0), rect('g2', 7, 5, 6, 21, g='c', tone=0), rect('g2', 2, 11, 5, 4, g='a1', tone=0), rect('g2', 1, 7, 4, 7, g='a1', tone=0), rect('g2', 13, 14, 5, 4, g='a2', tone=0), rect('g2', 15, 9, 4, 8, g='a2', tone=0), px(8, 3, ['.pp.', 'pppp'])]),
     # the electronics shop
     'till_tech': ((60, 40), [
         rect('s3', 2, 15, 56, 23, g='front', tone=0), rect('b0', 2, 33, 56, 5, g='kick', tone=-1), rect('b2', 2, 30, 56, 2, g='glow', tone=0, line=False), rect('s4', 1, 10, 58, 7, g='top', tone=0),
@@ -1193,6 +1378,21 @@ def tiles():
             d.rectangle([max(x, 0), 11 + r * 4, min(x + 6, 15), 13 + r * 4], fill=hx('#bd5f45')); d.line([max(x, 0), 11 + r * 4, min(x + 6, 15), 11 + r * 4], fill=hx('#d17a5b'))
     im.save(os.path.join(OUT, 'tile_bar_pizza.png'))
 
+    # the burger shop: cream over teal boards with a steel band, a black and white floor, a red counter with a steel edge
+    def diner_wall(d):
+        d.rectangle([0, 0, 31, 31], fill=hx('#fbf1da')); d.rectangle([0, 0, 31, 1], fill=hx('#cdb98c'))
+        d.rectangle([0, 15, 31, 27], fill=hx('#3f9c98')); d.rectangle([0, 13, 31, 14], fill=rgba('s2')); d.rectangle([0, 13, 31, 13], fill=rgba('s4')); d.rectangle([0, 15, 31, 15], fill=hx('#2b706e'))
+        for x in range(0, 32, 4):
+            d.line([x, 16, x, 26], fill=hx('#348682')); d.line([x + 1, 16, x + 1, 26], fill=hx('#5bb3ae'))
+        d.rectangle([0, 27, 31, 27], fill=hx('#24504e'))
+    tile('wall_burger', 'w4', diner_wall)
+    tile('diner_check', 's3', checker('#f4eee0', '#b3adbd', '#fbf7ee', '#a49eb0'))
+    im = Image.new('RGBA', (16, 24))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 23], fill=rgba('ink')); d.rectangle([0, 1, 15, 8], fill=rgba('s3')); d.rectangle([0, 1, 15, 1], fill=rgba('s4')); d.rectangle([0, 7, 15, 8], fill=rgba('s2')); d.rectangle([0, 10, 15, 22], fill=rgba('r2'))
+    d.rectangle([0, 14, 15, 16], fill=rgba('s2')); d.rectangle([0, 14, 15, 14], fill=rgba('s4')); d.rectangle([0, 21, 15, 22], fill=rgba('r1'))
+    im.save(os.path.join(OUT, 'tile_bar_burger.png'))
+
     # the café: white wall over deep green boards, pale boards on the floor, brick-laid tiles and a green counter behind the bar
     def cafe_wall(d):
         d.rectangle([0, 0, 31, 31], fill=hx('#f6efe0')); d.rectangle([0, 0, 31, 1], fill=hx('#cbb994'))
@@ -1262,7 +1462,7 @@ def main():
         grid(r).save(os.path.join(OUT, 'icon_%s.png' % k))
     for k, r in EMOTES.items():
         grid(r).save(os.path.join(OUT, 'emote_%s.png' % k))
-    characters(); tiles(); bubble(); dishes(); bread(); pies(); props()
+    characters(); tiles(); bubble(); dishes(); bread(); pies(); burgers(); props()
     building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
     building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
     building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))

@@ -502,7 +502,7 @@ func _finish(who: Dictionary, task: Dictionary) -> void:
 				todo = h["cups"] + todo
 				who["hands"] = {}
 		"pickup", "shelve":
-			var out: Array = h.get("cups", []).filter(func(c): return _team(c["team"]).get("takeout", false)) if who == me and task["id"] == "pickup" else h.get("cups", [])
+			var out: Array = h.get("cups", []).filter(func(c): return _team(c["team"]).get("takeout", false)) if is_same(who, me) and task["id"] == "pickup" else h.get("cups", [])
 			plates.append_array(out)
 			var rest: Array = h.get("cups", []).filter(func(c): return not out.has(c))
 			who["hands"] = {} if rest.is_empty() else {"kind": "drinks", "cups": rest}

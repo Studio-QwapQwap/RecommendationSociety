@@ -6,6 +6,8 @@ class_name Eatery
 ## This is the chicken shop, and also what every kind of restaurant shares: Cafe extends it. Whoever is not a
 ## restaurant asks Diner.here, the one that is running.
 
+var order_first := false # guests order at the counter and look for a seat afterwards
+
 signal team_came(team: Dictionary)
 signal must_choose(team: Dictionary) # their AI's favourite is not on our menu: the shopkeeper suggests something
 signal delivered(goods: Array) # [[ingredient id, how many]]
@@ -60,7 +62,7 @@ func _ready() -> void:
 
 ## The restaurant of this kind, null for a shop.
 func of(kind: String) -> Eatery:
-	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza"}.get(kind, "")
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger"}.get(kind, "")
 	return get_node("/root/" + place) if place != "" else null
 
 
@@ -119,6 +121,29 @@ func _owners(rng: RandomNumberGenerator) -> Array:
 		owners[i] = owners[j]
 		owners[j] = t
 	return owners
+
+
+## The three brands the AIs name most stand for places whose taste the first ingredients can already make. A place that is
+## not in this town at all ("far") keeps the last brand to itself.
+func _early_owners(rng: RandomNumberGenerator) -> Array:
+	var first: Array = []
+	var later: Array = []
+	for r in book["rivals"]:
+		if not r.has("far"):
+			(first if int(r["from_day"]) == 1 else later).append(r["id"])
+	_shuffle(first, rng)
+	while first.size() > 3:
+		later.append(first.pop_back())
+	_shuffle(later, rng)
+	return first + later + book["rivals"].filter(func(r): return r.has("far")).map(func(r): return r["id"])
+
+
+func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(list.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var t = list[i]
+		list[i] = list[j]
+		list[j] = t
 
 
 func _townspeople() -> Array:
@@ -675,7 +700,7 @@ func special(d: Dictionary) -> Dictionary:
 ## Two things that do not go together: {"words"} or {}.
 func odd(d: Dictionary) -> Dictionary:
 	for pair in book.get("odd", {}).get("pairs", []):
-		if pair["sauce"] == d.get("sauce", "") and pair["topping"] == d.get("topping", ""):
+		if pair.keys().all(func(k): return k == "words" or pair[k] == d.get(k, "")):
 			return pair
 	return {}
 
@@ -903,6 +928,36 @@ func _guests() -> Array:
 	return out
 
 
+## Who comes along: neighbours who have no visit of their own today, then people from further away.
+func _with_company(out: Array) -> Array:
+	var busy := {}
+	for t in out:
+		busy[t["citizen_id"]] = true
+	var others: Array = GameState.data["citizens"].map(func(c): return c["id"]).filter(func(id): return not busy.has(id))
+	for i in range(GameState.data["citizens"].size(), 34):
+		others.append("cit-%d" % i)
+	for t in out:
+		var who := str(t["citizen_id"])
+		var roll := GameState._daily_roll("how many", who)
+		var n := 0
+		for chance in book["team_size"]:
+			n += 1
+			roll -= float(chance)
+			if roll <= 0.0:
+				break
+		t["people"] = [who]
+		t["tastes"] = [t["archetype"]]
+		while t["people"].size() < n and not others.is_empty():
+			var id := str(others.pop_front())
+			var known := GameState.find_citizen(id)
+			t["people"].append(id)
+			t["tastes"].append(known["archetype"] if not known.is_empty() else GameState.ARCHETYPES[int(GameState._daily_roll("taste", id) * GameState.ARCHETYPES.size())])
+		t["friend"] = t["people"][1] if t["people"].size() > 1 else ""
+		if str(t["hello"]).ends_with(" 자리 있나요?") and not order_first:
+			t["hello"] = "여기 %s 자리 있나요?" % ["한 명", "두 명", "세 명", "네 명"][t["people"].size() - 1]
+	return out
+
+
 func greeting(c: Dictionary) -> String:
 	var memory: Dictionary = c.get("memory", {})
 	if memory.is_empty() and not hq().is_empty() and asked_ai(c).get("rival", "") == hq()["id"]:
@@ -916,6 +971,8 @@ func greeting(c: Dictionary) -> String:
 			return "지난번엔 좀 아쉬웠어요."
 		"waited":
 			return "오늘은 오래 안 기다리겠죠?"
+	if order_first:
+		return ["여기서 주문하면 되죠?", "냄새가 길까지 나던데요!", "뭐가 맛있어요?"][int(GameState._daily_roll("hello", str(c["id"])) * 2.99)]
 	return "여기 %s 자리 있나요?" % ("두 명" if GameState._daily_roll("alone", str(c["id"])) >= 0.4 else "한 명")
 
 
@@ -1151,7 +1208,7 @@ func _task(id: String, at: String, label: String, secs: float, team: String = ""
 
 
 func _taken(id: String, at: String, who: Dictionary) -> bool:
-	var other := cook if who == me else me
+	var other := me if is_same(who, cook) else cook
 	return other["work"].get("id", "") == id and at in ["", other["work"]["at"]]
 
 
@@ -1307,7 +1364,7 @@ func _finish(who: Dictionary, task: Dictionary) -> void:
 					_use(part)
 			var plate := {"menu": h["menu"], "cooked": h["cooked"], "t": 0.0}
 			# The cook leaves it on the pass; the shopkeeper can walk on with it
-			if who == cook:
+			if is_same(who, cook):
 				plates.append(plate)
 				who["hands"] = {}
 			else:

@@ -48,6 +48,7 @@ var title_screen: TitleScreen
 var office_pc: OfficePcModal
 var dialogue_box: DialogueBox
 var pie_picker: PiePicker
+var stack_picker: StackPicker
 var source_sheet: SourceSheet
 var checkout_pos: CheckoutPosModal
 var shelf_modal: ShelfModal
@@ -90,8 +91,8 @@ func _ready() -> void:
 	GameState.checkout_queue_changed.connect(_refresh_hud)
 	GameState.toast_emitted.connect(_show_toast)
 	GameState.day_closed.connect(_show_receipt)
-	for place in [Diner, Cafe, Bakery, Pizza]:
-		place.must_choose.connect(func(team): pie_picker.open(team) if team.get("split", false) else dialogue_box.show_suggest(team))
+	for place in [Diner, Cafe, Bakery, Pizza, Burger]:
+		place.must_choose.connect(func(team): stack_picker.open(team["stack"]) if team.has("stack") else pie_picker.open(team) if team.get("split", false) else dialogue_box.show_suggest(team))
 
 	# Check for automated live GUI capture flags
 	for arg in OS.get_cmdline_user_args():
@@ -116,7 +117,7 @@ func _listen_to_world() -> void:
 ## A restaurant has another floor and another office than a shop. Call before starting or loading one.
 func _use_world(sector: String) -> void:
 	var diner := Diner.of(sector) != null
-	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld, Pizza.sector: PizzaWorld, "electronics": GadgetWorld}.get(sector, ShopWorld)
+	var kind: Script = {Diner.sector: DinerWorld, Cafe.sector: CafeWorld, Bakery.sector: BakeryWorld, Pizza.sector: PizzaWorld, Burger.sector: BurgerWorld, "electronics": GadgetWorld}.get(sector, ShopWorld)
 	if world.get_script() == kind:
 		return
 	GameState.data = {}
@@ -149,9 +150,9 @@ func _process(delta: float) -> void:
 	hud_container.visible = not title_screen.visible and not ending_screen.visible
 	_show_guide()
 	_place_chip()
-	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or pie_picker.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible or source_sheet.visible
+	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or pie_picker.visible or stack_picker.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible or source_sheet.visible
 	world.set_input_blocked(any_modal)
-	GameState.modal_paused = any_modal
+	GameState.modal_paused = any_modal and not stack_picker.live()
 
 
 func _show_guide() -> void:
@@ -243,7 +244,7 @@ func _fit() -> void:
 	build_bar.offset_top = -38 if small else 54
 	build_bar.offset_bottom = -38 if small else 100
 	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(460, 0 if small else 360))
-	for screen in [title_screen, office_pc, dialogue_box, pie_picker, checkout_pos, ending_screen, source_sheet]:
+	for screen in [title_screen, office_pc, dialogue_box, pie_picker, stack_picker, checkout_pos, ending_screen, source_sheet]:
 		screen.fit()
 	if shelf_modal.visible:
 		shelf_modal.refresh()
@@ -309,9 +310,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				checkout_pos.close_modal()
 			elif GameState.build_mode != "none":
 				GameState.set_build_mode("none")
-		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible:
+		elif event.keycode == KEY_B and not GameState.is_open and not office_pc.visible and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible and not stack_picker.visible:
 			GameState.set_build_mode("move" if GameState.build_mode == "none" else "none")
-		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible:
+		elif (event.keycode == KEY_TAB or event.keycode == KEY_P) and not checkout_pos.visible and not shelf_modal.visible and not dialogue_box.visible and not pie_picker.visible and not stack_picker.visible:
 			if office_pc.visible:
 				office_pc.close_modal()
 			elif world.pc_available():
@@ -576,6 +577,8 @@ func _build_modals() -> void:
 	ui_root.add_child(dialogue_box)
 	pie_picker = PiePicker.new()
 	ui_root.add_child(pie_picker)
+	stack_picker = StackPicker.new()
+	ui_root.add_child(stack_picker)
 
 	checkout_pos = CheckoutPosModal.new()
 	ui_root.add_child(checkout_pos)

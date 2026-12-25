@@ -116,6 +116,63 @@ func get_pie_texture(cells: Array, size: String, state: String = "good", eaten: 
 	return _cache[key]
 
 
+## A burger from the side: a bun, then whatever was put on it, from the bottom up, and the lid. room: how big the picture
+## is, with the burger standing on its lower edge; as big as the burger when left out.
+func get_burger_texture(layers: Array, size: String, lid: bool, room: Vector2i = Vector2i.ZERO) -> Texture2D:
+	var key := "burger_%s_%s_%s_%s" % [size, lid, str(layers), room]
+	if not _cache.has(key):
+		var strips: Array = []
+		var bun := "sesame"
+		for id in layers:
+			if str(id).begins_with("bun_"):
+				bun = str(id).trim_prefix("bun_")
+				strips.push_front(_image("burger_%s_bun_%s" % [size, bun]))
+			else:
+				strips.append(_image("burger_%s_%s" % [size, id]))
+		if lid:
+			strips.append(_image("burger_%s_lid_%s" % [size, bun]))
+		var over := 4 if size == "l" else 0
+		var high: int = strips.reduce(func(n, s): return n + s.get_height() - over, over)
+		var w: int = strips[0].get_width() if room.x == 0 else room.x
+		var img := _make_img(w, maxi(high, room.y))
+		var y := img.get_height() - (4 if room.y > 0 else 0)
+		if room.y > 0 and high > room.y - 4: # a tower too high for the window is pressed together
+			over += ceili((high - room.y + 4) / float(strips.size()))
+		for s in strips:
+			y -= s.get_height()
+			img.blend_rect(s, Rect2i(Vector2i.ZERO, s.get_size()), Vector2i((w - s.get_width()) / 2, y))
+			y += over
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
+## A tray with somebody's burgers in front, and fries and drinks behind them.
+func get_tray_texture(burgers: Array, more: Array) -> Texture2D:
+	var key := "tray_%s_%s" % [str(burgers), str(more)]
+	if not _cache.has(key):
+		var img := _make_img(28, 27)
+		var tray := _image("burger_tray")
+		img.blend_rect(tray, Rect2i(Vector2i.ZERO, tray.get_size()), Vector2i(2, 20))
+		for i in range(more.size()):
+			var one := _image("ing_" + str(more[i]))
+			img.blend_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i(9 if more.size() == 1 else roundi(1.0 + 16.0 * i / (more.size() - 1)), 5))
+		for i in range(burgers.size()):
+			var one: Image = get_burger_texture(burgers[i], "s", true).get_image()
+			img.blend_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i(6 if burgers.size() == 1 else roundi(12.0 * i / (burgers.size() - 1)), 25 - one.get_height()))
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
+## A picture some times as big, for buttons.
+func get_big_texture(sprite_name: String, zoom: int) -> Texture2D:
+	var key := "big_%d_%s" % [zoom, sprite_name]
+	if not _cache.has(key):
+		var img: Image = _image(sprite_name).duplicate()
+		img.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
+		_cache[key] = _to_tex(img)
+	return _cache[key]
+
+
 ## One loaf: its dough, what is in it, and how it was baked ("raw", "good", "brown", "burnt").
 func get_bread_texture(dough: String, filling: String, state: String = "good") -> Texture2D:
 	var key := "bread_%s_%s_%s" % [dough, filling, state]

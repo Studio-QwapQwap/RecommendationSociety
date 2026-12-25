@@ -63,6 +63,7 @@ const WAYS := {
 	"chicken_hq": {"trend": 0.31, "trust": 0.48, "expert": 0.36}, # expert: anything on the head office's board that made somebody very happy
 	"coffee": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 	"pizza": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
+	"burger": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"bakery": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 

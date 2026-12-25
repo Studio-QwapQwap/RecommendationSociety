@@ -13,6 +13,7 @@ var setup := false
 var cafe := false
 var bakery := false
 var pizza := false
+var burger := false
 var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
@@ -42,6 +43,8 @@ func _ready() -> void:
 			setup = true
 		elif a == "--bakery":
 			bakery = true
+		elif a == "--burger":
+			burger = true
 		elif a == "--pizza":
 			pizza = true
 		elif a == "--cafe":
@@ -53,14 +56,14 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
+	main.title_screen.start_new_shop_requested.emit("burger" if burger else "pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 버거" if burger else "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
 	if setup:
 		await _set_up()
 	Diner.here.skip_setup()
 	add_child(watch)
 	watch.world = main.world
-	_check(main.world is PizzaWorld if pizza else main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
+	_check(main.world is BurgerWorld if burger else main.world is PizzaWorld if pizza else main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
 	await _shot("00_morning")
 	for tab in ["hq", "dough", "food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
@@ -109,13 +112,15 @@ func _set_up() -> void:
 					main.pie_picker._on_tip()
 					await _shot("s2_pie2")
 					main.pie_picker._on_ok()
+				if main.stack_picker.visible:
+					await _stack("s2_")
 				if main.guide_panel.visible:
 					await _once("s2_" + str(main.world.guide_step().get("id", "")))
 				if Diner.here.me["work"].is_empty() and not main.world.player.has_move_target:
 					var jobs: Array = main.world.actions()
 					if not jobs.is_empty():
 						main.world.do_task(jobs[0])
-			_check(gs.data["layout"]["objects"].size() < 9 and Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
+			_check((burger or gs.data["layout"]["objects"].size() < 9) and Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
 			_check(int(gs.data["cash"]) == cash and str(Diner.here.kept()["pantry"]) == stock and gs.find_citizen("cit-next-door").is_empty(), "practice costs and earns nothing")
 			await _shot("s3_after")
 	_check(Diner.here.setup_step() == "pc", "the order PC is next")
@@ -146,6 +151,16 @@ func _new_dish() -> void:
 		_check(main.office_pc.tasters.size() == 3, "three people taste the new bread")
 		await _shot("0_lab2")
 		_check(Bakery.put_on_menu(like, "앙버터빵", ""), "a new bread takes the empty line")
+		return
+	if burger:
+		var like := {"bun": "sesame", "patty": "beef", "sauce": "chili", "topping": "cheese"}
+		var had: int = Burger.warm("patty_beef") + Burger.left("patty_beef")
+		main.office_pc.trial = like
+		main.office_pc.tasters = Burger.try_out(like)
+		main.office_pc.refresh()
+		_check(main.office_pc.tasters.size() == 3 and Burger.left("patty_beef") == had - 1, "three people taste a new burger")
+		await _shot("0_lab2")
+		_check(Burger.put_on_menu(like, "매콤 치즈버거", ""), "a new burger takes the empty line")
 		return
 	if pizza:
 		var like := {"dough": "thin", "sauce": "tomato", "topping": "mushroom"}
@@ -179,6 +194,36 @@ func _new_dish() -> void:
 	await _shot("0_rename")
 
 
+## A burger in the window: as the slip says, one tap after the other. A beginner forgets something now and then.
+func _stack(name: String) -> void:
+	var pick: StackPicker = main.stack_picker
+	var b: Dictionary = pick._burger()
+	await _once(name + "stack")
+	if not b["changes"].is_empty():
+		await _once(name + "stack_" + str(b["changes"][0]["kind"]))
+	if pick._far():
+		await _once(name + "stack_far")
+	if pick.heart_btn.visible and b["changes"].is_empty():
+		await _once(name + "heart")
+		pick._on_heart()
+	var guard := 0
+	while pick.visible and pick.next_layer() != "" and guard < 14:
+		guard += 1
+		if beginner and randf() < 0.06:
+			break
+		pick._put(pick.next_layer())
+		await _wait(react * 0.5)
+	if not pick.visible:
+		return
+	if pick._want()["aside"] and not (beginner and randf() < 0.2):
+		pick._on_aside()
+	await _once(name + "stack_done")
+	await _wait(react * 0.5)
+	pick._on_ok()
+	if pick.visible:
+		pick.close()
+
+
 func _day(day: int) -> void:
 	var gs := GameState
 	var world: DinerWorld = main.world
@@ -190,9 +235,12 @@ func _day(day: int) -> void:
 	_check(gs.is_open, "day %d opens by walking to the door" % day)
 	guard = 0
 	var idle := 0.0
+	var still := 0.0
 	var reopened := false
 	while gs.is_open and guard < 5000:
 		guard += 1
+		if burger and guard % 150 == 0 and "--debug" in OS.get_cmdline_user_args():
+			print("DBG d%d t%d paused %s stacking %s pick %s move %s jobs %s line %s open %s stock %s drawer %s menu %d" % [day, Diner.here.seconds, gs.modal_paused, Burger.stacking, main.stack_picker.visible, world.player.has_move_target, world.actions().map(func(j): return j["id"]), Burger.line().map(func(t): return [t["phase"], t.get("at_counter", false), int(t["t"])]), Burger._open_burgers().map(func(b): return [b["menu"], b["state"]]), Burger.book["ingredients"].map(func(x): return [x["id"], Burger.left(x["id"])]).filter(func(x): return x[1] > 0), Burger.drawer.size(), gs.data.get("today", {}).get("lost_to_menu", -1)])
 		if guard % 1000 == 0:
 			print("  .. %d s, day clock %d, me %s, cook %s" % [guard / 10, Diner.here.seconds, Diner.here.me, Diner.here.cook])
 		await _wait(0.1)
@@ -221,6 +269,24 @@ func _day(day: int) -> void:
 				pick.refresh()
 				pick._on_ok()
 			continue
+		if main.stack_picker.visible:
+			await _stack("4_")
+			continue
+		if burger:
+			if Burger.grills.values().any(func(g): return g.any(func(p): return Burger.patty_state(p) == "flip")):
+				await _once("6_flip")
+			if Burger.grills.values().any(func(g): return g.any(func(p): return Burger.patty_state(p) == "good")):
+				await _once("6_good")
+			if Burger.line().size() > 2:
+				await _once("8_line")
+			if Burger.returned > 3:
+				await _once("8_trays")
+			if Burger.teams.any(func(x): return x.get("carries", false)):
+				await _once("8_carry")
+			if Burger.me["hands"].has("team"):
+				await _once("7_tray")
+			if Burger.teams.any(func(x): return x["phase"] == "eat" and x["people"].size() == 3):
+				await _once("5_eat3")
 		if pizza:
 			if Pizza.fryers.values().any(func(f): return f.any(func(x): return x["turn"] < 0 and x["t"] > 7.0)):
 				await _once("6_turn")
@@ -249,7 +315,7 @@ func _day(day: int) -> void:
 				await _once("8_line")
 		if cafe and Cafe.plates.size() > 1:
 			await _once("7_pickup")
-		if Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
+		if not burger and Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
 			await _once("6_golden")
 		if str(Diner.here.me["hands"].get("kind", "")) == "plate":
 			await _once("7_plate")
@@ -264,11 +330,17 @@ func _day(day: int) -> void:
 			await _reopen()
 			world = main.world
 			watch.world = world
+		still = 0.0 if not Diner.here.me["work"].is_empty() or world.actions().is_empty() else still + 0.1
+		if still > 15.0: # there is work and nothing gets done
+			still = -9999.0
+			_check(false, "the shopkeeper never stands still")
+			print("STILL me %s at %s moving %s jobs %s paused %s kept %s" % [Diner.here.me, world.player.position, world.player.has_move_target, world.actions(), gs.modal_paused, Burger.stacking])
+			await _shot("98_still%d" % day)
 		if Diner.here.me["work"].is_empty() and not world.player.has_move_target:
 			idle += 0.1
 			var jobs: Array = world.actions()
 			if with_cook:
-				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "side", "pull", "brew", "stretch", "top", "bake", "turn", "wood", "cut"])
+				jobs = jobs.filter(func(j): return not j["id"] in ["coat", "lift", "side", "pull", "brew", "stretch", "top", "bake", "turn", "wood", "cut", "smash", "flip", "fries", "stack"] or j["label"].contains("직접"))
 			if idle >= react and not jobs.is_empty():
 				idle = 0.0
 				world.do_task(jobs.pick_random() if beginner else jobs[0])
@@ -284,6 +356,8 @@ func _day(day: int) -> void:
 	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.here.seconds, r["news"]])
 	if bakery:
 		print("     buns %d over %d unbaked %d soldout %d missed %d bell %d bargain %d ai %d revenue %d goods %d by %s" % [r["buns"], r["over"], r["unbaked"], r["sold_out"], r["missed"], r["bell"], r["bargain"], r["ai_sales"], r["gross_revenue"], r["goods_cost"], Bakery.kept()["past"]])
+	if burger:
+		print("     burgers %d exact %d sides %d drinks %d ai %d revenue %d goods %d" % [r["burgers"], r["exact"], r["sides"], r["drinks"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	if cafe:
 		print("     cups %d extra %d takeout %d desserts %d case/seat %d ai %d revenue %d goods %d" % [r["cups"], r["extra"], r["takeout"], r["desserts"], r["lost_to_case"] + r["lost_to_seat"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	await _wait(0.5)
@@ -354,7 +428,7 @@ func _find_help() -> void:
 
 func _grow() -> void:
 	var data := GameState.data
-	for want in [["kit_machine", 7, 3], ["table_set", 6, 7], ["seat_outlet", 26, 3]]:
+	for want in [["kit_machine", 7, 3], ["table_set", 6, 7], ["seat_outlet", 26, 3]] if cafe else [["kit_drawer", 7, 0], ["table_set", 6, 7], ["table_set", 11, 7]]:
 		var cost := int(FurnitureCatalog.find(want[0])["cost"])
 		if int(data["cash"]) > cost + 350000 and not data["layout"]["objects"].any(func(o): return o["tx"] == want[1] and o["ty"] == want[2]):
 			data["cash"] = int(data["cash"]) - cost
@@ -362,6 +436,8 @@ func _grow() -> void:
 			GameState.layout_changed.emit()
 			print("BOUGHT ", want[0])
 			break
+	if not cafe:
+		return
 	# The drink the least pleased kind of guest would like best
 	while Cafe.kept()["menu"].size() < Cafe.menu_room():
 		var best := {}

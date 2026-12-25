@@ -7,6 +7,7 @@ extends "res://tests/play_phone.gd"
 var cafe := "--cafe" in OS.get_cmdline_user_args()
 var bakery := "--bakery" in OS.get_cmdline_user_args()
 var pizza := "--pizza" in OS.get_cmdline_user_args()
+var burger := "--burger" in OS.get_cmdline_user_args()
 var chain := "--chain" in OS.get_cmdline_user_args()
 
 
@@ -18,7 +19,7 @@ func _play() -> void:
 	var gs := GameState
 	_check(UiStyle.compact, "phone layout is on (%s)" % UiStyle.screen())
 	await _press("새 가게 열기")
-	await _press(gs.SECTORS["pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
+	await _press(gs.SECTORS["burger" if burger else "pizza" if pizza else "bakery" if bakery else ("coffee" if cafe else "chicken")]["name_ko"])
 	if chain:
 		await _press("프랜차이즈 가맹")
 		await _shot("00_chains")
@@ -29,7 +30,7 @@ func _play() -> void:
 		await _shot("02_replace")
 		await _press("지우고 새 가게 열기")
 	await _wait(0.4)
-	_check(Diner.on() and Diner.here == (Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
+	_check(Diner.on() and Diner.here == (Burger if burger else Pizza if pizza else Bakery if bakery else (Cafe if cafe else Diner)), "the shop opened")
 	await _shot("02_shop")
 	if Diner.here.setup_step() != "":
 		await _set_up()
@@ -84,6 +85,22 @@ func _serve_until_closed() -> void:
 			if pick.ok_btn.disabled:
 				await _press("통판")
 			await _press("이렇게 구울게요")
+			continue
+		if main.stack_picker.visible:
+			var pick: StackPicker = main.stack_picker
+			await _wait(0.1)
+			await _once("08_stack")
+			if not Rect2(Vector2.ZERO, UiStyle.screen()).grow(1.0).encloses(pick.frame.get_global_rect()):
+				_check(false, "the stacking window fits: %s" % pick.frame.get_global_rect())
+			var n := 0
+			while pick.visible and pick.next_layer() != "" and n < 14:
+				n += 1
+				await _press(pick._short(pick.next_layer()))
+			if pick.visible and pick._want()["aside"]:
+				await _press("소스 따로")
+			await _once("08_stack_done")
+			if pick.visible:
+				await _press("뚜껑 덮기")
 			continue
 		if main.guide_panel.visible:
 			var step: Dictionary = main.world.guide_step()
