@@ -131,6 +131,8 @@ func _changed(to: String) -> void:
 				bubble.visible = false
 		"eat":
 			var mood := Diner.here.verdict(team)
+			if nth < 2 and Diner.here.party(team).size() > 2: # beside the head: somebody sits behind
+				bubble.position = Vector2(_side() * 21.0, -18.0)
 			_say({"happy": "emote_heart", "okay": "emote_note", "meh": "emote_dots", "sad": "emote_sad"}[mood])
 			timer = 2.2
 			if mood == "happy":
@@ -138,6 +140,7 @@ func _changed(to: String) -> void:
 		"pay":
 			sitting = false
 			bubble.visible = false
+			bubble.position = Vector2(0, -38)
 			path_goal = Vector2.INF
 		"leave":
 			var stands := sitting

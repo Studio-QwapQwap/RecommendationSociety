@@ -253,6 +253,8 @@ func _build_order_tab() -> void:
 	content_box.add_child(info)
 
 	var goods := _corner_items()
+	if GameState.is_measured_shop():
+		il.text += "\n" + GenRankData.kept_words(GameState.corner_of(goods[0]))
 	var low := GameState.running_low(goods)
 	if low.size() > 1:
 		var all := Button.new()

@@ -502,6 +502,8 @@ func _build_market_tab() -> void:
 			, false, one != q)
 	var note := "질문: \"%s\"\nGenRank.com · %s 주차 · %s · %s" % [q["text"], GameState.data["active_edition_week"], GameState.data["active_methodology"], GameState.data_label()]
 	note += "\n가게 이름과 맛은 모두 게임이 지어낸 것이고, 순위만 AI가 실제로 한 답을 옮겨 계산했습니다. 손님이 AI에게 물었다면 이 순위에 있는 맛을 찾습니다." if GameState.data_label() == "실제 데이터" else "\n지어낸 순위입니다. 실제 AI의 답이 아닙니다."
+	if GameState.data_label() == "실제 데이터":
+		note += "\n" + GenRankData.kept_words(GenRankData.FILES.find_key(str(GameState.data["sector_id"])))
 	_text(_card("#ffe3a8"), note, 12, "#5b3426")
 	var list := Diner.here.ranking_for(q["slug"])
 	for i in range(list.size()):

@@ -252,6 +252,31 @@ func names() -> Dictionary:
 	return _names
 
 
+## How often an AI, asked the same again a week later, still had one of its first places: [kept, asked again].
+## Real answers only; why a first place changes cannot be told from them.
+func kept_firsts(corner: String) -> Array:
+	var kept := 0
+	var again := 0
+	for c in names()["corners"]:
+		if c["id"] != corner:
+			continue
+		for slug in c["said"]:
+			for s in AI_SURFACES:
+				var before: Array = []
+				for w in c["weeks"]:
+					var now: Array = c["said"][slug].get(w, {}).get(s["id"], []).filter(func(p): return int(p[1]) == 1).map(func(p): return p[0])
+					if not before.is_empty() and not now.is_empty():
+						again += 1
+						kept += 1 if now.any(func(n): return before.has(n)) else 0
+					before = now
+	return [kept, again]
+
+
+func kept_words(corner: String) -> String:
+	var k := kept_firsts(corner)
+	return "같은 AI에게 다음 주에 다시 물었을 때, 1위가 그대로였던 건 %d번 중 %d번이에요 (%d%%). AI의 1위만 보고 많이 사 두면 남을 수 있어요." % [k[1], k[0], roundi(100.0 * k[0] / maxf(1.0, k[1]))]
+
+
 func look_for_new_weeks(folder: String) -> void:
 	var news = await _get_json(folder + "weeks.json")
 	if not (news is Dictionary and news.get("latest") is String):
