@@ -16,6 +16,7 @@ var pizza := false
 var burger := false
 var tteok := false
 var hair := false
+var gym := false
 var chain := "" # signs with the chain on this place of the list
 var grow := false # spends on a second machine, a table and new drinks when there is money for it
 var beginner := false
@@ -47,6 +48,8 @@ func _ready() -> void:
 			bakery = true
 		elif a == "--burger":
 			burger = true
+		elif a == "--gym":
+			gym = true
 		elif a == "--hair":
 			hair = true
 		elif a == "--tteok":
@@ -62,14 +65,14 @@ func _ready() -> void:
 	await _wait(0.3)
 	var gs := GameState
 	seed(start_seed)
-	main.title_screen.start_new_shop_requested.emit("hair" if hair else "tteok" if tteok else "burger" if burger else "pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 미용실" if hair else "쾁쾁 분식" if tteok else "쾁쾁 버거" if burger else "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
+	main.title_screen.start_new_shop_requested.emit("gym" if gym else "hair" if hair else "tteok" if tteok else "burger" if burger else "pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 헬스장" if gym else "쾁쾁 미용실" if hair else "쾁쾁 분식" if tteok else "쾁쾁 버거" if burger else "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
 	await _wait(0.3)
 	if setup:
 		await _set_up()
 	Diner.here.skip_setup()
 	add_child(watch)
 	watch.world = main.world
-	_check(main.world is HairWorld if hair else main.world is TteokWorld if tteok else main.world is BurgerWorld if burger else main.world is PizzaWorld if pizza else main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
+	_check(main.world is GymWorld if gym else main.world is HairWorld if hair else main.world is TteokWorld if tteok else main.world is BurgerWorld if burger else main.world is PizzaWorld if pizza else main.world is BakeryWorld if bakery else (main.world is CafeWorld if cafe else main.world is DinerWorld), "the restaurant has its own floor")
 	await _shot("00_morning")
 	for tab in ["hq", "dough", "food", "menu", "lab", "market", "people", "staff", "decor"]:
 		main.office_pc.open_modal(tab)
@@ -122,13 +125,14 @@ func _set_up() -> void:
 					await _stack("s2_")
 				await _tteok("s2_")
 				await _hair("s2_")
+				await _gym("s2_")
 				if main.guide_panel.visible:
 					await _once("s2_" + str(main.world.guide_step().get("id", "")))
 				if Diner.here.me["work"].is_empty() and not main.world.player.has_move_target:
 					var jobs: Array = main.world.actions()
 					if not jobs.is_empty():
 						main.world.do_task(jobs[0])
-			_check((burger or tteok or hair or gs.data["layout"]["objects"].size() < 9) and Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
+			_check((burger or tteok or hair or gym or gs.data["layout"]["objects"].size() < 9) and Diner.here.kept()["setup"]["practiced"], "the practice meal ends by itself")
 			_check(int(gs.data["cash"]) == cash and str(Diner.here.kept()["pantry"]) == stock and gs.find_citizen("cit-next-door").is_empty(), "practice costs and earns nothing")
 			await _shot("s3_after")
 	_check(Diner.here.setup_step() == "pc", "the order PC is next")
@@ -169,6 +173,15 @@ func _new_dish() -> void:
 		_check(main.office_pc.tasters.size() == 3 and Burger.left("patty_beef") == had - 1, "three people taste a new burger")
 		await _shot("0_lab2")
 		_check(Burger.put_on_menu(like, "매콤 치즈버거", ""), "a new burger takes the empty line")
+		return
+	if gym:
+		var like := {"warm": "mat", "main": "pull", "finish": "stretch"}
+		main.office_pc.trial = like
+		main.office_pc.tasters = Gym.try_out(like)
+		main.office_pc.refresh()
+		_check(main.office_pc.tasters.size() == 3, "three people try a new course")
+		await _shot("0_lab2")
+		_check(Gym.put_on_menu(like, "등 펴는 날", ""), "a new course goes on the board")
 		return
 	if hair:
 		var like := {"length": "bob", "wave": "cwave", "color": "ash"}
@@ -220,6 +233,38 @@ func _new_dish() -> void:
 	main.office_pc.renaming = "spicy"
 	main.office_pc.open_modal("menu")
 	await _shot("0_rename")
+
+
+## The talk at the desk and the five beats. Somebody new takes any course and presses whenever.
+func _gym(name: String) -> bool:
+	if main.gym_picker.visible:
+		var pick: GymPicker = main.gym_picker
+		await _once(name + ("talk_maker" if pick.team["ask"].get("maker", false) else "talk_ai" if str(pick.team["ask"].get("rival", "")) != "" else "talk"))
+		await _wait(react)
+		var can: Array = Gym.on_offer()
+		if beginner:
+			pick._choose(can.pick_random()["id"])
+			pick._on_pass(["week", "day", "week"].pick_random())
+		else:
+			can.sort_custom(func(a, b): return Gym.suits(pick.team["archetype"], a) > Gym.suits(pick.team["archetype"], b))
+			pick._choose(can[0]["id"])
+			pick._on_pass("lesson" if Gym.lessons_left() > 0 and randf() < 0.2 else "week")
+		_check(not pick.visible, "the talk ends with a pass") if pick.visible else null
+		return true
+	if main.spotter.visible:
+		var s: Spotter = main.spotter
+		var guard := 0
+		while s.visible and guard < 1200:
+			guard += 1
+			await get_tree().process_frame
+			if (s.on_beat() and randf() < 0.4) or (beginner and randf() < 0.01):
+				s.press()
+				await _once(name + "spot")
+			if s.done > 0.5:
+				await _once(name + "spot_" + ("good" if s._good() else "bad"))
+		_check(not s.visible, "the five beats come to an end") if s.visible else null
+		return true
+	return false
 
 
 ## The talk in front of the mirror, and the board of calls. Somebody new asks little and picks anything.
@@ -340,7 +385,7 @@ func _stack(name: String) -> void:
 func _mine(jobs: Array) -> Array:
 	if not with_cook or bakery: # the baker's help packs and takes the money, the oven stays with the shopkeeper
 		return jobs
-	return jobs.filter(func(j): return not j["id"] in (["snip", "rinse", "dry", "clear"] if hair else ["take", "serve", "clear"] if tteok else ["coat", "lift", "side", "pull", "brew", "stretch", "top", "bake", "turn", "wood", "cut", "smash", "flip", "fries", "stack"]) or j["label"].contains("직접"))
+	return jobs.filter(func(j): return not j["id"] in (["clear", "pay"] if gym else ["snip", "rinse", "dry", "clear"] if hair else ["take", "serve", "clear"] if tteok else ["coat", "lift", "side", "pull", "brew", "stretch", "top", "bake", "turn", "wood", "cut", "smash", "flip", "fries", "stack"]) or j["label"].contains("직접"))
 
 
 func _day(day: int) -> void:
@@ -352,6 +397,7 @@ func _day(day: int) -> void:
 		guard += 1
 		await _wait(0.1)
 		await _hair("4_")
+		await _gym("4_")
 	_check(gs.is_open, "day %d opens by walking to the door" % day)
 	guard = 0
 	var idle := 0.0
@@ -392,8 +438,16 @@ func _day(day: int) -> void:
 		if main.stack_picker.visible:
 			await _stack("4_")
 			continue
-		if await _tteok("4_") or await _hair("4_"):
+		if await _tteok("4_") or await _hair("4_") or await _gym("4_"):
 			continue
+		if gym:
+			for x in Gym.teams:
+				if x["phase"] == "use" and float(x["t"]) > 2.0:
+					await _once("6_" + str(x["stops"][int(x["stop"])][0]))
+				if Gym.wobbling(x):
+					await _once("6_wobble")
+			if Gym.teams.filter(func(x): return x["phase"] == "line").size() > 3:
+				await _once("8_queues")
 		if hair:
 			for x in Hair.teams:
 				if x["phase"] == "food":
@@ -456,7 +510,7 @@ func _day(day: int) -> void:
 				await _once("8_line")
 		if cafe and Cafe.plates.size() > 1:
 			await _once("7_pickup")
-		if not burger and not tteok and not hair and Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
+		if not burger and not tteok and not hair and not gym and Diner.here.fryers.values().any(func(f): return f.any(func(b): return Diner.here.cook_state(b["t"]) == "good")):
 			await _once("6_golden")
 		if str(Diner.here.me["hands"].get("kind", "")) == "plate":
 			await _once("7_plate")
@@ -497,6 +551,8 @@ func _day(day: int) -> void:
 		print("     buns %d over %d unbaked %d soldout %d missed %d bell %d bargain %d ai %d revenue %d goods %d by %s" % [r["buns"], r["over"], r["unbaked"], r["sold_out"], r["missed"], r["bell"], r["bargain"], r["ai_sales"], r["gross_revenue"], r["goods_cost"], Bakery.kept()["past"]])
 	if burger:
 		print("     burgers %d exact %d sides %d drinks %d ai %d revenue %d goods %d" % [r["burgers"], r["exact"], r["sides"], r["drinks"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
+	if gym:
+		print("     members %d joined %d renewed %d quit %d skipped %d helped %d lessons %d drinks %s revenue %d goods %d heat %s" % [r["members"], r["joined"], r["renewed"], r["quit"], r["skipped"], r["helped"], Gym.tally["lessons"], r.get("drinks"), r["gross_revenue"], r["goods_cost"], r["heat"].keys().map(func(k): return "%s %d" % [k, r["heat"][k]])])
 	if hair:
 		print("     jobs %s refused %d care %s shampoo %s ai %d revenue %d goods %d" % [r.get("jobs"), r["refused_calls"], r.get("sides"), r.get("drinks"), r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	if tteok:
@@ -571,7 +627,7 @@ func _find_help() -> void:
 
 func _grow() -> void:
 	var data := GameState.data
-	for want in [["kit_machine", 7, 3], ["table_set", 6, 7], ["seat_outlet", 26, 3]] if cafe else ([["hr_chair", 30, 0], ["hr_basin", 6, 0], ["hr_heat", 23, 0]] if hair else [["kit_tteokpan", 9, 0], ["table_set", 11, 7], ["table_set", 5, 7]] if tteok else [["kit_drawer", 7, 0], ["table_set", 6, 7], ["table_set", 11, 7]]):
+	for want in [["kit_machine", 7, 3], ["table_set", 6, 7], ["seat_outlet", 26, 3]] if cafe else ([["gy_tread", 30, 1], ["gy_mat", 21, 6], ["gy_squat", 13, 7], ["gy_dumb", 4, 1]] if gym else [["hr_chair", 30, 0], ["hr_basin", 6, 0], ["hr_heat", 23, 0]] if hair else [["kit_tteokpan", 9, 0], ["table_set", 11, 7], ["table_set", 5, 7]] if tteok else [["kit_drawer", 7, 0], ["table_set", 6, 7], ["table_set", 11, 7]]):
 		var cost := int(FurnitureCatalog.find(want[0])["cost"])
 		if int(data["cash"]) > cost + 350000 and not data["layout"]["objects"].any(func(o): return o["tx"] == want[1] and o["ty"] == want[2]):
 			data["cash"] = int(data["cash"]) - cost

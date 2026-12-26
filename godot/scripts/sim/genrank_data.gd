@@ -230,7 +230,7 @@ func build_test_snapshot(source_key: String) -> Dictionary:
 # === NEWER WEEKS ===
 ## The page the game runs on carries the same files, and gets a new week every Sunday. A corner that has more weeks there
 ## than were packed into the game takes them over. Weeks are only ever added at the end, so no day that began changes.
-const FILES := {"audio": "", "gaming": "", "studio": "", "daily": "", "chicken": "chicken", "cafe": "coffee", "bakery": "bakery", "pizza": "pizza", "burger": "burger", "tteokbokki": "tteok", "hair": "hair"}
+const FILES := {"audio": "", "gaming": "", "studio": "", "daily": "", "chicken": "chicken", "cafe": "coffee", "bakery": "bakery", "pizza": "pizza", "burger": "burger", "tteokbokki": "tteok", "hair": "hair", "gym": "gym"}
 
 var _names: Dictionary = {}
 var late := false # the page could not be asked

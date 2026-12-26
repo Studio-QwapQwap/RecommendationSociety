@@ -882,6 +882,7 @@ LOOKS = {
     'staff-cook': dict(hair='black', style='cap', cap='white', top='white', apron=True, pants=('ink', 's0')),
     'staff-barista': dict(hair='chest', style='bun', top='green', apron=True, pants=('w0', 'w1')),
     'staff-bagger': dict(hair='blond', style='tail', top='yellow', apron=True, pants=('w0', 'w1')),
+    'staff-trainer': dict(hair='black', style='short', top='red', stripe='s4', pants=('s0', 's1')),
     'staff-designer': dict(hair='violet', style='bob', top='grey', apron=True, pants=('w0', 'w1')),
     'staff-stocker': dict(hair='black', style='cap', cap='yellow', top='grey', apron=True),
 }
@@ -1664,6 +1665,8 @@ def main():
     characters(); tiles(); bubble(); dishes(); bread(); pies(); burgers(); tteok(); props()
     import salon
     salon.build()
+    import gym
+    gym.build()
     building('workshop', 118, ('w2', 'w3', 'w4'), ('r0', 'r1', 'r2'), ('g1', 'g2', 'g3'))
     building('chain', 118, ('s1', 's2', 's3'), ('b0', 'b1', 'b2'), ('b1', 'b2', 'b3'))
     building('bakery', 76, ('k1', 'k2', 'k3'), ('w0', 'w1', 'w2'), ('p1', 'p2', 'k3'))

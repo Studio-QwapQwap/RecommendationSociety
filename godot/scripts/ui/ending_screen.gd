@@ -55,7 +55,17 @@ const HAIR_CARDS := {
 	"expert": "말로는 다 못한 머리를 사장님이 알아들었어요.\n거울 앞에서 놀라는 얼굴을 보려고 가위를 들어요.",
 	"mixed": "추천을 보고 온 손님도, 조금만 잘라 달라는 말을 믿어 줘서 또 온 손님도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
 }
+const GYM_CARDS := {
+	"trend": "AI가 말한 운동을 찾아온 사람이 많았어요.\n땀 흘리고 웃으며 간 사람도, 기대와 달라 아쉬워한 사람도 있었어요.",
+	"expert": "어디에도 없는 코스를 사장님이 직접 짰어요.\n그 순서대로 해 보려고 먼 동네에서도 와요.",
+	"mixed": "추천을 보고 온 사람도, 마지막 하나를 함께 세어 줘서 또 온 사람도 있었어요.\n한쪽으로 기울지 않은 일주일이었어요.",
+}
 const STORIES := {
+	"gym": {
+		"helped": "AI가 말한 운동을 찾다가 %s 해 봤는데, 딱이었어요.",
+		"misfit": "AI가 말한 운동을 기대했는데, %s 느낌은 좀 달랐어요.",
+		"found": "%s, 여기 안 왔으면 안 해 봤을 운동이에요.",
+	},
 	"hair": {
 		"helped": "AI가 말한 머리를 찾다가 %s 해 봤는데, 딱이었어요.",
 		"misfit": "AI가 말한 머리를 기대했는데, %s 느낌은 좀 달랐어요.",
@@ -144,7 +154,12 @@ const HAIR_VOICES := {
 	"expert": ["친구가 어디서 했냐고 자꾸 물어봐요!", "말을 못 했는데도 알아주셨어요."],
 	"mixed": ["조금만이라고 하면 정말 조금만 잘라 주세요.", "다음엔 무슨 색 해 볼까요?"],
 }
-const OF := {"hair": [HAIR_CARDS, HAIR_VOICES], "tteok": [TTEOK_CARDS, TTEOK_VOICES], "burger": [BURGER_CARDS, BURGER_VOICES], "pizza": [PIZZA_CARDS, PIZZA_VOICES], "bakery": [BAKERY_CARDS, BAKERY_VOICES], "chicken_hq": [HQ_CARDS, HQ_VOICES], "chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
+const GYM_VOICES := {
+	"trend": ["요즘 제일 유명한 헬스장 맞죠? 그런데 이름이 뭐였더라...", "AI가 말한 운동이 여기 있네요!"],
+	"expert": ["이 코스는 여기밖에 없어요!", "버스를 두 번 갈아타고 왔어요."],
+	"mixed": ["마지막 하나는 꼭 같이 세어 주세요.", "내일도 올게요. 정말로요!"],
+}
+const OF := {"gym": [GYM_CARDS, GYM_VOICES], "hair": [HAIR_CARDS, HAIR_VOICES], "tteok": [TTEOK_CARDS, TTEOK_VOICES], "burger": [BURGER_CARDS, BURGER_VOICES], "pizza": [PIZZA_CARDS, PIZZA_VOICES], "bakery": [BAKERY_CARDS, BAKERY_VOICES], "chicken_hq": [HQ_CARDS, HQ_VOICES], "chicken": [CHICKEN_CARDS, CHICKEN_VOICES], "coffee": [CAFE_CARDS, CAFE_VOICES], "electronics": [{}, {}]}
 const BARS := [["trend", "추천", "#4a9fdf"], ["trust", "단골", "#e2604a"], ["expert", "안목", "#5cae4b"]]
 
 var hint: PanelContainer

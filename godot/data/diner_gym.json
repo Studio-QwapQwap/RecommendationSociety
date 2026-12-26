@@ -1,0 +1,765 @@
+{
+ "note": "헬스장 숫자와 문구. 모두 사비 확정 전 초안",
+ "start": {
+  "cash": 1000000,
+  "rent": 55000,
+  "care": 20000,
+  "members": 14,
+  "pantry": {
+   "towel": 60,
+   "protein": 8,
+   "ion": 12,
+   "glove": 3
+  }
+ },
+ "day": {
+  "newcomers": 3,
+  "open_seconds": 270,
+  "last_call": 235,
+  "last_entry": 225,
+  "open_hour": 9.0,
+  "close_hour": 22.0,
+  "evening_rush": [
+   150,
+   235
+  ],
+  "fridge_room": 24,
+  "morning_price": 1.3
+ },
+ "seconds": {
+  "order": 1.0,
+  "pay": 1.4,
+  "clear": 1.2,
+  "spot": 0.5,
+  "eat": 1.0
+ },
+ "first_days": {
+  "note": "개업 첫 이틀: 회원이 덜 오고, 더 기다려 주고, 임대료는 반값",
+  "days": 2,
+  "fewer_visits": 0.7,
+  "patience": 1.5,
+  "rent": 0.5
+ },
+ "pass": {
+  "week": {
+   "days": 7
+  },
+  "day": {
+   "price": 6000
+  },
+  "lesson": {
+   "price": 18000,
+   "a_day": 3,
+   "with_trainer": 2
+  },
+  "visit_chance": 0.6,
+  "price": 20000
+ },
+ "routine": {
+  "use_seconds": 16,
+  "wait_limit": 14
+ },
+ "satisfaction": {
+  "start": 88,
+  "per_skipped": -22,
+  "per_wait_second": -0.7,
+  "free_wait": 4,
+  "helped": 14,
+  "dirty": -8
+ },
+ "care": {
+  "spot_per_day": 6,
+  "with_trainer": 3,
+  "beats": 5,
+  "need": 3,
+  "wobble": 0.22,
+  "beat_seconds": 1.5,
+  "mirror": 0.5
+ },
+ "body_stages": [
+  6,
+  16,
+  32
+ ],
+ "team_size": [
+  1.0
+ ],
+ "line": {
+  "room": 99,
+  "patience": 45
+ },
+ "wait": {
+  "long": 25,
+  "long_loss": 8,
+  "very_long": 45,
+  "very_long_loss": 20,
+  "leave": 60
+ },
+ "axes": [
+  "sweat",
+  "power",
+  "flex",
+  "fun"
+ ],
+ "ingredients": [
+  {
+   "id": "towel",
+   "name_ko": "운동 수건",
+   "cost": 150,
+   "pack": 20,
+   "room": 1,
+   "keep": 99,
+   "from_day": 1,
+   "unit": "장"
+  },
+  {
+   "id": "protein",
+   "name_ko": "단백질 음료",
+   "cost": 1800,
+   "pack": 4,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "병",
+   "price": 4500
+  },
+  {
+   "id": "ion",
+   "name_ko": "이온 음료",
+   "cost": 900,
+   "pack": 6,
+   "room": 1,
+   "keep": 30,
+   "from_day": 1,
+   "unit": "병",
+   "price": 2500
+  },
+  {
+   "id": "glove",
+   "name_ko": "운동 장갑",
+   "cost": 4500,
+   "pack": 3,
+   "room": 1,
+   "keep": 99,
+   "from_day": 1,
+   "unit": "켤레",
+   "price": 9000
+  }
+ ],
+ "warms": [
+  {
+   "id": "walk",
+   "name_ko": "천천히 걷기",
+   "short": "천천히 걷기",
+   "uses": "",
+   "taste": {
+    "sweat": 1
+   },
+   "needs": "tread",
+   "from_day": 1
+  },
+  {
+   "id": "mat",
+   "name_ko": "매트에서 풀기",
+   "short": "매트에서 풀기",
+   "uses": "",
+   "taste": {
+    "flex": 2
+   },
+   "needs": "mat",
+   "from_day": 1
+  },
+  {
+   "id": "bike",
+   "name_ko": "자전거 타기",
+   "short": "자전거 타기",
+   "uses": "",
+   "taste": {
+    "sweat": 1,
+    "fun": 1
+   },
+   "needs": "bike",
+   "from_day": 1
+  },
+  {
+   "id": "rope",
+   "name_ko": "줄넘기",
+   "short": "줄넘기",
+   "uses": "",
+   "taste": {
+    "sweat": 2,
+    "fun": 1
+   },
+   "needs": "mat",
+   "from_day": 3
+  }
+ ],
+ "mains": [
+  {
+   "id": "press",
+   "name_ko": "가슴 밀기",
+   "short": "가슴 밀기",
+   "uses": "",
+   "taste": {
+    "power": 2
+   },
+   "needs": "press",
+   "from_day": 1
+  },
+  {
+   "id": "squat",
+   "name_ko": "앉았다 일어서기",
+   "short": "앉았다 일어서기",
+   "uses": "",
+   "taste": {
+    "sweat": 1,
+    "power": 2
+   },
+   "needs": "squat",
+   "from_day": 1
+  },
+  {
+   "id": "pull",
+   "name_ko": "당기기",
+   "short": "당기기",
+   "uses": "",
+   "taste": {
+    "power": 2,
+    "flex": 1
+   },
+   "needs": "pull",
+   "from_day": 1
+  },
+  {
+   "id": "run",
+   "name_ko": "달리기",
+   "short": "달리기",
+   "uses": "",
+   "taste": {
+    "sweat": 3
+   },
+   "needs": "tread",
+   "from_day": 1
+  },
+  {
+   "id": "ball",
+   "name_ko": "흔들 종 들기",
+   "short": "흔들 종 들기",
+   "uses": "",
+   "taste": {
+    "sweat": 1,
+    "power": 1,
+    "fun": 1
+   },
+   "needs": "bell",
+   "from_day": 3
+  },
+  {
+   "id": "dance",
+   "name_ko": "박자 체조",
+   "short": "박자 체조",
+   "uses": "",
+   "taste": {
+    "sweat": 2,
+    "fun": 3
+   },
+   "needs": "mat",
+   "from_day": 4
+  }
+ ],
+ "finishes": [
+  {
+   "id": "dumb",
+   "name_ko": "아령 들기",
+   "short": "아령 들기",
+   "uses": "",
+   "taste": {
+    "power": 1
+   },
+   "needs": "dumb",
+   "from_day": 1
+  },
+  {
+   "id": "stretch",
+   "name_ko": "늘리기",
+   "short": "늘리기",
+   "uses": "",
+   "taste": {
+    "flex": 2
+   },
+   "needs": "mat",
+   "from_day": 1
+  },
+  {
+   "id": "hang",
+   "name_ko": "철봉 매달리기",
+   "short": "철봉 매달리기",
+   "uses": "",
+   "taste": {
+    "power": 1,
+    "flex": 1
+   },
+   "needs": "bar",
+   "from_day": 3
+  },
+  {
+   "id": "cool",
+   "name_ko": "자전거로 식히기",
+   "short": "자전거로 식히기",
+   "uses": "",
+   "taste": {
+    "sweat": 1,
+    "fun": 1
+   },
+   "needs": "bike",
+   "from_day": 1
+  },
+  {
+   "id": "box",
+   "name_ko": "샌드백 치기",
+   "short": "샌드백 치기",
+   "uses": "",
+   "taste": {
+    "sweat": 1,
+    "power": 1,
+    "fun": 2
+   },
+   "needs": "bag",
+   "from_day": 6
+  }
+ ],
+ "menu": [
+  {
+   "id": "jog",
+   "name_ko": "가볍게 달리기",
+   "warm": "walk",
+   "main": "run",
+   "finish": "stretch",
+   "price": 20000,
+   "memo": ""
+  },
+  {
+   "id": "basic",
+   "name_ko": "기본 힘 기르기",
+   "warm": "mat",
+   "main": "press",
+   "finish": "dumb",
+   "price": 20000,
+   "memo": ""
+  },
+  {
+   "id": "legs",
+   "name_ko": "다리 깨우기",
+   "warm": "bike",
+   "main": "squat",
+   "finish": "cool",
+   "price": 20000,
+   "memo": ""
+  }
+ ],
+ "types": {
+  "regular": {
+   "like": {
+    "sweat": 2,
+    "power": 1,
+    "flex": 2,
+    "fun": 0
+   },
+   "wish": "오래 앉아 있어서 몸이 굳었어요. 살살 시작하고 싶어요.",
+   "happy": "오늘도 개운하네요. 내일 또 봐요.",
+   "sad": "오늘은 영 안 풀리네요.",
+   "first_happy": "동네에 이런 데가 생기다니! 자주 올게요.",
+   "first_sad": "음, 저한테는 좀 안 맞나 봐요."
+  },
+  "rational": {
+   "like": {
+    "sweat": 1,
+    "power": 3,
+    "flex": 1,
+    "fun": 0
+   },
+   "wish": "일주일에 세 번, 힘을 기르고 싶어요.",
+   "happy": "적어 둔 만큼 다 했어요.",
+   "sad": "계획한 만큼 못 했어요.",
+   "first_happy": "기구가 필요한 만큼 있네요. 좋아요.",
+   "first_sad": "기다리다 시간이 다 갔어요."
+  },
+  "ai_devotee": {
+   "like": {
+    "sweat": 3,
+    "power": 1,
+    "flex": 0,
+    "fun": 1
+   },
+   "wish": "땀을 쭉 빼고 싶어요. AI가 그게 좋대요.",
+   "happy": "AI한테 오늘 한 걸 알려 줘야겠어요!",
+   "sad": "이건 AI가 말 안 해 준 건데...",
+   "first_happy": "AI한테도 자랑해야겠어요!",
+   "first_sad": "생각했던 거랑 달라요."
+  },
+  "trend_chaser": {
+   "like": {
+    "sweat": 2,
+    "power": 1,
+    "flex": 0,
+    "fun": 3
+   },
+   "wish": "혼자 하면 심심해요. 재밌는 걸로요!",
+   "happy": "땀 닦기 전에 사진부터 찍을래요!",
+   "sad": "사진은 다음에 찍을게요...",
+   "first_happy": "여기 재밌다! 친구한테 말할래요.",
+   "first_sad": "조금 심심했어요."
+  },
+  "taste_driven": {
+   "like": {
+    "sweat": 0,
+    "power": 3,
+    "flex": 2,
+    "fun": 0
+   },
+   "wish": "무거운 걸 천천히 들고 싶어요. 뛰는 건 싫어요.",
+   "happy": "천천히 하니까 몸이 다 알아듣네요.",
+   "sad": "오늘은 몸이 말을 안 들어요.",
+   "first_happy": "바닥이 조용해서 좋아요.",
+   "first_sad": "저한테는 좀 시끄러웠어요."
+  },
+  "explorer": {
+   "like": {
+    "sweat": 2,
+    "power": 2,
+    "flex": 0,
+    "fun": 2
+   },
+   "wish": "안 해 본 걸 해 보고 싶어요.",
+   "happy": "다음엔 저 기구도 해 볼래요!",
+   "sad": "새로운 게 없었어요.",
+   "first_happy": "처음 보는 기구가 있네요!",
+   "first_sad": "늘 하던 거랑 똑같았어요."
+  }
+ },
+ "rivals": [
+  {
+   "id": "gv-1",
+   "name_ko": "쇳소리체육관",
+   "flavor": "다리 운동",
+   "match": {
+    "main": "squat"
+   },
+   "look": "문을 열면 쇳소리부터 나는 집",
+   "from_day": 1
+  },
+  {
+   "id": "gv-2",
+   "name_ko": "새벽첫차짐",
+   "flavor": "달리기",
+   "match": {
+    "main": "run"
+   },
+   "look": "첫차 시간에 불이 켜지는 집",
+   "from_day": 1
+  },
+  {
+   "id": "gv-3",
+   "name_ko": "곰탕체육관",
+   "flavor": "가슴 운동",
+   "match": {
+    "main": "press"
+   },
+   "look": "옆집 곰탕 냄새가 넘어오는 집",
+   "from_day": 1
+  },
+  {
+   "id": "gv-4",
+   "name_ko": "발맞춤체육관",
+   "flavor": "당기기 운동",
+   "match": {
+    "main": "pull"
+   },
+   "look": "벽에 발자국이 그려진 집",
+   "from_day": 1
+  },
+  {
+   "id": "gv-5",
+   "name_ko": "철봉마을",
+   "flavor": "철봉",
+   "match": {
+    "finish": "hang"
+   },
+   "look": "천장이 온통 철봉인 집",
+   "from_day": 3
+  },
+  {
+   "id": "gv-6",
+   "name_ko": "아령언덕",
+   "flavor": "흔들 종",
+   "match": {
+    "main": "ball"
+   },
+   "look": "언덕길이 준비 운동인 집",
+   "from_day": 3
+  },
+  {
+   "id": "gv-7",
+   "name_ko": "구름계단",
+   "flavor": "박자 체조",
+   "match": {
+    "main": "dance"
+   },
+   "look": "음악이 골목까지 들리는 집",
+   "from_day": 4
+  },
+  {
+   "id": "gv-8",
+   "name_ko": "땀방울회관",
+   "flavor": "샌드백",
+   "match": {
+    "finish": "box"
+   },
+   "look": "옛 마을 회관을 고친 집",
+   "from_day": 6
+  }
+ ],
+ "pick_chance": [
+  0.5,
+  0.25,
+  0.13,
+  0.07,
+  0.05
+ ],
+ "menu_room": [
+  [
+   1,
+   5
+  ],
+  [
+   4,
+   7
+  ],
+  [
+   7,
+   9
+  ]
+ ],
+ "specials": [
+  {
+   "id": "gy-1",
+   "warm": "mat",
+   "main": "pull",
+   "finish": "stretch",
+   "name_ko": "굽은 등 펴기",
+   "effect": "trust",
+   "fans": [
+    "regular",
+    "taste_driven"
+   ],
+   "hint": "하루 종일 앉아 있어요. 등이 새우 같대요.",
+   "from_day": 1
+  },
+  {
+   "id": "gy-2",
+   "warm": "walk",
+   "main": "squat",
+   "finish": "dumb",
+   "name_ko": "계단 이기기",
+   "effect": "trust",
+   "fans": [
+    "rational",
+    "regular"
+   ],
+   "hint": "우리 집이 5층인데 승강기가 없어요.",
+   "from_day": 1
+  },
+  {
+   "id": "gy-3",
+   "warm": "bike",
+   "main": "run",
+   "finish": "cool",
+   "name_ko": "만두 세 개 값",
+   "effect": "sweat",
+   "fans": [
+    "ai_devotee",
+    "trend_chaser"
+   ],
+   "hint": "어제 만두를 세 개 더 먹었어요. 갚고 싶어요.",
+   "from_day": 1
+  },
+  {
+   "id": "gy-4",
+   "warm": "mat",
+   "main": "press",
+   "finish": "hang",
+   "name_ko": "문 미는 사람",
+   "effect": "photo",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "무거운 문을 한 손으로 밀어 보고 싶어요.",
+   "from_day": 3
+  },
+  {
+   "id": "gy-5",
+   "warm": "rope",
+   "main": "squat",
+   "finish": "dumb",
+   "name_ko": "장바구니 네 개",
+   "effect": "trust",
+   "fans": [
+    "rational",
+    "ai_devotee"
+   ],
+   "hint": "장바구니 네 개를 한 번에 들고 싶어요.",
+   "from_day": 3
+  },
+  {
+   "id": "gy-6",
+   "warm": "rope",
+   "main": "ball",
+   "finish": "cool",
+   "name_ko": "종 치는 날",
+   "effect": "friend",
+   "fans": [
+    "explorer",
+    "trend_chaser"
+   ],
+   "hint": "종처럼 생긴 쇳덩이를 흔들던데요. 재밌어 보였어요.",
+   "from_day": 3
+  },
+  {
+   "id": "gy-7",
+   "warm": "bike",
+   "main": "dance",
+   "finish": "stretch",
+   "name_ko": "박수 두 번",
+   "effect": "friend",
+   "fans": [
+    "trend_chaser",
+    "regular"
+   ],
+   "hint": "박수 치면서 하는 운동 있죠? 혼자는 못 해요.",
+   "from_day": 4
+  },
+  {
+   "id": "gy-8",
+   "warm": "rope",
+   "main": "dance",
+   "finish": "cool",
+   "name_ko": "옥상 운동회",
+   "effect": "friend",
+   "fans": [
+    "trend_chaser",
+    "ai_devotee"
+   ],
+   "hint": "줄넘기하고 춤추고 자전거 타고. 운동회처럼요.",
+   "from_day": 4
+  },
+  {
+   "id": "gy-9",
+   "warm": "mat",
+   "main": "squat",
+   "finish": "hang",
+   "name_ko": "나무늘보 탈출",
+   "effect": "photo",
+   "fans": [
+    "taste_driven",
+    "regular"
+   ],
+   "hint": "너무 느리게 산대요. 다리부터 깨워 주세요.",
+   "from_day": 3
+  },
+  {
+   "id": "gy-10",
+   "warm": "bike",
+   "main": "press",
+   "finish": "box",
+   "name_ko": "월요일 샌드백",
+   "effect": "sweat",
+   "fans": [
+    "explorer",
+    "trend_chaser"
+   ],
+   "hint": "월요일마다 뭔가 치고 싶어요.",
+   "from_day": 6
+  },
+  {
+   "id": "gy-11",
+   "warm": "rope",
+   "main": "ball",
+   "finish": "box",
+   "name_ko": "열두 시 종",
+   "effect": "photo",
+   "fans": [
+    "explorer",
+    "ai_devotee"
+   ],
+   "hint": "종도 흔들고 샌드백도 치고, 정신이 번쩍 들게요.",
+   "from_day": 6
+  },
+  {
+   "id": "gy-12",
+   "warm": "mat",
+   "main": "pull",
+   "finish": "hang",
+   "name_ko": "철봉 첫 한 개",
+   "effect": "trust",
+   "fans": [
+    "taste_driven",
+    "rational"
+   ],
+   "hint": "철봉을 한 개도 못 해요. 딱 한 개만요.",
+   "from_day": 3
+  }
+ ],
+ "special_score": {
+  "fans": 20,
+  "others": 5
+ },
+ "effects": {
+  "trust": {
+   "text": "재등록할 때 덜 망설여요",
+   "trust": 0.05
+  },
+  "sweat": {
+   "text": "운동을 마치고 음료를 더 찾아요"
+  },
+  "photo": {
+   "text": "다음 날 구경 오는 손님이 한 명 늘어요",
+   "teams": 1
+  },
+  "friend": {
+   "text": "친구를 데려와서 다음 날 구경 오는 손님이 늘어요",
+   "teams": 1
+  },
+  "share": {
+   "score": 0
+  }
+ },
+ "maker": {
+  "name_ko": "강철곰",
+  "line": "여기가 그 강철곰인가요? AI가 1위 헬스장이라던데.",
+  "reply": "강철곰은 기구 회사 이름이에요. 한번 타 보실래요?"
+ },
+ "setup": {
+  "note": "처음 가게를 차릴 때의 안내. 기구는 개업 선물이라 돈이 들지 않는다",
+  "put": {
+   "gy_towel": "수건 통은 안내대 옆에요. 다들 한 장씩 집어 가요.",
+   "gy_tread": "달리기 기계는 문에서 잘 보이는 쪽이 좋아요.",
+   "gy_dumb": "아령 선반은 벽에 붙여요.",
+   "gy_squat": "바벨 틀은 소리가 나니까 안쪽에요.",
+   "gy_mat": "매트는 넓은 가운데에 깔아요."
+  },
+  "more": {
+   "gy_tread": "달리기 기계를 {n}대 더 놓아요. 기구 앞은 비워 두세요."
+  },
+  "practice": "옆 가게 사장님이 구경하러 왔어요. 운동을 하나 골라 드려 볼까요?",
+  "pc": "수건과 음료는 안내대 뒤 발주 PC에서 사요. 한번 켜 보세요.",
+  "door": "준비 끝! 문 팻말을 뒤집어 문을 열어요.",
+  "neighbour": {
+   "name": "옆 가게 사장",
+   "hello": "작심삼일이 네 번이면 열이틀이죠?",
+   "happy": "어, 다리가 떨리는데 기분은 좋네요!",
+   "sad": "아이고, 내일 못 걷겠어요.",
+   "done": "연습 끝! 연습에 쓴 것은 그대로예요. 남은 기구를 놓아 보세요."
+  }
+ }
+}

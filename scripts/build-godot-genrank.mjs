@@ -100,7 +100,7 @@ for (const corner of ['chicken', 'pizza', 'burger', 'tteokbokki']) {
 
 // The café and the bakery: one question per reason to come in. Study cafés are not cafés here: they drop out and the rest move up.
 // Skipped places close up the same way, and an answer without any places is left out.
-for (const corner of ['cafe', 'bakery', 'hair']) {
+for (const corner of ['cafe', 'bakery', 'hair', 'gym']) {
   const weekly = read(`data/genrank/${corner}/${corner}_weekly.json`);
   const rivals = read(`data/genrank/${corner}/${corner}_rivals.json`);
   const answers = {};
@@ -127,6 +127,7 @@ for (const corner of ['cafe', 'bakery', 'hair']) {
       weights: Object.fromEntries(Object.entries(AIS).map(([src, id]) => [id, w.weights[src]])),
     })),
     groups: rivals.real_groups.map((g) => g.entities.map((e) => e.entity)),
+    ...(rivals.makers ? { makers: rivals.makers.map((e) => e.entity) } : {}), // firms that build the machines, taken for gyms
     answers,
   };
   fs.writeFileSync(path.join(ROOT, `godot/data/genrank_${corner}.json`), JSON.stringify(out) + '\n');
@@ -144,7 +145,7 @@ for (const corner of ['cafe', 'bakery', 'hair']) {
   };
   const corners = [];
   for (const [id, title, shop] of [
-    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'], ['hair', '미용실', 'hair'],
+    ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'], ['hair', '미용실', 'hair'], ['gym', '헬스장', 'gym'],
     ['audio', '이어폰과 헤드폰', 'electronics'], ['gaming', '게임 기기', 'electronics'], ['studio', '카메라와 방송 장비', 'electronics'], ['daily', '일상 기기', 'electronics'],
   ]) {
     const weekly = read(`data/genrank/${id}/${id}_weekly.json`);

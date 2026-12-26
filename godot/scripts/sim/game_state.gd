@@ -66,6 +66,7 @@ const SECTORS := {
 	"burger": {"id": "burger", "name_ko": "수제 버거집", "brands": []},
 	"tteok": {"id": "tteok", "name_ko": "골목 떡볶이집", "brands": []},
 	"hair": {"id": "hair", "name_ko": "동네 미용실", "brands": []},
+	"gym": {"id": "gym", "name_ko": "동네 헬스장", "brands": []},
 	"supermarket_daiso": {
 		"id": "supermarket_daiso",
 		"name_ko": "생활용품점",
@@ -90,6 +91,7 @@ const FLOOR_THEMES := [
 	{"id": "diner_check", "name_ko": "흑백 바둑판 타일", "cost": 0, "sector": "burger"},
 	{"id": "school_green", "name_ko": "옛날 초록 타일", "cost": 0, "sector": "tteok"},
 	{"id": "salon_oak", "name_ko": "물 빠진 회갈색 마루", "cost": 0, "sector": "hair"},
+	{"id": "gym_rubber", "name_ko": "점박이 고무 바닥", "cost": 0, "sector": "gym"},
 	{"id": "cafe_oak", "name_ko": "밝은 나무 마루", "cost": 0, "sector": "coffee"},
 	{"id": "tech_tile", "name_ko": "밝은 회색 타일", "cost": 0, "sector": "electronics"},
 	{"id": "terrazzo_cream", "name_ko": "모던 테라조 타일", "cost": 180000},

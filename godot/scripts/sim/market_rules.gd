@@ -66,6 +66,7 @@ const WAYS := {
 	"burger": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"tteok": {"trend": 0.32, "trust": 0.36, "expert": 0.38},
 	"hair": {"trend": 0.28, "trust": 0.36, "expert": 0.34},
+	"gym": {"trend": 0.20, "trust": 0.45, "expert": 0.34},
 	"bakery": {"trend": 0.26, "trust": 0.44, "expert": 0.25},
 }
 
@@ -115,6 +116,7 @@ const STAFF := {
 	"barista": {"title": "바리스타", "name": "보리", "fee": 100000, "wage": 35000},
 	"hall": {"title": "홀 직원", "name": "다온", "fee": 100000, "wage": 45000},
 	"designer": {"title": "디자이너", "name": "가온", "fee": 100000, "wage": 50000},
+	"trainer": {"title": "트레이너", "name": "든든", "fee": 100000, "wage": 30000},
 	"bagger": {"title": "계산 직원", "name": "해솔", "fee": 100000, "wage": 35000},
 }
 

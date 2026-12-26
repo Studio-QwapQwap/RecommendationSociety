@@ -488,7 +488,7 @@ func _build_new_shop_deed_layer() -> void:
 	sec_grid.columns = 2
 	sec_grid.add_theme_constant_override("h_separation", 8)
 	sec_grid.add_theme_constant_override("v_separation", 8)
-	for sid in ["electronics", "chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair", "supermarket_daiso"]:
+	for sid in ["electronics", "chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair", "gym", "supermarket_daiso"]:
 		var b := Button.new()
 		b.text = GameState.SECTORS[sid]["name_ko"]
 		if sid in MarketRules.NOT_READY:

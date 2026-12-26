@@ -57,6 +57,18 @@ const PIECES := [
 	{"id": "hr_towel", "name_ko": "수건장", "kind": "kitchen", "size": Vector2i(1, 1), "place": "", "cost": 60000, "desc": "수건 다섯 상자와 약 열네 상자까지 넣어 둡니다", "sector": ["hair"]},
 	{"id": "hr_heat", "name_ko": "열기구", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 180000, "desc": "약이 스며드는 시간이 20% 짧아집니다", "sector": ["hair"]},
 	{"id": "hr_sofa", "name_ko": "기다리는 소파", "kind": "table", "size": Vector2i(3, 1), "place": "", "cost": 90000, "desc": "일찍 온 손님 네 분이 기다립니다", "sector": ["hair"]},
+	{"id": "gy_tread", "name_ko": "달리기 기계", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 250000, "desc": "걷기와 달리기를 합니다. 저녁에는 줄이 가장 깁니다", "sector": ["gym"], "machine": "tread"},
+	{"id": "gy_bike", "name_ko": "자전거", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 120000, "desc": "몸을 풀거나 식힐 때 탑니다", "sector": ["gym"], "machine": "bike"},
+	{"id": "gy_press", "name_ko": "가슴 밀기 의자", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 180000, "desc": "누워서 바벨을 밉니다", "sector": ["gym"], "machine": "press"},
+	{"id": "gy_squat", "name_ko": "바벨 틀", "kind": "table", "size": Vector2i(2, 2), "place": "", "cost": 220000, "desc": "앉았다 일어서기를 합니다", "sector": ["gym"], "machine": "squat"},
+	{"id": "gy_pull", "name_ko": "당기기 기계", "kind": "table", "size": Vector2i(1, 2), "place": "", "cost": 200000, "desc": "손잡이를 당겨 등을 폅니다", "sector": ["gym"], "machine": "pull"},
+	{"id": "gy_dumb", "name_ko": "아령 선반", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 100000, "desc": "선반 앞에서 아령을 듭니다", "sector": ["gym"], "machine": "dumb"},
+	{"id": "gy_mat", "name_ko": "매트", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 30000, "desc": "몸풀기, 늘리기, 줄넘기, 박자 체조에 씁니다", "sector": ["gym"], "machine": "mat"},
+	{"id": "gy_bar", "name_ko": "철봉", "kind": "table", "size": Vector2i(2, 1), "place": "", "cost": 70000, "desc": "매달립니다. 3일째부터 코스에 넣을 수 있습니다", "sector": ["gym"], "machine": "bar"},
+	{"id": "gy_bell", "name_ko": "흔들 종 선반", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 80000, "desc": "흔들 종을 듭니다. 3일째부터 코스에 넣을 수 있습니다", "sector": ["gym"], "machine": "bell"},
+	{"id": "gy_bag", "name_ko": "샌드백", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 110000, "desc": "실컷 칩니다. 6일째부터 코스에 넣을 수 있습니다", "sector": ["gym"], "machine": "bag"},
+	{"id": "gy_mirror", "name_ko": "벽 거울", "kind": "table", "size": Vector2i(3, 1), "place": "", "cost": 60000, "desc": "가까이 있는 기구에서 자세가 덜 흔들립니다", "sector": ["gym"]},
+	{"id": "gy_towel", "name_ko": "수건 통", "kind": "table", "size": Vector2i(1, 1), "place": "", "cost": 20000, "desc": "수건과 음료를 스물네 상자까지 넣어 둡니다", "sector": ["gym"]},
 	{"id": "monstera_plant", "name_ko": "대형 몬스테라 화분", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 95000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "chalk_aboard", "name_ko": "손글씨 입간판", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 120000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
 	{"id": "ai_holo_stand", "name_ko": "AI 홀로그램 스탠드", "kind": "decor", "size": Vector2i(2, 1), "place": "", "cost": 160000, "desc": "겉모습 장식. 손님이 멈춰서 구경합니다"},
@@ -68,7 +80,7 @@ const COUNTER := {"id": "counter", "name_ko": "계산대", "kind": "counter", "s
 
 ## What can be bought for this kind of shop: its own pieces, and decoration that suits any.
 static func sold_to(sector: String) -> Array:
-	if sector in ["chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair"]:
+	if sector in ["chicken", "coffee", "bakery", "pizza", "burger", "tteok", "hair", "gym"]:
 		return PIECES.filter(func(p): return sector in p.get("sector", []) or (p["kind"] == "decor" and not p.has("corner") and p["id"] != "listening_stand"))
 	return PIECES.filter(func(p): return not p.has("sector"))
 

@@ -62,7 +62,7 @@ func _ready() -> void:
 
 ## The restaurant of this kind, null for a shop.
 func of(kind: String) -> Eatery:
-	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger", "tteok": "Tteok", "hair": "Hair"}.get(kind, "")
+	var place: String = {"chicken": "Diner", "coffee": "Cafe", "bakery": "Bakery", "pizza": "Pizza", "burger": "Burger", "tteok": "Tteok", "hair": "Hair", "gym": "Gym"}.get(kind, "")
 	return get_node("/root/" + place) if place != "" else null
 
 
