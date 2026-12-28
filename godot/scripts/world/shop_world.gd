@@ -267,6 +267,7 @@ func _tiled(parent: Node, tile: Texture2D, rect: Rect2) -> TextureRect:
 	t.stretch_mode = TextureRect.STRETCH_TILE
 	t.position = rect.position
 	t.size = rect.size
+	t.visible = rect.has_area() # never smaller than one tile, so a room that is not there would still show one
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(t)
 	return t
