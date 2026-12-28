@@ -229,7 +229,7 @@ func _new_dish() -> void:
 	_check(Diner.here.kept()["book"].has("sp-3"), "the special dish is in the book")
 	_check(Diner.here.put_on_menu(main.office_pc.trial, "시장통 닭강정", ""), "a new dish goes on the menu")
 	_check(not Diner.here.rename_dish("fried", " ") and not Diner.here.rename_dish("fried", "시장통 닭강정") and not Diner.here.rename_dish("fried", "치킨🍗"), "empty, taken and unprintable names are refused")
-	_check(Diner.here.rename_dish("fried", "사비네 첫 치킨 최고야요"), "a dish on the board gets another name")
+	_check(Diner.here.rename_dish("fried", "우리 첫 치킨 최고야요"), "a dish on the board gets another name")
 	main.office_pc.renaming = "spicy"
 	main.office_pc.open_modal("menu")
 	await _shot("0_rename")

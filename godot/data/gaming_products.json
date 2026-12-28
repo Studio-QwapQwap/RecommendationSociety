@@ -1,5 +1,5 @@
 {
- "note": "Every gaming product. Same shape as audio_products.json. Draft: 사비 has not confirmed names, stories or prices. All companies and products are made up. mapped_rank is -1 everywhere: real ranks come from gaming_weekly.json.",
+ "note": "Every gaming product. Same shape as audio_products.json. Draft: not confirmed yet: names, stories or prices. All companies and products are made up. mapped_rank is -1 everywhere: real ranks come from gaming_weekly.json.",
  "companies": [
   {
    "name": "브락시온",

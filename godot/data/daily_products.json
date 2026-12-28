@@ -1,5 +1,5 @@
 {
- "note": "Every daily-device product. Same shape as audio_products.json. Draft: 사비 has not confirmed names, stories or prices. All companies and products are made up. mapped_rank -1: real ranks come from the GenRank file.",
+ "note": "Every daily-device product. Same shape as audio_products.json. Draft: not confirmed yet: names, stories or prices. All companies and products are made up. mapped_rank -1: real ranks come from the GenRank file.",
  "companies": [
   {
    "name": "오르벨",
