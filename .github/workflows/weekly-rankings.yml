@@ -1,0 +1,80 @@
+# Fetches the newest GenRank week, stores the condensed rankings and publishes the pages again.
+#
+# Off until both are set in the repository settings (Settings > Secrets and variables > Actions):
+#   secret    GENRANK_API_KEY   read only by the step that fetches; never written to a file or a log
+#   variable  WEEKLY_UPDATES    "on" to run on the schedule (a run by hand always works)
+# Publishing also needs:
+#   variable  SITE_URL          the public address; without it nothing is published
+#   release   web-build         game.zip, the exported game (contents of dist-godot/)
+#   Pages     Settings > Pages > Source: GitHub Actions
+name: Weekly rankings
+
+on:
+  schedule:
+    - cron: "17 3 * * 0,1" # Sunday and Monday, 12:17 in Seoul; the second run catches a late edition
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-rankings
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || vars.WEEKLY_UPDATES == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Fetch new weeks
+        id: fetch
+        continue-on-error: true # a corner that failed keeps its last weeks, the others are still stored
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: node scripts/update-genrank.mjs
+      - name: Store the rankings
+        run: |
+          git add data/genrank/*/*_weekly.json godot/data/genrank_*.json
+          if git diff --cached --quiet; then echo "No new week."; exit 0; fi
+          git -c user.name="스튜디오쾁쾁" -c user.email="studio.qwapqwap@gmail.com" commit -m "data(genrank): add the newest measured week"
+          git push
+      - name: Build the pages
+        if: vars.SITE_URL != ''
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download web-build --pattern game.zip
+          mkdir dist-godot && unzip -q game.zip -d dist-godot
+          test -f dist-godot/index.wasm
+          node scripts/build-site.mjs
+      - uses: actions/upload-pages-artifact@v5
+        if: vars.SITE_URL != ''
+        with:
+          path: dist-site
+      - name: Report a failed fetch
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::Some corners could not be updated; the pages show their last weeks."
+          exit 1
+
+  publish:
+    needs: update
+    if: ${{ !cancelled() && needs.update.result != 'skipped' && vars.SITE_URL != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
