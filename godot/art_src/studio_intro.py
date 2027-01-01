@@ -1,4 +1,4 @@
-"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: a front leg, a cash register and a receipt.
+"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: a chest and paws, a cash register and a receipt.
 
 python studio_intro.py <studio logo, transparent, 1254 x 1254> <output folder>
 All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). Another game: other things.
@@ -119,15 +119,30 @@ def box(s, x0, y0, x1, y1, r, col, ink=0):
     s.d.rounded_rectangle((p(x0), p(y0), p(x1), p(y1)), r * Z, fill=col)
 
 
-# --- A front leg, from under the chin down to the toes (the toes are at 620, 620)
+# --- The chest under the head, most of it behind the till
+GREY_FUR, PAD = (87, 88, 91), (134, 116, 112)
 s = Sheet()
-leg = curve([(566, 330), (560, 440), (548, 540), (540, 590), (566, 626), (620, 636), (674, 626), (700, 590), (692, 540), (680, 440), (674, 330)])
-s.line(leg + leg[:1], 34)
-s.fill(leg, WHITE)
-s.line(curve([(594, 588), (590, 606), (594, 622)], False), 13)
-s.line(curve([(646, 588), (650, 606), (646, 622)], False), 13)
-PAW = (510, 320, 730, 660)
-save(s.done(), 'paw', tuple(v + s.pad for v in PAW))
+chest = curve([(470, 620), (404, 700), (366, 800), (352, 960), (352, 1120), (620, 1140), (888, 1120), (888, 960), (874, 800), (836, 700), (770, 620), (620, 600)])
+s.line(chest + chest[:1], 36)
+s.fill(chest, GREY_FUR)
+s.fill(curve([(500, 620), (462, 720), (470, 860), (520, 1000), (560, 1136), (680, 1136), (720, 1000), (770, 860), (778, 720), (740, 620), (620, 600)]), WHITE)
+CHEST = (320, 590, 920, 1160)
+save(s.done(), 'chest', tuple(v + s.pad for v in CHEST))
+
+# --- A front paw: one round, plump shape without toes; and the same one with its pads, when it is held up
+PAW = (510, 540, 730, 720)
+for up in (False, True):
+    s = Sheet()
+    mitt = curve([(620, 566), (560, 574), (532, 622), (544, 672), (584, 694), (620, 697), (656, 694), (696, 672), (708, 622), (680, 574)])
+    s.line(mitt + mitt[:1], 32)
+    s.fill(mitt, WHITE)
+    if up:
+        s.fill(curve([(620, 626), (590, 642), (584, 668), (604, 678), (620, 674), (636, 678), (656, 668), (650, 642)]), PAD)
+        for x, y in ((572, 622), (602, 600), (638, 600), (668, 622)):
+            s.oval(x, y, 13, 16, PAD)
+    else:
+        s.fill(curve([(546, 664), (584, 681), (620, 684), (656, 681), (694, 664), (680, 684), (656, 694), (620, 697), (584, 694), (560, 684)]), (226, 222, 210))
+    save(s.done(), 'paw_up' if up else 'paw', tuple(v + s.pad for v in PAW))
 
 # --- The cash register, before and after the big key is pressed
 REGISTER = (225, 505, 1015, 905)

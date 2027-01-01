@@ -9,10 +9,11 @@ signal finished
 
 const PIECES := { # where each picture sits on the logo, whose own size is 1254 x 1254
 	"head": Rect2(190, 70, 850, 700), "head_wink": Rect2(190, 70, 850, 700), "head_squint": Rect2(190, 70, 850, 700),
-	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 320, 220, 340), "receipt": Rect2(335, 790, 570, 610),
+	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 540, 220, 180), "paw_up": Rect2(510, 540, 220, 180), "chest": Rect2(320, 590, 600, 570), "receipt": Rect2(335, 790, 570, 610),
 	"register": Rect2(225, 505, 790, 400), "register_on": Rect2(225, 505, 790, 400),
 }
 const CREAM := Color("#f5efdb")
+const FUR := Color("#fdfef6")
 const INK := Color("#140f0b")
 const SLAT := Color("#6f8f93")
 const WOOD := Color("#c98d52")
@@ -221,9 +222,10 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var all := Transform2D(0.0, Vector2.ONE * s * (1.0 + 0.1 * bang), 0.0, mid) * Transform2D(0.0, -MIDDLE)
 	if t > BANG and t < BANG + 0.9:
 		all.origin += Vector2(sin(t * 90.0), cos(t * 77.0)) * 7.0 * (1.0 - _part(BANG, 0.5))
+	var tuck := smoothstep(0.0, 0.45, _part(WORDS, BANG - WORDS)) # the rest of the husky goes up behind the head
 	var away := ease(_part(WORDS, 0.4), 2.2) * (size.y / s) # the till and the counter sink out of the picture
 	var hit := _shake(PRESS, 0.3, 2.0)
-	var till := all * Transform2D(0.0, Vector2(0, away + 12.0 * maxf(0.0, hit)))
+	var till := all * Transform2D(0.0, Vector2(0, away + 12.0 * maxf(0.0, hit) + 14.0 * maxf(0.0, _shake(LAND, 0.25, 2.0))))
 	# Up from behind the till, over its edge, and at the end a hop to the place in the logo
 	var air := _part(JUMP, LAND - JUMP)
 	var home := _part(WORDS, BANG - WORDS)
@@ -233,19 +235,25 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var flat := 0.16 * _shake(LAND, 0.5, 3.0) + 0.06 * hit + 0.14 * _shake(BANG, 0.5, 3.0)
 	var tilt := -0.05 * smoothstep(0.0, 1.0, _part(LIFT, 0.2)) * (1.0 - _part(PRESS + 0.2, 0.25))
 	var body := all * Transform2D(tilt, CHIN + Vector2(0, lift)) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -CHIN)
-	var over := air > 0.55 # from here on the chin and the legs are in front of the till
+	var over := air > 0.55 # from here on the chin is in front of the till
+	if tuck < 1.0:
+		var neck := Vector2(625, 640)
+		on.draw_set_transform_matrix(body * Transform2D(0.0, neck) * Transform2D(0.0, Vector2.ONE * (1.0 - tuck), 0.0, Vector2.ZERO) * Transform2D(0.0, -neck))
+		_put(on, "chest")
 	if not over:
 		_face(on, body)
+	var out := _part(LAND - 0.2, 0.36) # the paws come up behind the till, then over its edge
+	if out > 0.0 and out < 0.5:
+		_paws(on, all, out, 0.0, 0.0)
 	_counter(on, all, s, away)
 	on.draw_set_transform_matrix(till)
 	_put(on, "register_on" if t > PRESS else "register")
+	if out >= 0.5 and tuck < 1.0:
+		_paws(on, all, out, lift - UP, tuck)
 	if over:
-		if t < BANG:
-			_legs(on, all, lift - UP)
 		_receipt(on, all, away)
 		_burst(on, all)
 		_face(on, body)
-		_dust(on, till, LAND, Vector2(620, 860), 420.0)
 	# The sale
 	on.draw_set_transform_matrix(all)
 	for k in [0, 1, 5, 6]: # not over the face
@@ -279,18 +287,38 @@ func _counter(on: Control, all: Transform2D, s: float, away: float) -> void:
 		x += board
 
 
-## Both rest on the till; the left one (from here) goes up and down onto the big key.
-func _legs(on: Control, all: Transform2D, lift: float) -> void:
+## Both come over the edge of the till from behind. One stays there, the other (left, from here) presses the big key.
+func _paws(on: Control, all: Transform2D, out: float, lift: float, tuck: float) -> void:
 	var up := smoothstep(0.0, 1.0, _part(LIFT, PRESS - LIFT - 0.1))
 	var down := ease(_part(PRESS - 0.1, 0.1), 2.0)
-	var back := smoothstep(0.0, 1.0, _part(PRESS + 0.3, 0.3))
-	var key := Vector2(-192.0, 65.0)
-	var rest := Vector2(-262.0, -28.0)
-	var left := rest.lerp(key + Vector2(0, -150.0), up).lerp(key, down).lerp(rest, back)
-	var tuck := smoothstep(0.0, 0.5, _part(WORDS, BANG - WORDS)) # up behind the head as it hops off
-	for at in [left, Vector2(302.0, -34.0)]:
-		on.draw_set_transform_matrix(all * Transform2D(0.0, at * (1.0 - 0.35 * tuck) + Vector2(0, lift - 270.0 * tuck)))
-		_put(on, "paw")
+	var back := smoothstep(0.0, 1.0, _part(PRESS + 0.35, 0.3))
+	for side in [-1.0, 1.0]:
+		var edge := Vector2(620.0 + 190.0 * side, 548.0)
+		var at := edge + Vector2(0, 150.0 - 250.0 * smoothstep(0.0, 1.0, out * 2.0))
+		if out >= 0.5:
+			at = edge + Vector2(0, -100.0 * (1.0 - ease(out * 2.0 - 1.0, 2.0)))
+		var pads := out < 0.75
+		var flat := 0.14 * _shake(LAND + 0.16, 0.3, 2.0)
+		if side < 0.0:
+			var key := Vector2(425.0, 668.0)
+			at = at.lerp(edge + Vector2(-8.0, -62.0), up).lerp(key, down).lerp(edge, back)
+			pads = pads or (up > 0.45 and down < 0.5)
+			flat += 0.1 * down * (1.0 - _part(PRESS + 0.1, 0.25))
+		var root := Vector2(620.0 + 150.0 * side, 480.0) # in the chest, behind the cheek
+		at = at.lerp(root, tuck) + Vector2(0, lift)
+		root.y += lift
+		on.draw_set_transform_matrix(all)
+		if out >= 0.5:
+			for coat in [[INK, 158.0], [FUR, 126.0]]:
+				on.draw_line(root, at, coat[0], coat[1], true)
+		else:
+			for coat in [[INK, 158.0], [FUR, 126.0]]:
+				on.draw_line(at, Vector2(at.x, 760.0), coat[0], coat[1], true)
+		on.draw_set_transform_matrix(all * Transform2D(0.0, at) * Transform2D(0.0, Vector2(1.0 + flat, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -PIECES["paw"].get_center()))
+		_put(on, "paw_up" if pads else "paw")
+		if out >= 0.5 and not pads: # one leg, without a line where the paw begins
+			on.draw_set_transform_matrix(all)
+			on.draw_line(root, at, FUR, 124.0, true)
 
 
 ## It is pushed out line by line, then jumps off, turns over and has the studio's name on its other side.
@@ -344,17 +372,3 @@ func _burst(on: Control, all: Transform2D) -> void:
 		var side := way.orthogonal() * (20.0 if i % 2 == 0 else 13.0) * (1.0 - p)
 		if long > 3.0:
 			on.draw_colored_polygon(PackedVector2Array([from, from + way * long + side, from + way * long - side]), INK)
-
-
-## Two little clouds that roll away to the sides.
-func _dust(on: Control, all: Transform2D, from: float, at: Vector2, wide: float) -> void:
-	var p := _part(from, 0.6)
-	if p <= 0.0 or p >= 1.0:
-		return
-	on.draw_set_transform_matrix(all)
-	for ink in [true, false]:
-		for side in [-1, 1]:
-			for puff in [[0.0, 0.0, 52.0], [58.0, -26.0, 40.0], [70.0, 22.0, 34.0]]:
-				var r: float = puff[2] * (1.0 - p * p)
-				var c: Vector2 = at + Vector2(side * (wide + puff[0] + 130.0 * ease(p, 0.4)), puff[1] - 30.0 * p)
-				on.draw_circle(c, maxf(0.0, r + (9.0 if ink else 0.0)) * (1.0 if r > 2.0 else 0.0), INK if ink else Color("#fffdf4"), true, -1.0, true)
