@@ -22,6 +22,9 @@ var grow := false # spends on a second machine, a table and new drinks when ther
 var beginner := false
 var start_seed := 5
 var failures := 0
+var reload := false
+var reloads := 0
+var reload_every := 70
 var watch := preload("res://tests/walk_watch.gd").new()
 var seen := {}
 
@@ -42,6 +45,10 @@ func _ready() -> void:
 			grow = true
 		elif a.begins_with("--chain="):
 			chain = a.trim_prefix("--chain=")
+		elif a == "--reload": # the page is loaded again many times a day
+			reload = true
+		elif a.begins_with("--every="):
+			reload_every = int(a.trim_prefix("--every="))
 		elif a == "--setup":
 			setup = true
 		elif a == "--bakery":
@@ -87,7 +94,8 @@ func _ready() -> void:
 		await _day(day)
 	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000) - (150000 if with_cook else 0), "the shop makes money")
 	print(watch.report())
-	_check(watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
+	_check(reload or watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
+	print("reloads %d" % reloads)
 	print("PLAY_DINER_RESULT failures=%d seen=%s" % [failures, seen.keys()])
 	get_tree().quit(failures)
 
@@ -410,6 +418,9 @@ func _day(day: int) -> void:
 		if guard % 1000 == 0:
 			print("  .. %d s, day clock %d, me %s, cook %s" % [guard / 10, Diner.here.seconds, Diner.here.me, Diner.here.cook])
 		await _wait(0.1)
+		if reload and guard % reload_every == 0 and gs.is_open:
+			await _load_again()
+			continue
 		if main.dialogue_box.visible:
 			await _once("4_suggest")
 			var keys: Array = main.dialogue_box.suggest_keys.keys()
@@ -692,3 +703,19 @@ func _shot(shot_name: String) -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(shot_name + ".png"))
+
+
+## What is on disk without anybody having asked for it, read back the way the title screen does.
+func _load_again() -> void:
+	var day: int = int(GameState.data["day"])
+	var at: float = Diner.here.seconds
+	var cash := int(GameState.data["cash"])
+	var inside: int = Diner.here.teams.size()
+	for box in [main.dialogue_box, main.pie_picker, main.stack_picker, main.pan_picker, main.stick_counter, main.hair_picker, main.booking_board, main.gym_picker, main.spotter, main.checkout_pos]:
+		box.visible = false # a new page has none of them open
+	main.title_screen.continue_shop_requested.emit()
+	reloads += 1
+	var back: float = at - Diner.here.seconds
+	if not GameState.is_open or int(GameState.data["day"]) != day or back < -0.1 or back > 7.0 * GameState.sim_speed:
+		_check(false, "day %d goes on where it was: open %s, %.1f s back, cash %d -> %d, teams %d -> %d" % [day, GameState.is_open, back, cash, int(GameState.data["cash"]), inside, Diner.here.teams.size()])
+	await _wait(0.1)

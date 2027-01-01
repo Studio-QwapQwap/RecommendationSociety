@@ -138,10 +138,20 @@ func _play() -> void:
 			var alt_id := str(gs.active_consult.get("hidden_alt_id", ""))
 			var alt_stock := int(gs.find_item(alt_id)["stock"])
 			var alt_cash := int(gs.data["cash"])
+			await _tap(KEY_ESCAPE)
+			await _wait(0.1)
+			_check(not main.dialogue_box.visible and gs.consult_ready and gs.active_consult.is_empty(), "the consultation can wait")
+			await _walk(main.world.consult_pos + Vector2(40, 50))
+			await _tap(KEY_E)
+			var guard := 0
+			while not main.dialogue_box.visible and guard < 60:
+				guard += 1
+				await _wait(0.1)
+			_check(main.dialogue_box.visible and str(gs.active_consult.get("hidden_alt_id", "")) == alt_id, "E from afar goes back to the same customer")
 			await _tap(KEY_1)
 			await _wait(0.3)
 			await _shot("03_consult")
-			await _tap(KEY_3)
+			await _tap(KEY_3 if str(gs.active_consult["requested_item_name"]) != "" else KEY_2)
 			consulted = true
 			_check(int(gs.find_item(alt_id)["stock"]) == alt_stock and int(gs.data["cash"]) == alt_cash, "consulted customer pays at the counter, not in the dialogue")
 			continue

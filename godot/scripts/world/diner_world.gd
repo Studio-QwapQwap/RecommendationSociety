@@ -5,6 +5,10 @@ class_name DinerWorld
 
 const REACH := 22.0 # from the edge of a piece to the shopkeeper's feet
 
+var seat_up := 14.0 # how far behind the front of the table people sit, and how much further the second row
+var row_gap := 11.0
+var look_again := 0.0
+var draw_again := 0.0
 var kitchen := Rect2(40, 168, 192, 176) # tiled part of the floor
 var cook_home := Vector2(140, 262)
 var steps := STEPS
@@ -444,7 +448,7 @@ func deciding_shopper() -> ShopperNpc:
 func _unhandled_input(event: InputEvent) -> void:
 	if player != null and not player.input_blocked and GameState.build_mode == "none":
 		var tap: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and (not event.pressed and press_at != Vector2.INF and not panned if UiStyle.touch else event.pressed)
-		if tap:
+		if tap and not after_button(event):
 			var at: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
 			for id in rects:
 				# Tall pieces and the people on the chairs count as part of what was clicked
@@ -533,9 +537,15 @@ func _process(delta: float) -> void:
 		queued = Callable()
 		next.call()
 	hand_sprite.texture = hands_texture(Diner.here.me["hands"]) if GameState.is_open else null
-	for t in tops:
-		t[0].texture = t[1].call()
-	gauges.queue_redraw()
+	look_again -= delta
+	if look_again <= 0.0: # ten times a second is enough for the eye, and much less work for a phone
+		look_again = 0.1
+		for t in tops:
+			t[0].texture = t[1].call()
+	draw_again -= delta
+	if draw_again <= 0.0:
+		draw_again = 0.045
+		gauges.queue_redraw()
 
 
 func _bar(at: Vector2, w: float, part: float, col: Color) -> void:

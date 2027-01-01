@@ -2203,6 +2203,11 @@ func _sell_from_hooks(ev: Dictionary, bought: Dictionary) -> void:
 			return
 
 
+## Somebody who asked for wireless is not offered a wire, however good it sounds.
+func _answers(item: Dictionary, ask: Dictionary) -> bool:
+	return not get_brand(item).get("not_for", []).any(func(w): return str(ask.get("question", "")).contains(w))
+
+
 # === CUSTOMER CONSULTATION (DISCOUNTY-STYLE RPG DIALOGUE) ===
 func trigger_consult() -> Dictionary:
 	if not active_consult.is_empty() or data.is_empty():
@@ -2219,11 +2224,11 @@ func trigger_consult() -> Dictionary:
 	var top_id := str(top_ai.get("id", ""))
 	var hidden_alt: Dictionary = {}
 	for it in items_in(corner):
-		if it["id"] != top_id and is_for_sale(it):
+		if it["id"] != top_id and is_for_sale(it) and _answers(it, ask):
 			if hidden_alt.is_empty() or float(it["ai_visibility"]) < float(hidden_alt["ai_visibility"]):
 				hidden_alt = it
 	# Where products have a story, a different one is the right answer every day
-	var storied: Array = items_in(corner).filter(func(it): return it["id"] != top_id and is_for_sale(it) and get_brand(it).has("need"))
+	var storied: Array = items_in(corner).filter(func(it): return it["id"] != top_id and is_for_sale(it) and _answers(it, ask) and get_brand(it).has("need"))
 	if not storied.is_empty():
 		var step := 3 if storied.size() % 3 != 0 else (5 if storied.size() % 5 != 0 else 7)
 		hidden_alt = storied[(int(data["day"]) * step) % storied.size()]
@@ -2252,6 +2257,16 @@ func trigger_consult() -> Dictionary:
 	consult_opened.emit(active_consult)
 	state_changed.emit()
 	return active_consult
+
+
+## Nothing was decided: the same customer with the same question can be talked to again.
+func put_off_consult() -> void:
+	if active_consult.is_empty():
+		return
+	active_consult = {}
+	consult_ready = true
+	consult_ready_changed.emit(true)
+	state_changed.emit()
 
 
 func ask_consult_purpose() -> void:

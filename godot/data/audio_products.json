@@ -80,7 +80,7 @@
    "need": "학교 오가는 길에 잠깐 들을 거라 비싼 건 필요 없어요."
   },
   {
-   "id": "au-wire",
+   "id": "au-wire", "not_for": ["무선", "블루투스"],
    "stage": 1,
    "company": "온재음향",
    "model": "OJ-7",

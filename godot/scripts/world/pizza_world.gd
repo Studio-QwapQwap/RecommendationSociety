@@ -25,6 +25,8 @@ const PIZZA_WORDS := {
 func _ready() -> void:
 	steps = PIZZA_STEPS
 	step_words = PIZZA_WORDS
+	seat_up = 21.0 # the benches and the cloth are high: with less the faces in front are hidden
+	row_gap = 16.0
 	super()
 	Pizza.team_came.connect(_on_team_came)
 	Pizza.delivered.connect(_on_delivered)

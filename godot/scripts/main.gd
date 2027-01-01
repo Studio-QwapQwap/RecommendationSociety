@@ -67,6 +67,11 @@ var guide_lbl: Label
 var guide_steps := {}
 var guide_row: HBoxContainer
 var ending_screen: EndingScreen
+const SAVE_EVERY := 5.0 # seconds of an open day
+var unsaved := 0.0
+var receipt_from := 0
+var guide_again := 0.0
+var page_left: JavaScriptObject # kept, or the browser loses the function
 
 
 func _ready() -> void:
@@ -88,6 +93,7 @@ func _ready() -> void:
 	_build_grid_overlay()
 	_build_modals()
 	_build_title_overlay()
+	_listen_to_page()
 	get_window().size_changed.connect(_on_screen_changed)
 	_fit()
 
@@ -110,6 +116,19 @@ func _ready() -> void:
 			var out_dir := arg.trim_prefix("--capture-title=")
 			call_deferred("_run_title_capture", out_dir)
 			return
+	if get_tree().current_scene == self: # not when a test plays the game
+		_open_with_the_studio()
+
+
+## The studio's logo, before anything else. The title waits behind it.
+func _open_with_the_studio() -> void:
+	var above := CanvasLayer.new()
+	above.layer = 50
+	add_child(above)
+	var intro := StudioIntro.new()
+	above.add_child(intro)
+	await intro.finished
+	above.queue_free()
 
 
 func _listen_to_world() -> void:
@@ -154,11 +173,20 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
 	hud_container.visible = not title_screen.visible and not ending_screen.visible
-	_show_guide()
-	_place_chip()
+	guide_again -= delta
+	if guide_again <= 0.0:
+		guide_again = 0.1
+		_show_guide()
+		_place_chip()
+	_see_through_actions()
 	var any_modal := title_screen.visible or office_pc.visible or dialogue_box.visible or pie_picker.visible or stack_picker.visible or pan_picker.visible or stick_counter.visible or hair_picker.visible or booking_board.visible or gym_picker.visible or spotter.visible or checkout_pos.visible or shelf_modal.visible or receipt_overlay.visible or ending_screen.visible or source_sheet.visible
 	world.set_input_blocked(any_modal)
 	GameState.modal_paused = any_modal and not stack_picker.live()
+	if GameState.is_open and not GameState.modal_paused: # a closed tab says nothing: the day has to be on disk already
+		unsaved += delta
+		if unsaved >= SAVE_EVERY:
+			unsaved = 0.0
+			GameState.save_game()
 
 
 func _show_guide() -> void:
@@ -298,11 +326,34 @@ func _place_chip() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		GameState.save_game()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_looked_away()
+
+
+## Another window or tab: the keys are let go there, and the page may never come back.
+func _looked_away() -> void:
+	if world != null and world.player != null:
+		world.player.let_go()
+	if GameState.is_open:
+		GameState.save_game()
+
+
+func _listen_to_page() -> void:
+	if not OS.has_feature("web"):
+		return
+	page_left = JavaScriptBridge.create_callback(func(_args): _looked_away())
+	JavaScriptBridge.get_interface("window").addEventListener("blur", page_left)
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", page_left)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if source_sheet.visible and event.is_action_pressed("ui_cancel"):
 		source_sheet.close()
+		return
+	if receipt_overlay.visible and not source_sheet.visible and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_ESCAPE] and Time.get_ticks_msec() > receipt_from + 600: # not with a key meant for the shop
+			get_viewport().set_input_as_handled()
+			receipt_next_btn.pressed.emit()
 		return
 	if title_screen.visible or receipt_overlay.visible:
 		return
@@ -491,6 +542,10 @@ func _build_hud() -> void:
 	quick_actions_v.alignment = BoxContainer.ALIGNMENT_END
 	quick_actions_v.add_theme_constant_override("separation", 6)
 	hud_container.add_child(quick_actions_v)
+	quick_actions_v.child_entered_tree.connect(func(b): b.pressed.connect(func():
+		world.button_at = get_viewport().get_mouse_position()
+		world.button_until = Time.get_ticks_msec() + 450
+	))
 
 	# Bottom-Left Live Shop Feed / Controls Hint
 	feed_panel = PanelContainer.new()
@@ -716,7 +771,9 @@ func _build_title_overlay() -> void:
 	source_sheet = SourceSheet.new() # above the title too
 	ui_root.add_child(source_sheet)
 	if OS.has_feature("web"):
-		title_screen.open_deed_for(str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('shop') || ''", true)))
+		var asked := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('shop') || ''", true))
+		if asked != GameState.saved_sector() or title_screen.saved_shop() == "": # the page was loaded again: go on with that shop
+			title_screen.open_deed_for(asked)
 
 
 func _run_title_capture(out_dir: String) -> void:
@@ -863,6 +920,17 @@ func _diner_actions() -> void:
 		quick_actions_v.add_child(b)
 
 
+## The shopkeeper stays in sight under the buttons.
+func _see_through_actions() -> void:
+	var box := quick_actions_v.get_global_rect()
+	var at: Vector2 = world.player.get_global_transform_with_canvas().origin if world.player != null else Vector2.INF
+	var on_top := false
+	for b in quick_actions_v.get_children():
+		on_top = on_top or b.get_global_rect().grow(4).intersects(Rect2(at + Vector2(-24, -70), Vector2(48, 74)))
+	on_top = on_top and not box.has_point(get_viewport().get_mouse_position())
+	quick_actions_v.modulate.a = move_toward(quick_actions_v.modulate.a, 0.45 if on_top else 1.0, 0.08)
+
+
 func _after_actions() -> void:
 	for b in quick_actions_v.get_children():
 		if b is Button:
@@ -886,6 +954,7 @@ func _show_toast(msg: String) -> void:
 func _show_receipt(receipt: Dictionary) -> void:
 	receipt_week = str(receipt["edition_week"])
 	receipt_overlay.visible = true
+	receipt_from = Time.get_ticks_msec()
 	GameState.modal_paused = true
 	if Diner.on():
 		var out := ["%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]], "-".repeat(30 if UiStyle.portrait else 40)]

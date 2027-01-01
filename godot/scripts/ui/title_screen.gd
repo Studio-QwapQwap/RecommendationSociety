@@ -137,8 +137,9 @@ func refresh_save_state() -> void:
 		btn_continue.visible = has_s
 	if continue_meta_lbl:
 		continue_meta_lbl.visible = has_s
-		if saved_shop() != "":
-			continue_meta_lbl.text = saved_shop()
+		var broken := has_s and saved_shop() == ""
+		btn_continue.disabled = broken
+		continue_meta_lbl.text = "저장된 가게를 읽을 수 없어요. 새 가게를 열어 주세요." if broken else saved_shop()
 
 
 ## Day, name and money of the saved shop, "" when there is none or it cannot be read.

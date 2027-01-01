@@ -124,13 +124,14 @@ func show_consult(prompt: Dictionary) -> void:
 	for ch in choices_box.get_children():
 		ch.queue_free()
 
-	if not revealed:
-		_add_choice("[1] 사용 목적을 먼저 물어본다", Color("#f6f1e7"), Color("#1c1917"), func(): GameState.ask_consult_purpose())
+	# Numbered without gaps; the first line stays when it has been asked, so that the others keep their numbers
+	suggest_keys = {}
+	_add_numbered("사용 목적을 먼저 물어본다" if not revealed else "사용 목적은 들었다", Color("#f6f1e7"), Color("#1c1917"), func(): GameState.ask_consult_purpose(), revealed)
 
 	var can_sell: bool = bool(prompt.get("requested_in_stock", false))
 	if item_name != "":
-		_add_choice(
-			"[2] 「%s」 그대로 판매한다%s" % [prompt["requested_item_name"], "" if can_sell else " (품절)"],
+		_add_numbered(
+			"「%s」 그대로 판매한다%s" % [prompt["requested_item_name"], "" if can_sell else " (품절)"],
 			Color("#e0f2fe"),
 			Color("#0c4a6e"),
 			func():
@@ -139,8 +140,8 @@ func show_consult(prompt: Dictionary) -> void:
 		, not can_sell)
 
 	if str(prompt.get("hidden_alt_id", "")) != "":
-		_add_choice(
-			"[3] 숨은 보석 「%s」을(를) 추천한다 (신뢰 증가)" % prompt["hidden_alt_name"],
+		_add_numbered(
+			"숨은 보석 「%s」을(를) 추천한다 (신뢰 증가)" % prompt["hidden_alt_name"],
 			Color("#dcfce7"),
 			Color("#14532d"),
 			func():
@@ -148,8 +149,8 @@ func show_consult(prompt: Dictionary) -> void:
 				_hide()
 		)
 
-	_add_choice(
-		"[4] 내일까지 「%s」 준비해 두기로 약속한다 (지키면 신뢰 크게 증가)" % GameState.find_item(str(prompt["promise_item_id"]))["name_ko"],
+	_add_numbered(
+		"내일까지 「%s」 준비해 두기로 약속한다 (지키면 신뢰 크게 증가)" % GameState.find_item(str(prompt["promise_item_id"]))["name_ko"],
 		Color("#f6f1e7"),
 		Color("#1c1917"),
 		func():
@@ -193,6 +194,12 @@ func show_suggest(team: Dictionary) -> void:
 	_add_choice("[%d] 그 맛은 없다고 솔직하게 말한다" % (n + 1), Color("#f6f1e7"), Color("#1c1917"), no)
 
 
+func _add_numbered(label: String, bg: Color, fg: Color, cb: Callable, is_disabled: bool = false) -> void:
+	var key: int = KEY_1 + suggest_keys.size()
+	suggest_keys[key] = Callable() if is_disabled else cb
+	_add_choice("[%d] %s" % [suggest_keys.size(), label], bg, fg, cb, is_disabled)
+
+
 func _add_choice(label: String, bg: Color, fg: Color, cb: Callable, is_disabled: bool = false) -> void:
 	var b := Button.new()
 	b.text = UiStyle.keys(label)
@@ -217,19 +224,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if current_prompt.is_empty():
-			if suggest_keys.has(event.keycode):
-				var act: Callable = suggest_keys[event.keycode]
-				suggest_keys = {}
-				act.call()
-		elif event.keycode == KEY_1 and not bool(current_prompt.get("purpose_revealed", false)):
-			GameState.ask_consult_purpose()
-		elif event.keycode == KEY_2 and bool(current_prompt.get("requested_in_stock", false)):
-			GameState.resolve_consult("sell_ai")
-			_hide()
-		elif event.keycode == KEY_3 and str(current_prompt.get("hidden_alt_id", "")) != "":
-			GameState.resolve_consult("recommend_hidden")
-			_hide()
-		elif event.keycode == KEY_4:
-			GameState.resolve_consult("take_reservation")
+		var act: Callable = suggest_keys.get(event.keycode, Callable())
+		if act.is_valid():
+			suggest_keys = {}
+			act.call()
+		elif event.keycode == KEY_ESCAPE and not current_prompt.is_empty(): # later: the customer waits where they stand
+			get_viewport().set_input_as_handled()
+			GameState.put_off_consult()
 			_hide()

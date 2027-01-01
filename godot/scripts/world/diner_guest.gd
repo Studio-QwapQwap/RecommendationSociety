@@ -43,7 +43,7 @@ func _pay_spot() -> Vector2:
 
 func _seat() -> Vector2:
 	var r: Rect2 = world.rects.get(team["table"], Rect2(position, Vector2.ZERO))
-	return Vector2(r.get_center().x + _side() * SEAT, r.end.y - 14.0 - 11.0 * (nth / 2))
+	return Vector2(r.get_center().x + _side() * SEAT, r.end.y - world.seat_up - world.row_gap * (nth / 2))
 
 
 func _sit() -> void:

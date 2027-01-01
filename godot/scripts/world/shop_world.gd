@@ -48,6 +48,8 @@ var rival_sign: Node2D
 var rival_lbl: Label
 var front_wall: CollisionShape2D
 var sign_stars: Array = []
+var button_at := Vector2.INF # where a button of the shop was last pressed, and until when clicks there are still meant for it
+var button_until := 0
 var sign_turn := 0 # whose #1 the billboard shows
 var sign_clock := 0.0
 var consult_pos := CONSULT_WISH
@@ -977,6 +979,14 @@ func _on_shopper_spawned(ev: Dictionary) -> void:
 	ysort_layer.add_child(npc)
 
 
+## Somebody hammering a button that has just gone does not mean the floor below it.
+func after_button(event: InputEventMouseButton) -> bool:
+	if Time.get_ticks_msec() > button_until or event.position.distance_to(button_at) > 30.0:
+		return false
+	button_until = Time.get_ticks_msec() + 450
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or player.input_blocked or GameState.build_mode != "none":
 		return
@@ -984,11 +994,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		if active_interact_callable.is_valid():
 			active_interact_callable.call()
 			get_viewport().set_input_as_handled()
+		elif not Diner.on(): # from afar: what the button with the [E] does
+			if GameState.is_open:
+				if GameState.consult_ready and GameState.active_consult.is_empty():
+					walk_and_do("consult")
+			elif GameState.carrying_box_id != "":
+				walk_and_do("shelf")
+			elif not GameState.waiting_boxes().is_empty():
+				walk_and_do("box")
 	elif UiStyle.touch and event is InputEventMouseMotion and press_at != Vector2.INF:
 		if panned or event.position.distance_to(press_at) > 10.0:
 			panned = true
 			pan(-event.relative / camera.zoom)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if after_button(event):
+			return
 		# A finger may be starting to drag the view, so a tap only counts once it is lifted
 		if event.pressed == UiStyle.touch:
 			press_at = event.position if event.pressed else Vector2.INF

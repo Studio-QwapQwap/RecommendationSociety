@@ -6,6 +6,7 @@ const MOVE_SPEED := 92.0
 const LONG_WALK := 2.0 # seconds; farther than this, and the shopkeeper runs
 const RUN := 1.9 # times the walking speed, at most
 
+var held := {} # keys that are down
 var sprite: AnimatedSprite2D
 var carry_box_sprite: Sprite2D
 var facing: String = "down"
@@ -46,6 +47,19 @@ func _ready() -> void:
 		carry_box_sprite.add_child(more)
 
 
+## Kept here and not asked of Input: a key let go in another window is never reported, and the shopkeeper walked on for ever.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.echo:
+		if event.pressed:
+			held[event.keycode] = true
+		else:
+			held.erase(event.keycode)
+
+
+func let_go() -> void:
+	held.clear()
+
+
 ## Follow a walkable path, then run on_done (used by clicks and HUD shortcuts: the shopkeeper always walks there).
 func follow_path(points: PackedVector2Array, on_done: Callable = Callable()) -> void:
 	path = points
@@ -84,13 +98,13 @@ func _process(delta: float) -> void:
 		return
 
 	var dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if held.has(KEY_W) or held.has(KEY_UP):
 		dir.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if held.has(KEY_S) or held.has(KEY_DOWN):
 		dir.y += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if held.has(KEY_A) or held.has(KEY_LEFT):
 		dir.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if held.has(KEY_D) or held.has(KEY_RIGHT):
 		dir.x += 1.0
 
 	if dir.length() > 0.01:
