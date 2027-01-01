@@ -1,14 +1,14 @@
 extends Control
 class_name StudioIntro
 ## The studio's opening: the same sound and the same logo in every game, with a story of the game in between.
-## Here a shop opens: the shutter goes up, the husky jumps in, puts on the clerk's cap and gets the badge for first place.
+## Here a shop opens: the shutter goes up, the husky jumps in, puts on the clerk's cap and gets the badge that says "recommended".
 ## Any key or click skips it. art_src/studio_intro.py makes the pictures.
 
 signal finished
 
 const PIECES := { # where each picture sits on the logo, whose own size is 1254 x 1254
 	"head": Rect2(190, 70, 850, 700), "head_wink": Rect2(190, 70, 850, 700), "head_squint": Rect2(190, 70, 850, 700),
-	"words": Rect2(195, 715, 860, 495), "cap": Rect2(280, -150, 705, 470), "badge": Rect2(494, -35, 270, 270),
+	"words": Rect2(195, 715, 860, 495), "cap": Rect2(280, -150, 705, 470), "badge": Rect2(434, -34, 390, 260),
 }
 const CREAM := Color("#f5efdb")
 const INK := Color("#140f0b")
@@ -245,7 +245,7 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 		on.draw_set_transform_matrix(body * Transform2D(0.25 * (1.0 - drop), Vector2(0, -1000.0 * (1.0 - drop * drop) - 40.0 * absf(_shake(CAP + 0.1, 0.4)))))
 		_put(on, "cap")
 		_dust(on, all, CAP, Vector2(625, 420), 470.0)
-	# First place
+	# The badge
 	var shine := _part(SHINE, 0.3)
 	if shine > 0.0:
 		var c: Vector2 = PIECES["badge"].get_center()
@@ -253,7 +253,7 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 		on.draw_set_transform_matrix(body * Transform2D(0.0, c) * Transform2D(-0.6 * (1.0 - shine), Vector2.ONE * big, 0.0, Vector2.ZERO) * Transform2D(0.0, -c))
 		_put(on, "badge", shine)
 		on.draw_set_transform_matrix(body)
-		_star(on, c + Vector2(88, -84), 210.0 * _shake(SHINE, 0.75) * 1.5, 0.0)
+		_star(on, c + Vector2(138, -72), 210.0 * _shake(SHINE, 0.75) * 1.5, 0.0)
 		for k in range(9):
 			var far := 300.0 + 90.0 * (k % 3)
 			var at := c + Vector2.from_angle(PI + PI * (k + 0.5) / 9.0) * far * Vector2(1.25, 0.8)

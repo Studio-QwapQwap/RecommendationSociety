@@ -3,10 +3,10 @@
 python studio_intro.py <studio logo, transparent, 1254 x 1254> <output folder>
 All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). For another game: another cap.
 """
-import math, sys
+import math, pathlib, sys
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 INK, WHITE = (20, 15, 11), (253, 254, 246)
@@ -120,20 +120,27 @@ s.line(curve([(400, 200), (500, 182), (600, 177)], False), 9, (247, 140, 104))
 CAP = (280, -150, 985, 320)
 save(s.done(), 'cap', tuple(v + s.pad for v in CAP))
 
-# --- The badge: first place, in gold
+# --- The badge: the game's own word, "recommended", in gold
 GOLD, LIGHT, DARK = (252, 196, 44), (255, 229, 122), (212, 146, 22)
+FONT = pathlib.Path(__file__).parent.parent / 'assets/fonts/Pretendard-Bold.otf'
 s = Sheet()
-cx, cy = 629, 100
-rim = [(cx + (108 + 9 * math.cos(12 * a)) * math.cos(a), cy + (108 + 9 * math.cos(12 * a)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 400)]
-s.line(rim, 26)
-s.fill(rim, GOLD)
-s.oval(cx, cy, 88, 88, DARK)
-s.oval(cx - 2, cy - 3, 82, 82, LIGHT)
-s.line([(cx - 58, cy - 26), (cx - 38, cy - 42), (cx - 38, cy + 40)], 19)        # 1
-s.oval(cx + 12, cy - 22, 27, 25, INK)
-s.oval(cx + 12, cy - 22, 11, 9, LIGHT)
-s.line([(cx - 14, cy + 17), (cx + 38, cy + 14)], 14)                              # wi
-s.line([(cx + 12, cy + 18), (cx + 12, cy + 43)], 14)
-s.line([(cx + 56, cy - 45), (cx + 56, cy + 46)], 16)
-BADGE = (494, -35, 764, 235)
+cx, cy = 629, 96
+
+
+def scallop(w, h, n=18, deep=7):
+    """A rounded plate whose edge goes in and out."""
+    out = []
+    for a in np.linspace(0, 2 * math.pi, 720):
+        c, t = math.cos(a), math.sin(a)
+        k = (abs(c) ** 3 + abs(t) ** 3) ** (-1 / 3)  # between a circle and a box
+        out.append((cx + (w + deep * math.cos(n * a)) * c * k, cy + (h + deep * math.cos(n * a)) * t * k))
+    return out
+
+
+s.line(scallop(160, 92), 26)
+s.fill(scallop(160, 92), GOLD)
+s.fill(scallop(142, 75, deep=0), DARK)
+s.fill([(x - 2, y - 3) for x, y in scallop(137, 70, deep=0)], LIGHT)
+s.d.text(((cx + s.pad) * Z, (cy - 2 + s.pad) * Z), '추천', font=ImageFont.truetype(str(FONT), 132 * Z), fill=INK, anchor='mm', stroke_width=4 * Z, stroke_fill=INK)
+BADGE = (434, -34, 824, 226)
 save(s.done(), 'badge', tuple(v + s.pad for v in BADGE))
