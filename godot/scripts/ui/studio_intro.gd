@@ -1,34 +1,41 @@
 extends Control
 class_name StudioIntro
-## The studio's opening: the same sound and the same logo in every game, with a story of the game in between.
-## Here a shop opens: the shutter goes up, the husky jumps in, puts on the clerk's cap and gets the badge that says "recommended".
-## Any key or click skips it. art_src/studio_intro.py makes the pictures.
+## The studio's opening: the same husky and the same logo in every game, who does what the game is about in between.
+## Here a shop opens: the shutter goes up, the husky jumps up behind the till and presses the big key, and the receipt
+## that comes out turns into the studio's name. Any key or click skips it. art_src/studio_intro.py makes the pictures,
+## art_src/studio_intro_sound.py the sound.
 
 signal finished
 
 const PIECES := { # where each picture sits on the logo, whose own size is 1254 x 1254
 	"head": Rect2(190, 70, 850, 700), "head_wink": Rect2(190, 70, 850, 700), "head_squint": Rect2(190, 70, 850, 700),
-	"words": Rect2(195, 715, 860, 495), "cap": Rect2(280, -150, 705, 470), "badge": Rect2(434, -34, 390, 260),
+	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 320, 220, 340), "receipt": Rect2(335, 790, 570, 610),
+	"register": Rect2(225, 505, 790, 400), "register_on": Rect2(225, 505, 790, 400),
 }
 const CREAM := Color("#f5efdb")
 const INK := Color("#140f0b")
 const SLAT := Color("#6f8f93")
-const MIDDLE := Vector2(625, 560) # of the logo with its cap on
+const WOOD := Color("#c98d52")
+const MIDDLE := Vector2(625, 640) # of the logo
 const CHIN := Vector2(625, 745) # the head is squashed towards this point
-const LAST := 8.0 # seconds until the doors open
+const LAST := 6.5 # seconds until the doors open
 const DOORS := 0.55
 const PATIENCE := 3.0 # seconds a browser that wants a click first is given
 
 # What is heard when, in seconds from the start of the sound
-const KICK := 0.15
-const ROLL := 0.35
-const JUMP := 0.9
-const LAND := 1.65
-const WINK := 2.2
-const WORDS := 2.9
-const BANG := 3.68
-const CAP := 5.55
-const SHINE := 6.45
+const ROLL := 0.1
+const ROLLED := 1.0 # how long the shutter takes; a doorbell at the end
+const JUMP := 1.1
+const LAND := 1.72
+const LIFT := 1.95
+const PRESS := 2.25
+const PRINT := 2.6
+const PRINTED := 1.05
+const WORDS := 4.3 # the till goes, the receipt turns over
+const BANG := 4.72
+const WINK := 5.35
+
+const UP := -215.0 # the head above its place in the logo while it is behind the till
 
 var t := -1.0 # seconds into the opening, below 0 while waiting
 var waiting := 0.0
@@ -104,6 +111,8 @@ func _begin() -> void:
 
 func _input(event: InputEvent) -> void:
 	var pressed: bool = (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed() and not event.is_echo()
+	if event is InputEventMouseButton and event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		return # a turn of the wheel counts as a button
 	if not pressed:
 		return
 	get_viewport().set_input_as_handled()
@@ -162,16 +171,15 @@ func _paint(on: Control) -> void:
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_shutter(on, top)
 	_awning(on, top)
-	var night := 0.62 * (1.0 - smoothstep(0.0, 1.0, _part(ROLL, 0.9))) if t >= 0.0 else 0.62
+	var night := 0.62 * (1.0 - smoothstep(0.0, 1.0, _part(ROLL, 0.8))) if t >= 0.0 else 0.62
 	on.draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.06, 0.14, night))
 
 
 func _shutter(on: Control, top: float) -> void:
-	var up := ease(_part(ROLL, 1.15), -1.7)
+	var up := ease(_part(ROLL, ROLLED), -1.7)
 	if up >= 1.0:
 		return
-	var jolt := 9.0 * absf(_shake(KICK, 0.3, 3.0)) # somebody kicks it from the inside
-	var bottom := size.y + 6.0 - (size.y + 6.0 - top * 0.8) * up - jolt
+	var bottom := size.y + 6.0 - (size.y + 6.0 - top * 0.8) * up
 	var high := 34.0
 	var y := bottom
 	on.draw_rect(Rect2(0, 0, size.x, bottom), SLAT)
@@ -213,51 +221,99 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var all := Transform2D(0.0, Vector2.ONE * s * (1.0 + 0.1 * bang), 0.0, mid) * Transform2D(0.0, -MIDDLE)
 	if t > BANG and t < BANG + 0.9:
 		all.origin += Vector2(sin(t * 90.0), cos(t * 77.0)) * 7.0 * (1.0 - _part(BANG, 0.5))
-	# In from below with a somersault, and down onto the ground
+	var away := ease(_part(WORDS, 0.4), 2.2) * (size.y / s) # the till and the counter sink out of the picture
+	var hit := _shake(PRESS, 0.3, 2.0)
+	var till := all * Transform2D(0.0, Vector2(0, away + 12.0 * maxf(0.0, hit)))
+	# Up from behind the till, over its edge, and at the end a hop to the place in the logo
 	var air := _part(JUMP, LAND - JUMP)
-	if air <= 0.0:
-		return
-	var fall := Vector2(0, (1.0 - air) * 900.0 / s * 0.5 - sin(PI * air) * 520.0)
-	var turn := TAU * smoothstep(0.1, 0.95, air)
-	var flat := 0.2 * _shake(LAND, 0.5, 3.0) + 0.1 * _shake(WORDS + 0.15, 0.35, 2.0) + 0.24 * _shake(CAP, 0.6, 3.0)
-	var body := all * Transform2D(0.0, CHIN + fall) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO)
-	body = body * Transform2D(0.0, Vector2(0, -330)) * Transform2D(turn, Vector2.ZERO) * Transform2D(0.0, -CHIN + Vector2(0, 330))
-	_dust(on, all, LAND, CHIN + Vector2(0, 10), 430.0)
-	# The name comes up under the chin
-	var up := _part(WORDS, 0.3)
-	if up > 0.0:
-		var late := 1.0 - ease(up, 0.35)
-		on.draw_set_transform_matrix(all * Transform2D(0.0, Vector2(0, late * 1100.0 - 26.0 * _shake(WORDS + 0.3, 0.3))))
-		_put(on, "words")
-	_burst(on, all)
-	var squint := (t > LAND and t < LAND + 0.25) or (t > CAP and t < CAP + 0.45)
+	var home := _part(WORDS, BANG - WORDS)
+	var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 150.0 * sin(PI * home)
+	if air < 1.0:
+		lift = UP + (1.0 - air) * 900.0 - sin(PI * air) * 620.0
+	var flat := 0.16 * _shake(LAND, 0.5, 3.0) + 0.06 * hit + 0.14 * _shake(BANG, 0.5, 3.0)
+	var tilt := -0.05 * smoothstep(0.0, 1.0, _part(LIFT, 0.2)) * (1.0 - _part(PRESS + 0.2, 0.25))
+	var body := all * Transform2D(tilt, CHIN + Vector2(0, lift)) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -CHIN)
+	var over := air > 0.55 # from here on the chin and the legs are in front of the till
+	if not over:
+		_face(on, body)
+	_counter(on, all, s, away)
+	on.draw_set_transform_matrix(till)
+	_put(on, "register_on" if t > PRESS else "register")
+	if over:
+		if t < BANG:
+			_legs(on, all, lift - UP)
+		_receipt(on, all, away)
+		_burst(on, all)
+		_face(on, body)
+		_dust(on, till, LAND, Vector2(620, 860), 420.0)
+	# The sale
+	on.draw_set_transform_matrix(all)
+	for k in [0, 1, 5, 6]: # not over the face
+		var way := Vector2.from_angle(-PI * (k + 0.5) / 7.0)
+		_star(on, Vector2(620, 640) + way * Vector2(560, 430) * (0.75 + 0.35 * _part(PRESS + 0.12, 0.5)), 84.0 * maxf(0.0, _shake(PRESS + 0.12 + 0.03 * k, 0.6)), 0.25 * k)
+	for k in range(9):
+		var at := Vector2(625, 400) + Vector2.from_angle(PI + PI * (k + 0.5) / 9.0) * Vector2(600, 420) * (1.0 + 0.12 * (k % 3))
+		_star(on, at, 76.0 * maxf(0.0, _shake(WINK + 0.07 * (k * 4 % 9), 0.9)), 0.2 * k)
+
+
+func _face(on: Control, body: Transform2D) -> void:
 	on.draw_set_transform_matrix(body)
+	var squint := (t > LAND and t < LAND + 0.2) or (t > PRESS and t < PRESS + 0.3) or (t > BANG and t < BANG + 0.3)
 	_put(on, "head_squint" if squint else "head_wink" if t > WINK and t < WINK + 0.75 else "head")
-	if t > WINK and t < WINK + 0.4:
-		for side in [-1, 1]:
-			for k in range(3):
-				var a: float = -PI / 2.0 + side * (0.75 + k * 0.2)
-				var from: Vector2 = Vector2(615, 420) + Vector2.from_angle(a) * (470.0 + 60.0 * _part(WINK, 0.4))
-				on.draw_line(from, from + Vector2.from_angle(a) * 66.0, INK, 18.0 * (1.0 - _part(WINK, 0.4)) + 2.0, true)
-	# The cap drops onto the head
-	var drop := _part(CAP - 0.3, 0.3)
-	if drop > 0.0:
-		on.draw_set_transform_matrix(body * Transform2D(0.25 * (1.0 - drop), Vector2(0, -1000.0 * (1.0 - drop * drop) - 40.0 * absf(_shake(CAP + 0.1, 0.4)))))
-		_put(on, "cap")
-		_dust(on, all, CAP, Vector2(625, 420), 470.0)
-	# The badge
-	var shine := _part(SHINE, 0.3)
-	if shine > 0.0:
-		var c: Vector2 = PIECES["badge"].get_center()
-		var big := 1.0 + 0.9 * (1.0 - ease(shine, 0.3))
-		on.draw_set_transform_matrix(body * Transform2D(0.0, c) * Transform2D(-0.6 * (1.0 - shine), Vector2.ONE * big, 0.0, Vector2.ZERO) * Transform2D(0.0, -c))
-		_put(on, "badge", shine)
-		on.draw_set_transform_matrix(body)
-		_star(on, c + Vector2(138, -72), 210.0 * _shake(SHINE, 0.75) * 1.5, 0.0)
-		for k in range(9):
-			var far := 300.0 + 90.0 * (k % 3)
-			var at := c + Vector2.from_angle(PI + PI * (k + 0.5) / 9.0) * far * Vector2(1.25, 0.8)
-			_star(on, at, 62.0 * maxf(0.0, _shake(SHINE + 0.12 + 0.09 * (k * 4 % 9), 0.9)), 0.2 * k)
+
+
+func _counter(on: Control, all: Transform2D, s: float, away: float) -> void:
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var y := (all * Vector2(0, 846.0 + away)).y
+	if y > size.y:
+		return
+	on.draw_rect(Rect2(0, y, size.x, size.y - y), SLAT)
+	on.draw_rect(Rect2(0, y, size.x, 74.0 * s), WOOD)
+	on.draw_rect(Rect2(0, y, size.x, 16.0 * s), WOOD.lightened(0.3))
+	on.draw_rect(Rect2(0, y - 15.0 * s, size.x, 15.0 * s), INK)
+	on.draw_rect(Rect2(0, y + 74.0 * s, size.x, 13.0 * s), INK)
+	var board := 230.0 * s
+	var x := fposmod(size.x / 2.0 + board / 2.0, board)
+	while x < size.x:
+		on.draw_rect(Rect2(x, y + 87.0 * s, 9.0 * s, size.y - y), SLAT.darkened(0.22))
+		x += board
+
+
+## Both rest on the till; the left one (from here) goes up and down onto the big key.
+func _legs(on: Control, all: Transform2D, lift: float) -> void:
+	var up := smoothstep(0.0, 1.0, _part(LIFT, PRESS - LIFT - 0.1))
+	var down := ease(_part(PRESS - 0.1, 0.1), 2.0)
+	var back := smoothstep(0.0, 1.0, _part(PRESS + 0.3, 0.3))
+	var key := Vector2(-192.0, 65.0)
+	var rest := Vector2(-262.0, -28.0)
+	var left := rest.lerp(key + Vector2(0, -150.0), up).lerp(key, down).lerp(rest, back)
+	var tuck := smoothstep(0.0, 0.5, _part(WORDS, BANG - WORDS)) # up behind the head as it hops off
+	for at in [left, Vector2(302.0, -34.0)]:
+		on.draw_set_transform_matrix(all * Transform2D(0.0, at * (1.0 - 0.35 * tuck) + Vector2(0, lift - 270.0 * tuck)))
+		_put(on, "paw")
+
+
+## It is pushed out line by line, then jumps off, turns over and has the studio's name on its other side.
+func _receipt(on: Control, all: Transform2D, away: float) -> void:
+	var out := _part(PRINT, PRINTED)
+	if out <= 0.0:
+		return
+	var r: Rect2 = PIECES["receipt"]
+	var turn := _part(WORDS, BANG - WORDS)
+	if turn < 0.5:
+		out = (floorf(out * 9.0) + smoothstep(0.0, 0.75, fmod(out * 9.0, 1.0))) / 9.0 if out < 1.0 else 1.0
+		var tex: Texture2D = art["receipt"]
+		var c := Vector2(r.get_center().x, 1100.0)
+		on.draw_set_transform_matrix(all * Transform2D(0.0, c + Vector2(0, -140.0 * turn)) * Transform2D(0.0, Vector2(cos(PI * turn), 1.0), 0.0, Vector2.ZERO) * Transform2D(0.0, -c))
+		var full := tex.get_size()
+		var cut := 0.02 * (1.0 - turn) # its top edge stays in the slot
+		var part := maxf(0.0, out - cut)
+		on.draw_texture_rect_region(tex, Rect2(r.position.x, 812.0, r.size.x, r.size.y * part), Rect2(0, full.y * (1.0 - part), full.x, full.y * part))
+	else:
+		var w: Vector2 = PIECES["words"].get_center()
+		var wide := -cos(PI * turn)
+		on.draw_set_transform_matrix(all * Transform2D(0.0, w - Vector2(0, 60.0 * sin(PI * turn))) * Transform2D(0.0, Vector2(wide, 1.0 + 0.2 * (1.0 - wide)), 0.0, Vector2.ZERO) * Transform2D(0.0, -w))
+		_put(on, "words")
 
 
 func _put(on: Control, id: String, alpha: float = 1.0) -> void:

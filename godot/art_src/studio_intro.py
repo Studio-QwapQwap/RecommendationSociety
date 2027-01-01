@@ -1,7 +1,7 @@
-"""Cuts the studio's logo into the pieces the opening moves, and draws the shop clerk's cap and the gold badge.
+"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: a front leg, a cash register and a receipt.
 
 python studio_intro.py <studio logo, transparent, 1254 x 1254> <output folder>
-All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). For another game: another cap.
+All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). Another game: other things.
 """
 import math, pathlib, sys
 import cv2
@@ -99,48 +99,81 @@ def head_squint(s):
 face_with(head_wink)
 face_with(head_squint)
 
-# --- The clerk's cap: red, with an empty cream front for the badge
+FONTS = pathlib.Path(__file__).parent.parent / 'assets/fonts'
 RED, DEEP, CREAM, SHADE = (222, 76, 48), (183, 52, 36), (255, 246, 222), (236, 217, 180)
-s = Sheet(k=.86, about=(618, 252)) # the ears stick out on both sides
-dome = curve([(338, 196), (344, 84), (408, -22), (520, -84), (640, -98), (760, -76), (866, -6), (920, 100), (922, 216), (780, 196), (630, 186), (480, 184)])
-s.line(dome + dome[:1], 44)
-s.fill(dome, RED)
-s.fill(curve([(922, 216), (920, 100), (866, -6), (800, -56), (842, 50), (850, 205)]), DEEP)
-front = curve([(452, 192), (462, 70), (520, -22), (632, -56), (744, -18), (800, 78), (806, 204), (630, 190)])
-s.fill(front, CREAM)
-s.fill(curve([(806, 204), (800, 78), (744, -18), (700, -40), (752, 70), (756, 198)]), SHADE)
-s.line(front + front[:1], 12)
-s.oval(640, -104, 40, 25, INK)
-s.oval(640, -107, 23, 11, RED)
-brim = curve([(316, 212), (400, 176), (520, 158), (640, 154), (770, 164), (880, 190), (954, 236), (936, 282), (850, 262), (740, 246), (628, 240), (510, 242), (400, 258), (326, 272), (300, 244)])
-s.line(brim + brim[:1], 40)
-s.fill(brim, RED)
-s.fill(curve([(326, 272), (400, 258), (510, 242), (628, 240), (740, 246), (850, 262), (936, 282), (948, 258), (850, 238), (740, 222), (628, 216), (510, 218), (400, 234), (306, 254)]), DEEP)
-s.line(curve([(400, 200), (500, 182), (600, 177)], False), 9, (247, 140, 104))
-CAP = (280, -150, 985, 320)
-save(s.done(), 'cap', tuple(v + s.pad for v in CAP))
-
-# --- The badge: the game's own word, "recommended", in gold
 GOLD, LIGHT, DARK = (252, 196, 44), (255, 229, 122), (212, 146, 22)
-FONT = pathlib.Path(__file__).parent.parent / 'assets/fonts/Pretendard-Bold.otf'
+
+
+def font(name, size):
+    return ImageFont.truetype(str(FONTS / name), round(size * Z))
+
+
+def write(s, x, y, words, f, col=INK, fat=0, anchor='mm'):
+    s.d.text(((x + s.pad) * Z, (y + s.pad) * Z), words, font=f, fill=col, anchor=anchor, stroke_width=round(fat * Z), stroke_fill=col)
+
+
+def box(s, x0, y0, x1, y1, r, col, ink=0):
+    p = lambda v: (v + s.pad) * Z
+    if ink:
+        s.d.rounded_rectangle((p(x0 - ink), p(y0 - ink), p(x1 + ink), p(y1 + ink)), (r + ink) * Z, fill=INK)
+    s.d.rounded_rectangle((p(x0), p(y0), p(x1), p(y1)), r * Z, fill=col)
+
+
+# --- A front leg, from under the chin down to the toes (the toes are at 620, 620)
 s = Sheet()
-cx, cy = 629, 96
+leg = curve([(566, 330), (560, 440), (548, 540), (540, 590), (566, 626), (620, 636), (674, 626), (700, 590), (692, 540), (680, 440), (674, 330)])
+s.line(leg + leg[:1], 34)
+s.fill(leg, WHITE)
+s.line(curve([(594, 588), (590, 606), (594, 622)], False), 13)
+s.line(curve([(646, 588), (650, 606), (646, 622)], False), 13)
+PAW = (510, 320, 730, 660)
+save(s.done(), 'paw', tuple(v + s.pad for v in PAW))
 
+# --- The cash register, before and after the big key is pressed
+REGISTER = (225, 505, 1015, 905)
+for on in (False, True):
+    s = Sheet()
+    body = [(300, 548), (940, 548), (984, 872), (256, 872)]
+    s.line(body + body[:1], 40)
+    s.fill(body, RED)
+    s.fill([(906, 548), (940, 548), (984, 872), (936, 872)], DEEP)
+    s.fill([(262, 832), (978, 832), (984, 872), (256, 872)], DEEP)
+    box(s, 300, 540, 940, 572, 12, CREAM, 12)
+    # The big key
+    k = 14 if on else 0
+    s.oval(425, 708, 82, 62, INK)
+    s.oval(425, 706, 68, 48, DARK)
+    s.oval(425, 684 + k, 78, 56, INK)
+    s.oval(425, 682 + k, 64, 43, GOLD)
+    s.oval(416, 672 + k, 38, 20, LIGHT)
+    # The display
+    box(s, 548, 606, 892, 750, 20, (32, 52, 50), 15)
+    write(s, 720, 680, '추천 1개' if on else '환영해요', font('Galmuri11-Bold.ttf', 74), (122, 240, 168) if on else (96, 158, 132))
+    # The mouth of the printer
+    box(s, 330, 790, 910, 826, 14, (48, 30, 26), 10)
+    save(s.done(), 'register_on' if on else 'register', tuple(v + s.pad for v in REGISTER))
 
-def scallop(w, h, n=18, deep=7):
-    """A rounded plate whose edge goes in and out."""
-    out = []
-    for a in np.linspace(0, 2 * math.pi, 720):
-        c, t = math.cos(a), math.sin(a)
-        k = (abs(c) ** 3 + abs(t) ** 3) ** (-1 / 3)  # between a circle and a box
-        out.append((cx + (w + deep * math.cos(n * a)) * c * k, cy + (h + deep * math.cos(n * a)) * t * k))
-    return out
-
-
-s.line(scallop(160, 92), 26)
-s.fill(scallop(160, 92), GOLD)
-s.fill(scallop(142, 75, deep=0), DARK)
-s.fill([(x - 2, y - 3) for x, y in scallop(137, 70, deep=0)], LIGHT)
-s.d.text(((cx + s.pad) * Z, (cy - 2 + s.pad) * Z), '추천', font=ImageFont.truetype(str(FONT), 132 * Z), fill=INK, anchor='mm', stroke_width=4 * Z, stroke_fill=INK)
-BADGE = (434, -34, 824, 226)
-save(s.done(), 'badge', tuple(v + s.pad for v in BADGE))
+# --- The receipt: what comes out first is at the bottom
+PAPER, GREY = (255, 254, 250), (232, 226, 214)
+RECEIPT = (335, 790, 905, 1400)
+s = Sheet()
+teeth = [(360 + 520 * i / 26, 1372 if i % 2 else 1350) for i in range(27)]
+sheet = [(360, 800), (880, 800)] + teeth[::-1]
+s.line(sheet + sheet[:1], 24)
+s.fill(sheet, PAPER)
+s.fill([(856, 800), (880, 800), (880, 1350), (856, 1358)], GREY)
+big = font('Pretendard-Bold.otf', 112)
+write(s, 612, 888, 'STUDIO', big, fat=3)
+write(s, 610, 996, 'QWAPQWAP', font('Pretendard-Bold.otf', 76), fat=3)
+dash = lambda y: [s.line([(x, y), (x + 16, y)], 7) for x in range(398, 826, 33)]
+dash(1076)
+small = font('Pretendard-Bold.otf', 62)
+write(s, 396, 1132, '추천', small, anchor='lm')
+write(s, 828, 1132, '1개', small, anchor='rm')
+dash(1186)
+x, n = 400, 0
+while x < 820:  # bars
+    w = (6, 12, 6, 18, 6, 9)[n * 5 % 6]
+    s.fill([(x, 1216), (x + w, 1216), (x + w, 1312), (x, 1312)], INK)
+    x, n = x + w + (8, 12, 7)[n % 3], n + 1
+save(s.done(), 'receipt', tuple(v + s.pad for v in RECEIPT))
