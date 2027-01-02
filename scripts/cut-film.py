@@ -1,5 +1,6 @@
 """Cuts the filmed day (godot/tests/film.gd) into the short film: scenes, captions, a title at the end.
-python scripts/cut-film.py <raw.avi> <log.txt> <out folder> [--look]   --look only saves one picture per scene
+python scripts/cut-film.py <raw.avi> <log.txt> <out folder> [--look] [--intro=<opening.avi>]   --look only saves pictures of the scenes
+--intro puts the studio's opening first: the first seconds of the game filmed with --write-movie.
 Leaves film.avi (no sound) and film.wav; scripts/join-film.ps1 puts them together with what Windows has built in."""
 import re
 import struct
@@ -13,17 +14,18 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONTS = Path(__file__).parent.parent / "godot/assets/fonts"
 FPS, W, H = 60, 1280, 720
+OPENING = 8.5  # seconds: the opening of the studio, and the title screen behind it
 ZOOM = 2  # whole numbers only, so that every pixel stays square
 
 # the mark a scene starts at, frames after it, seconds, caption, left and top of the part shown twice as large (none: all of it)
 SCENES = [
     ("t-1-0 come", 40, 6.0, "손님은 이제 AI에게 먼저 묻는다", None),
     ("ask", -70, 8.0, "AI가 추천한 맛이 우리 메뉴판에 없을 때", None),
-    ("job 시장통 닭강정 튀김옷", 90, 2.5, "가게는 직접 돌린다", (60, 230)),
+    ("job 시장통 닭강정 튀김옷", 130, 2.5, "가게는 직접 돌린다", (60, 230)),
     ("job 튀김기에 넣기", 60, 2.0, "가게는 직접 돌린다", (60, 230)),
     ("job 닭 건지기", -40, 8.5, "가게는 직접 돌린다", (120, 230)),
     ("t-1-0 pay", 230, 3.0, "가게는 직접 돌린다", (60, 230)),
-    ("lab", 50, 8.6, "AI에 없는 맛을 만들 수도 있다", None),
+    ("lab", 50, 8.3, "AI에 없는 맛을 만들 수도 있다", None),
     ("sources", 5, 5.8, "순위는 GenRank.com API로 받은 실제 주간 답이다", None),
 ]
 
@@ -100,6 +102,19 @@ def main():
     wav.setsampwidth(bits // 8)
     wav.setframerate(rate)
     beat = rate // FPS * chans * bits // 8
+    intro = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--intro=")), "")
+    if intro:
+        g, ipics, isound, *how = read_avi(intro)
+        if how != [rate, chans, bits]:
+            sys.exit("the opening has another kind of sound")
+        for k in ([60, 200, 360, 509] if look else range(int(OPENING * FPS))):
+            pic = picture(g, ipics[k])
+            if look:
+                save(out / f"look_intro_{k}.png", pic)
+                continue
+            film.write(cv2.resize(pic, None, fx=ZOOM, fy=ZOOM, interpolation=cv2.INTER_NEAREST))
+            g.seek(isound[k][0])
+            wav.writeframes(g.read(isound[k][1]))
     for i, (mark, after, seconds, words, near) in enumerate(SCENES):
         first = next(n for n, w in marks if w.startswith(mark)) + after
         n = int(seconds * FPS)
