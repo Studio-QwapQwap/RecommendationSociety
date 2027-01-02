@@ -141,7 +141,7 @@ func show_consult(prompt: Dictionary) -> void:
 
 	if str(prompt.get("hidden_alt_id", "")) != "":
 		_add_numbered(
-			"숨은 보석 「%s」을(를) 추천한다 (신뢰 증가)" % prompt["hidden_alt_name"],
+			"숨은 보석 「%s」 쪽을 추천한다 (신뢰 증가)" % prompt["hidden_alt_name"],
 			Color("#dcfce7"),
 			Color("#14532d"),
 			func():

@@ -92,7 +92,8 @@ func _ready() -> void:
 		gs.hire_staff(Diner.here.role)
 	for day in range(1, days + 1):
 		await _day(day)
-	_check(gs.data["cash"] > (300000 if grow or chain != "" else 1000000) - (150000 if with_cook else 0), "the shop makes money")
+	# the till at closing time: what was paid since then is food for tomorrow
+	_check(int(gs.data["receipts"][-1]["ending_cash"]) > (300000 if grow or chain != "" else 1000000) - (150000 if with_cook else 0), "the shop makes money")
 	print(watch.report())
 	_check(reload or watch.in_wall.is_empty() and watch.jumps.is_empty(), "everybody comes through the door, step by step")
 	print("reloads %d" % reloads)
@@ -701,6 +702,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _shot(shot_name: String) -> void:
 	await get_tree().process_frame
+	_board_is_free(shot_name)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(shot_name + ".png"))
 
@@ -719,3 +721,13 @@ func _load_again() -> void:
 	if not GameState.is_open or int(GameState.data["day"]) != day or back < -0.1 or back > 7.0 * GameState.sim_speed:
 		_check(false, "day %d goes on where it was: open %s, %.1f s back, cash %d -> %d, teams %d -> %d" % [day, GameState.is_open, back, cash, int(GameState.data["cash"]), inside, Diner.here.teams.size()])
 	await _wait(0.1)
+
+
+## The real ranking stays readable: nothing of the HUD lies on the billboard.
+func _board_is_free(shot_name: String) -> void:
+	if main.title_screen.visible or not main.hud_container.visible:
+		return
+	var board: Rect2 = main.world.bg_layer.get_global_transform_with_canvas() * Rect2(207, 24, 226, 38)
+	for panel in [main.guide_panel, main.build_bar, main.toast_panel]:
+		if panel.is_visible_in_tree() and panel.get_global_rect().intersects(board):
+			_check(false, "%s: something lies on the billboard: %s %s" % [shot_name, panel.get_global_rect(), board])

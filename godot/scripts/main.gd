@@ -192,15 +192,18 @@ func _process(delta: float) -> void:
 func _show_guide() -> void:
 	var step: Dictionary = world.guide_step() if world is DinerWorld else {}
 	guide_panel.visible = not step.is_empty()
-	# on a wide screen the steps hang over the billboard: its words do not peek out underneath
-	world.billboard_top_lbl.visible = UiStyle.compact or step.is_empty()
-	world.billboard_main_lbl.visible = world.billboard_top_lbl.visible
+	if build_bar.visible and not UiStyle.compact:
+		build_bar.offset_top = _under_board()
+		build_bar.offset_bottom = build_bar.offset_top
 	var words := str(step.get("words", ""))
 	if UiStyle.portrait:
 		words = words.replace(". ", ".\n").replace("! ", "!\n")
 	if build_bar.visible:
 		words += " " # another place on the screen than without the bar
-	if step.is_empty() or guide_lbl.text == words:
+	if step.is_empty():
+		return
+	if guide_lbl.text == words:
+		_place_guide()
 		return
 	guide_lbl.text = words
 	guide_row.visible = not step.get("inspection", false) and GameState.is_open
@@ -219,6 +222,15 @@ func _show_guide() -> void:
 		var box := UiStyle.make_panel(Color("#d96b43") if now else Color("#f3dfb4"), Color("#3a2430") if now else Color("#d9b981"), 3, 1, 3)
 		guide_steps[id].add_theme_stylebox_override("normal", box)
 		guide_steps[id].add_theme_color_override("font_color", Color.WHITE if now else Color("#8a5a34"))
+	_place_guide()
+
+
+## Just below the billboard with the real ranking, over the street. Nothing that stays on the screen covers the billboard.
+func _under_board() -> float:
+	return maxf(hud_bar.position.y + hud_bar.size.y + 6.0, (world.bg_layer.get_global_transform_with_canvas() * Vector2(0, 62)).y + 3.0)
+
+
+func _place_guide() -> void:
 	var wide := guide_panel.get_combined_minimum_size().x
 	if UiStyle.compact and not UiStyle.portrait: # a phone on its side has no room under the bar: the corner above the source line
 		guide_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -232,7 +244,9 @@ func _show_guide() -> void:
 	guide_panel.offset_left = -wide * 0.5
 	guide_panel.offset_right = wide * 0.5
 	guide_panel.grow_vertical = Control.GROW_DIRECTION_END
-	guide_panel.offset_top = hud_bar.position.y + hud_bar.size.y + 6.0 + (build_bar.size.y + 6.0 if build_bar.visible and not UiStyle.compact else 0.0)
+	guide_panel.offset_top = _under_board()
+	if build_bar.visible and not UiStyle.compact:
+		guide_panel.offset_top += build_bar.size.y + 2.0
 	guide_panel.offset_bottom = guide_panel.offset_top
 
 
@@ -945,7 +959,7 @@ func _on_nearby_prompt_changed(prompt: String) -> void:
 func _show_toast(msg: String) -> void:
 	toast_lbl.text = UiStyle.keys(msg)
 	if UiStyle.compact:
-		toast_panel.offset_top = maxf(96.0 if UiStyle.portrait else 60.0, hud_bar.size.y + 14.0) + (guide_panel.size.y if guide_panel.visible and UiStyle.portrait else 0.0)
+		toast_panel.offset_top = _under_board() + (guide_panel.size.y + 4.0 if guide_panel.visible and UiStyle.portrait else 0.0)
 		toast_panel.offset_bottom = toast_panel.offset_top + 34.0
 	toast_panel.visible = true
 	toast_timer = 3.2

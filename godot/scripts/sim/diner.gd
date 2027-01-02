@@ -2048,7 +2048,7 @@ func name_error(dish_name: String, menu_id: String = "") -> String:
 		return "이름은 %d자까지 쓸 수 있어요." % NAME_LONG
 	for i in range(clean.length()):
 		if not UiStyle.can_draw(clean[i]):
-			return reword("「%s」은(는) 메뉴판에 쓸 수 없는 글자예요.") % clean[i]
+			return reword("「%s」 글자는 메뉴판에 쓸 수 없어요.") % clean[i]
 	return reword("같은 이름의 메뉴가 있어요.") if kept()["menu"].any(func(d): return d["id"] != menu_id and d["name_ko"] == clean) else ""
 
 

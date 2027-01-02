@@ -214,6 +214,17 @@ func _once(nm: String) -> void:
 
 func _shot(nm: String) -> void:
 	await _wait(0.15)
+	_board_is_free(nm)
 	await RenderingServer.frame_post_draw
 	if out != "":
 		get_viewport().get_texture().get_image().save_png(out.path_join(nm + ".png"))
+
+
+## The real ranking stays readable: nothing of the HUD lies on the billboard.
+func _board_is_free(shot_name: String) -> void:
+	if main.title_screen.visible or not main.hud_container.visible:
+		return
+	var board: Rect2 = main.world.bg_layer.get_global_transform_with_canvas() * Rect2(207, 24, 226, 38)
+	for panel in [main.guide_panel, main.build_bar, main.toast_panel]:
+		if panel.is_visible_in_tree() and panel.get_global_rect().intersects(board):
+			_check(false, "%s: something lies on the billboard: %s %s" % [shot_name, panel.get_global_rect(), board])

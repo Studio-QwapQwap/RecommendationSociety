@@ -1972,7 +1972,7 @@ func enqueue_customer_at_counter(ev: Dictionary) -> void:
 		ev["sold_out"] = true
 		_remember(ev, "sold_out", it)
 		_finish_visit(ev_id)
-		_push_log("%s님이 찾던 \"%s\"이(가) 품절입니다." % [ev["citizen_name"], ev["item_name"]])
+		_push_log("%s님이 찾던 \"%s\" 상품이 품절입니다." % [ev["citizen_name"], ev["item_name"]])
 		state_changed.emit()
 		return
 	checkout_queue.append(ev)
