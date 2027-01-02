@@ -89,11 +89,15 @@ async function get(key, apiPath) {
     } catch {
       continue;
     }
-    if (res.status === 200) return res.json().catch(() => null);
+    if (res.status === 200) {
+      const data = await res.json().catch(() => null);
+      if (!Array.isArray(data?.responses)) throw new Error('GenRank 응답 형식 오류');
+      return data;
+    }
     if (res.status === 401 || res.status === 403) throw new Error(`HTTP ${res.status}: 인증 오류`);
     if (res.status === 404) return null;
   }
-  return null;
+  throw new Error('GenRank 요청 재시도 3회 실패');
 }
 
 const nextWeek = (week) => new Date(Date.parse(week) + 7 * 86400000).toISOString().slice(0, 10);

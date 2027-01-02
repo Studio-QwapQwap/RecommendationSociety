@@ -1147,9 +1147,22 @@ PROPS = {
         px(5, 7, ['rr.yy.gg....bbbbbbbbbbbb', 'rr.yy.gg....bbbbbbbbbbbb']), px(5, 37, ['dddddddddddddddddddddddd'])]),
     'kit_rack': ((18, 40), [
         rect('s1', 1, 1, 3, 38, g='a', tone=0), rect('s1', 14, 1, 3, 38, g='b', tone=0), *[rect('s3', 1, 10 + 11 * i, 16, 3, g='l%d' % i, tone=0) for i in range(3)]]),
+    # Two parchment-lined wicker baskets, gingham trim and a loaf on the plinth.
     'bread_shelf': ((34, 36), [
-        rect('w1', 1, 5, 32, 30, g='body', tone=-1), rect('w3', 1, 14, 32, 4, g='l1', tone=0), rect('w3', 1, 28, 32, 7, g='l2', tone=0), rect('w4', 1, 1, 32, 5, g='top', tone=0),
-        px(12, 30, ['wwwwwwwwww', 'wDDDDwDDDw', 'wwwwwwwwww'])]),
+        rect('w2', 2, 4, 30, 31, g='base', tone=0),
+        px(2, 1, ['rrrwww' * 5, 'rrrwww' * 5, 'RRRlll' * 5]),
+        *[px(0, y, [
+            '.D' + 'n' * 30 + 'D.',
+            'Dn' + 'T' * 30 + 'nD',
+            'DnT' + 'a' * 28 + 'TnD',
+            *(['DnT' + 'W' * 28 + 'TtD'] * 5),
+            'DtT' + 'a' * 28 + 'TtD',
+            'Da' + 'nnntn' * 6 + 'nD',
+            'Dt' + 'tnttt' * 6 + 'TD',
+            '.D' + 'T' * 30 + 'D.']) for y in (4, 16)],
+        px(3, 28, ['rrww' * 7, 'wwrr' * 7]),
+        px(10, 28, ['..DDDDDDDDDD..', '.DaaTaTaTaaaD.', 'DanTaTaTannnnD',
+                    'DnnnnnnnnnnntD', '.DttttttttttD.', '..DDDDDDDDDD..'])]),
     'tray_stand': ((18, 32), [
         rect('w2', 1, 14, 16, 17, g='body', tone=0), rect('w4', 1, 11, 16, 5, g='top', tone=0), *[rect('w3', 2, 8 - 3 * i, 14, 3, g='t%d' % i, tone=0) for i in range(3)],
         px(4, 21, ['l.l..l.l', 'l.l..l.l', '.l....l.', '.l....l.'])]),

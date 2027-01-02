@@ -7,7 +7,7 @@ var fails := 0
 
 
 func _ready() -> void:
-	main = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
 

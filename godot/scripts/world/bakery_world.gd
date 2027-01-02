@@ -68,7 +68,7 @@ func _dress(body: Node2D, id: String, def_id: String, high: float) -> void:
 				_top(body, Vector2(-11 + i % 4 * 7, high + 10 + i / 4 * 5), func(): return _dough(i), 0.45)
 		"bread_shelf":
 			for i in range(6):
-				_top(body, Vector2(-10 + i % 3 * 10, high + 11 + i / 3 * 13), func(): return _on_shelf(id, i), 0.62)
+				_top(body, Vector2(-10 + i % 3 * 10, high + 9 + i / 3 * 12), func(): return _on_shelf(id, i), 0.62)
 
 
 func _loaf(menu_id: String, loss: float) -> Texture2D:
