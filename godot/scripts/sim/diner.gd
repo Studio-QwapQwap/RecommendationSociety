@@ -1122,6 +1122,7 @@ func _go(team: Dictionary, mood: String, words: String) -> void:
 		_remember(team, mood)
 	if words != "":
 		GameState._push_log("%s: \"%s\"" % [team["citizen_name"], words])
+	AiReport.team_left(self, team, mood)
 
 
 func last_call() -> void:
@@ -1729,7 +1730,7 @@ func close_day() -> Dictionary:
 		"gross_revenue": tally["revenue"], "goods_cost": tally["cost"], "rent_cost": c["rent"], "staff_cost": c["care"] + c["wages"],
 		"net_profit": profit, "ending_cash": int(GameState.data["cash"]), "mean_score": roundi(mean), "news": news,
 		"lost_to_line": tally["line"], "lost_to_wait": tally["left"], "lost_to_menu": tally["none"], "tossed": tally["burnt"], "ai_sales": tally["ai"],
-		"late": int(tally.get("late", 0)), "royalty_cost": royalty, "support": int(tally.get("support", 0)), "sides": int(tally.get("sides", 0)), "drinks": int(tally.get("drinks", 0)),
+		"ai_report": AiReport.today(), "late": int(tally.get("late", 0)), "royalty_cost": royalty, "support": int(tally.get("support", 0)), "sides": int(tally.get("sides", 0)), "drinks": int(tally.get("drinks", 0)),
 	}
 	GameState.data["receipts"].append(receipt)
 	return receipt

@@ -506,6 +506,7 @@ func _build_market_tab() -> void:
 				SoundFx.play_click()
 				refresh()
 			, false, one != q)
+	_news_card(q["slug"], "", [["menu", Diner.here.reword("메뉴 바꾸기")], ["food", Diner.here.reword("재료 사기")]])
 	var note := "질문: \"%s\"\nGenRank.com · %s 주차 · %s · %s" % [q["text"], GameState.data["active_edition_week"], GameState.data["active_methodology"], GameState.data_label()]
 	note += "\n가게 이름과 맛은 모두 게임이 지어낸 것이고, 순위만 AI가 실제로 한 답을 옮겨 계산했습니다. 손님이 AI에게 물었다면 이 순위에 있는 맛을 찾습니다." if GameState.data_label() == "실제 데이터" else "\n지어낸 순위입니다. 실제 AI의 답이 아닙니다."
 	if GameState.data_label() == "실제 데이터":

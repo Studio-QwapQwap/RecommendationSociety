@@ -218,6 +218,10 @@ func _play() -> void:
 		end_stock.append(int(it["stock"]))
 	var end_cash := int(gs.data["cash"])
 	print("DAY1 receipt: ", gs.data["receipts"][-1])
+	var r: Dictionary = gs.data["receipts"][-1]
+	var ai: Dictionary = r["ai_report"]
+	_check(int(ai["guests"]) == int(r["visitors"]) and int(ai["heard"]) == int(ai["got"]) + int(ai["swayed"]) + AiReport.lost(ai), "the report counts every guest once: %s of %s" % [ai["guests"], r["visitors"]])
+	print("     REPORT ", ai, " | ", AiReport.advice(ai))
 	_check(int(gs.data["receipts"][-1]["sold_count"]) == sales, "receipt lists the %d checkouts" % sales)
 
 	# --- Day 2

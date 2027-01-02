@@ -61,6 +61,11 @@ var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
+var receipt_cols: BoxContainer
+var receipt_report: VBoxContainer
+var receipt_ai := {}
+var receipt_news_btn: Button
+var receipt_menu_btn: Button
 var receipt_week := ""
 var guide_panel: PanelContainer # the kitchen steps, in the first days of a restaurant
 var guide_lbl: Label
@@ -291,7 +296,7 @@ func _fit() -> void:
 	build_bar.offset_right = -6 if small else 1000
 	build_bar.offset_top = -38 if small else 54
 	build_bar.offset_bottom = -38 if small else 100
-	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(460, 0 if small else 360))
+	receipt_card.custom_minimum_size = UiStyle.fit_size(Vector2(900, 0))
 	for screen in [title_screen, office_pc, dialogue_box, pie_picker, stack_picker, pan_picker, stick_counter, hair_picker, booking_board, gym_picker, spotter, checkout_pos, ending_screen, source_sheet]:
 		screen.fit()
 	if shelf_modal.visible:
@@ -304,12 +309,21 @@ func _fit() -> void:
 	_refresh_hud()
 
 
+## The till slip and the report on the AIs side by side; on a narrow screen the report comes first.
 func _fit_receipt() -> void:
+	receipt_cols.vertical = UiStyle.portrait
+	receipt_cols.move_child(receipt_report, 0 if UiStyle.portrait else 1)
+	var inner := receipt_card.custom_minimum_size.x - 56.0
+	var wide := inner if UiStyle.portrait else floorf((inner - 28.0) / 2.0)
 	receipt_scroll.custom_minimum_size.y = 0
-	receipt_body_lbl.custom_minimum_size.x = receipt_card.custom_minimum_size.x - 56.0
-	receipt_body_lbl.size = Vector2(receipt_body_lbl.custom_minimum_size.x, 0)
-	var room := UiStyle.screen().y - receipt_card.get_combined_minimum_size().y - 16.0
-	receipt_scroll.custom_minimum_size.y = minf(receipt_body_lbl.get_combined_minimum_size().y, maxf(80.0, room))
+	receipt_body_lbl.custom_minimum_size.x = wide
+	receipt_body_lbl.size = Vector2(wide, 0)
+	if not receipt_ai.is_empty():
+		AiPaper.fill(receipt_report, receipt_ai, receipt_week, wide)
+	for i in range(3): # wrapped lines know their height only then
+		await get_tree().process_frame
+	var room := UiStyle.screen().y - (receipt_card.get_combined_minimum_size().y - receipt_scroll.get_combined_minimum_size().y) - 16.0
+	receipt_scroll.custom_minimum_size.y = minf(receipt_cols.get_combined_minimum_size().y, maxf(80.0, room))
 
 
 ## On a phone the prompt is a button just above the other actions, unless one of those does the same.
@@ -692,7 +706,7 @@ func _build_modals() -> void:
 	rv.add_theme_constant_override("separation", 12)
 	card.add_child(rv)
 	var r_title := Label.new()
-	r_title.text = "일일 영업 마감 영수증"
+	r_title.text = "오늘 영업을 마쳤어요"
 	r_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_title.add_theme_color_override("font_color", Color("#1c1917"))
 	UiStyle.set_font(r_title, 19)
@@ -705,8 +719,14 @@ func _build_modals() -> void:
 	receipt_scroll = ScrollContainer.new()
 	receipt_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	receipt_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	receipt_body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	receipt_scroll.add_child(receipt_body_lbl)
+	receipt_body_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	receipt_cols = BoxContainer.new()
+	receipt_cols.add_theme_constant_override("separation", 28)
+	receipt_scroll.add_child(receipt_cols)
+	receipt_cols.add_child(receipt_body_lbl)
+	receipt_report = VBoxContainer.new()
+	receipt_report.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	receipt_cols.add_child(receipt_report)
 	rv.add_child(receipt_scroll)
 
 	receipt_next_btn = Button.new()
@@ -722,14 +742,24 @@ func _build_modals() -> void:
 		else:
 			_to_the_morning()
 	)
-	var said_btn := Button.new()
-	said_btn.text = "오늘 순위에 쓰인 AI의 실제 답 보기"
-	UiStyle.style_button(said_btn, Color("#f6f1e7"), Color("#1c1917"), Color("#7c5832"), 13)
-	said_btn.pressed.connect(func():
-		SoundFx.play_click()
-		source_sheet.open(str(GameState.data["sector_id"]), receipt_week)
-	)
-	rv.add_child(said_btn)
+	var more := HFlowContainer.new()
+	more.add_theme_constant_override("h_separation", 8)
+	more.add_theme_constant_override("v_separation", 8)
+	rv.add_child(more)
+	var go := func(words: String, act: Callable) -> Button:
+		var b := Button.new()
+		b.text = words
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiStyle.style_button(b, Color("#f6f1e7"), Color("#1c1917"), Color("#7c5832"), 13)
+		b.pressed.connect(func():
+			SoundFx.play_click()
+			act.call()
+		)
+		more.add_child(b)
+		return b
+	receipt_menu_btn = go.call("내일의 메뉴 바꾸기", func(): _from_receipt("menu" if Diner.on() else "order"))
+	receipt_news_btn = go.call("다음 상권 소식 보기", func(): _from_receipt("market"))
+	go.call("AI들의 실제 답 보기", func(): source_sheet.open(str(GameState.data["sector_id"]), receipt_week))
 	rv.add_child(receipt_next_btn)
 	ui_root.add_child(receipt_overlay)
 
@@ -788,15 +818,19 @@ func _build_title_overlay() -> void:
 		var asked := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('shop') || ''", true))
 		if asked != GameState.saved_sector() or title_screen.saved_shop() == "": # the page was loaded again: go on with that shop
 			title_screen.open_deed_for(asked)
-			if not GameState.has_save() and asked == title_screen.selected_sector_id and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('start') || ''", true)) == "1":
-				_start_from_the_page.call_deferred()
+			if not GameState.has_save() and asked == title_screen.selected_sector_id and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('start') || ''", true)) != "":
+				_start_from_the_page.call_deferred(str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('start')", true)) == "news")
 
 
 ## "Try ordering by this ranking" on the page: no contract to fill in, the order list is already open.
+## From the street's news the shop opens in the newest week, the one the page just told about.
 ## Only when nothing is saved, so a shop is never replaced unasked.
-func _start_from_the_page() -> void:
+func _start_from_the_page(with_news: bool = false) -> void:
 	title_screen._sign()
-	if not Diner.on():
+	if with_news:
+		GameState.begin_in_newest_week()
+		office_pc.open_modal("market")
+	elif not Diner.on():
 		office_pc.open_modal("order")
 
 
@@ -977,6 +1011,11 @@ func _show_toast(msg: String) -> void:
 
 func _show_receipt(receipt: Dictionary) -> void:
 	receipt_week = str(receipt["edition_week"])
+	receipt_ai = receipt.get("ai_report", {})
+	receipt_report.visible = not receipt_ai.is_empty()
+	receipt_menu_btn.text = Diner.here.reword("내일의 메뉴 바꾸기") if Diner.on() else "상품 발주하기"
+	receipt_menu_btn.visible = not GameState.ending_waits()
+	receipt_news_btn.visible = not GameState.ending_waits()
 	receipt_overlay.visible = true
 	receipt_from = Time.get_ticks_msec()
 	GameState.modal_paused = true
@@ -1015,6 +1054,15 @@ func _show_receipt(receipt: Dictionary) -> void:
 	receipt_body_lbl.text = "\n".join(lines)
 	receipt_next_btn.text = _after_receipt("%d일차 출근하기" % int(GameState.data["day"]))
 	_fit_receipt.call_deferred()
+
+
+## Straight from the report to what can be done about it.
+func _from_receipt(tab: String) -> void:
+	receipt_overlay.visible = false
+	GameState.modal_paused = false
+	_refresh_hud()
+	_to_the_morning()
+	office_pc.open_modal(tab)
 
 
 func _after_receipt(usual: String) -> String:

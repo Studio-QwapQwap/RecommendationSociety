@@ -385,6 +385,34 @@ func _ai_tag(item: Dictionary) -> String:
 	return "AI %d%%" % int(round(float(item["ai_visibility"]) * 100.0))
 
 
+## What moved on the street this week, and straight on to doing something about it.
+func _news_card(question: String, corner: String, ways: Array) -> void:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#fffef9"), Color("#8f3c1f"), 4, 3, 12))
+	content_box.add_child(box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	box.add_child(v)
+	_text(v, "%s 주차 AI 상권 소식" % GameState.data["active_edition_week"], 15, "#8f3c1f")
+	for line in StreetNews.lines(StreetNews.of(question, corner)):
+		_text(v, "%s: %s" % line, 13, "#1c1917")
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
+	v.add_child(row)
+	for w in ways:
+		var b := Button.new()
+		b.text = w[1]
+		UiStyle.style_button(b, Color("#d96b43"), Color.WHITE, Color("#8f3c1f"), 13)
+		b.pressed.connect(func():
+			active_tab = w[0]
+			scroll.scroll_vertical = 0
+			SoundFx.play_click()
+			refresh()
+		)
+		row.add_child(b)
+
+
 func _build_market_tab() -> void:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UiStyle.make_panel(Color("#ffe3a8"), Color("#a86f45"), 10, 1, 10))
@@ -404,6 +432,8 @@ func _build_market_tab() -> void:
 	content_box.add_child(box)
 
 	var goods := _corner_items()
+	if not goods.is_empty() and GameState.is_measured_shop():
+		_news_card("", GameState.corner_of(goods[0]), [["order", "이번 주 발주 계획 세우기"]])
 	var sorted: Array = goods.filter(func(it): return GameState.is_measured(it))
 	sorted.sort_custom(func(a, b): return float(a["ai_visibility"]) > float(b["ai_visibility"]))
 	for i in range(sorted.size()):

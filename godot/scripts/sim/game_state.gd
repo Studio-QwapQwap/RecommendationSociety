@@ -314,6 +314,15 @@ func take_new_weeks() -> void:
 		data["snapshot"] = GenRankData.build_measured_snapshot(mapping, shop_stage())
 
 
+## A shop that has not opened yet starts in the last measured week; the day after, the weeks go round from the first.
+func begin_in_newest_week() -> void:
+	if data.is_empty() or int(data["day"]) != 1 or is_open:
+		return
+	_apply_historical_week(data["snapshot"]["history_weeks"].size() - 1)
+	save_game()
+	state_changed.emit()
+
+
 func _apply_historical_week(cursor: int) -> void:
 	var snap: Dictionary = data["snapshot"]
 	var weeks: Array = snap.get("history_weeks", [])
@@ -1397,6 +1406,7 @@ func open_business_day() -> void:
 	day_visitors = 0
 	day_reviews = []
 	live_logs = ["09:00 \"%s\" 문을 열었어요!" % data["shop_name"]]
+	data["ai_day"] = AiReport.fresh()
 	if Diner.on():
 		Diner.here.kept()["evening"] = false
 		live_logs = ["\"%s\" 문을 열었어요!" % data["shop_name"]]
@@ -1538,9 +1548,22 @@ func _generate_day_timeline() -> Array:
 			"ask_place": int(ask.get("place", 1)),
 			"bubble": "AI 추천템!" if was_ai else ("♥ 역시 단골집!" if cit["is_regular"] else "오! 괜찮네!"),
 		})
+	for ev in events:
+		ev.merge(_heard_from_ai(find_citizen(str(ev["citizen_id"]))))
 	events.append_array(_extra_visits(stocked_items, visitors.slice(total_shoppers)))
 	events.sort_custom(func(a, b): return a["hour"] < b["hour"])
 	return events
+
+
+## Which AI sent this customer, and for which of our products, in stock or not.
+func _heard_from_ai(cit: Dictionary) -> Dictionary:
+	var ask := get_ai_ask(cit, false)
+	if ask.is_empty(): # an invented ranking: its followers want the first of the list
+		var top := asked_for(str(cit["id"]))
+		return {} if top == "" else {"ai_name": cit["preferred_ai_name"], "ai_item": top, "ai_sold_out": not is_for_sale(find_item(top))}
+	if str(ask["question"]) == "":
+		return {}
+	return {"ai_name": ask["ai_name"], "ai_item": ask["item_id"], "ai_sold_out": ask["item_id"] != "" and not is_for_sale(find_item(str(ask["item_id"])))}
 
 
 func _pick_for(archetype: String, stocked: Array, rng: RandomNumberGenerator) -> Dictionary:
@@ -1667,6 +1690,7 @@ func _remember(ev: Dictionary, mood: String, item: Dictionary, extra: float = 0.
 	elif cit["is_regular"] and float(cit["shop_trust"]) < MarketRules.REGULAR_LOST:
 		cit["is_regular"] = false
 		_push_log("%s님의 발길이 뜸해질 것 같습니다." % cit["name"])
+	AiReport.shopper_left(ev, mood)
 	_recompute_meters()
 
 
@@ -2309,6 +2333,7 @@ func resolve_consult(choice: String) -> String:
 		"archetype": c["archetype"],
 		"is_regular": false,
 	}
+	ev.merge(_heard_from_ai(find_citizen(str(c["citizen_id"]))))
 	if not picked.is_empty():
 		var why := _refusal(str(c["citizen_id"]), str(c["archetype"]), picked, true)
 		if is_for_sale(picked) and why != "":
@@ -2331,6 +2356,8 @@ func resolve_consult(choice: String) -> String:
 	_push_log("" + outcome)
 	day_reviews.append(outcome)
 	save_game()
+	if ev["kind"] == "leave":
+		AiReport.shopper_left(ev.merged({"item_id": ""}), "left")
 	shopper_spawned.emit(ev)
 	layout_changed.emit()
 	state_changed.emit()
@@ -2353,6 +2380,8 @@ func close_business_day() -> Dictionary:
 			layout_changed.emit()
 			state_changed.emit()
 			return slip
+		if int(data["week_cursor"]) + 1 >= data["snapshot"]["history_weeks"].size():
+			slip["news"].append("준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요.")
 		data["day"] = int(data["day"]) + 1
 		data["weather"] = "rainy" if (int(data["day"]) % 3 == 0) else "sunny"
 		_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, data["snapshot"]["history_weeks"].size()))
@@ -2430,6 +2459,7 @@ func close_business_day() -> Dictionary:
 		"royalty_cost": royalty,
 		"net_profit": net_profit,
 		"ending_cash": int(data["cash"]),
+		"ai_report": AiReport.today(),
 		"reviews": day_reviews.slice(0, 3),
 		"news": news,
 	}

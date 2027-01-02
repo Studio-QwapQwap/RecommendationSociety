@@ -28,7 +28,7 @@ a:focus-visible, .btn:focus-visible { outline: 4px solid #2f6fb0; outline-offset
 .pick { background: var(--page); border: 4px solid var(--ink); padding: 20px 24px 28px; }
 .pick h2 { font-size: 24px; }
 .tabs { display: none; flex-wrap: wrap; gap: 6px; margin-block: 14px 4px; }
-.pick.on .tabs { display: flex; }
+.tabbed.on .tabs { display: flex; }
 .tabs button { font: 15px/1.4 Galmuri14, sans-serif; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); min-height: 44px; padding: 6px 12px; cursor: pointer; }
 .tabs [aria-selected=true] { background: var(--ink); color: var(--chalk); }
 .tabs button:focus-visible { outline: 4px solid #2f6fb0; outline-offset: 2px; }
@@ -55,11 +55,18 @@ section { padding-block: 64px; }
 .receipt .low dd i { background: var(--red); }
 
 .receipt dt a { color: var(--ink); }
-/* what moved since last week */
-.news { padding-top: 0; }
-.news ol { list-style: none; margin: 24px 0 0; padding: 0; border-top: 4px solid var(--ink); }
-.news li { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; padding: 14px 0; border-bottom: 2px solid #cdb793; }
-.news li > a { font-family: GalmuriBold, sans-serif; } .news li > span { color: var(--red-dark); } .news p { margin: 0; max-width: none; } .news .small { text-align: right; }
+/* the street's news: a page of a newspaper */
+.paper { background: #fffdf4; border: 4px solid var(--ink); padding: 20px 28px 28px; margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+.paper > .dateline, .paper > .small, .paper > .btns, .lead-story { grid-column: 1 / -1; }
+.dateline { display: flex; justify-content: space-between; gap: 16px; margin: 0; max-width: none; padding-bottom: 10px; border-bottom: 4px double var(--ink); }
+.dateline b, .story b { font-family: GalmuriBold, sans-serif; font-weight: normal; }
+.story { padding: 16px 0; border-bottom: 2px dotted #cdb793; }
+.story h3 { font-size: 18px; margin: 0 0 8px; } .lead-story h3 { font-size: 24px; }
+.story ul { list-style: none; margin: 0; padding: 0; } .story li { padding: 3px 0; } .story p { margin: 0; }
+.paper > .small { margin: 16px 0 0; max-width: none; } .paper > .btns { margin-top: 16px; }
+.result { padding-top: 0; }
+.result .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; } .result .shot { margin: 0; width: 100%; height: auto; image-rendering: auto; }
+
 /* on a phone */
 .phones .wrap { display: grid; grid-template-columns: 4fr 3fr 3fr 3fr; gap: 24px; align-items: start; }
 .phones img { width: 100%; height: auto; border: 6px solid var(--ink); }
@@ -105,7 +112,8 @@ footer { background: var(--ink); color: #ecd9bd; padding-block: 32px 40px; margi
   .street .wrap { gap: 24px; padding-block: 20px 28px; } .street .lead { margin-top: 14px; } .street p { margin-top: 10px; }
   .street .shot { aspect-ratio: 2; object-fit: cover; object-position: 40% 75%; margin-block: 20px 0; }
   .pick { padding: 16px 14px 20px; } .firsts li { grid-template-columns: 112px 1fr; } .btns .btn { flex: 1 1 auto; text-align: center; }
-  .news li { grid-template-columns: 1fr; } .news .small { text-align: left; }
+  .paper { grid-template-columns: 1fr; padding: 14px 14px 20px; } .lead-story h3 { font-size: 18px; } .dateline { flex-wrap: wrap; }
+  .result .wrap { grid-template-columns: 1fr; gap: 20px; }
   .phones .wrap { grid-template-columns: repeat(3, 1fr); gap: 8px; } .phones .wrap > div { grid-column: 1 / -1; } .phones img { border-width: 3px; }
   main.q h1 { font-size: 24px; }
   .shop img, .shop:nth-of-type(even) img { order: 0; border: 0; border-bottom: 4px solid var(--ink); }

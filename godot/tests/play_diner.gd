@@ -556,6 +556,9 @@ func _day(day: int) -> void:
 		get_tree().quit(1)
 		return
 	var r: Dictionary = gs.data["receipts"][-1]
+	var ai: Dictionary = r["ai_report"]
+	_check(int(ai["guests"]) == int(r["visitors"]) and int(ai["heard"]) == int(ai["got"]) + int(ai["swayed"]) + AiReport.lost(ai), "the report counts every guest once: %s of %s" % [ai["guests"], r["visitors"]])
+	print("     REPORT ", ai, " | ", AiReport.advice(ai))
 	if chain != "":
 		print("HQ rank after %d %s royalty %d support %d checks %s" % [Diner.hq_rank(), Diner.hq(), r["royalty_cost"], r["support"], Diner.inspection()])
 	print("DAY %d  teams %d  ate %d  score %d  line %d wait %d menu %d tossed %d  net %d  cash %d  rep %.2f  regulars %d  seconds %d  %s" % [day, r["visitors"], r["sold_count"], r["mean_score"], r["lost_to_line"], r["lost_to_wait"], r["lost_to_menu"], r["tossed"], r["net_profit"], r["ending_cash"], gs.data["reputation"], gs.regular_count(), Diner.here.seconds, r["news"]])
@@ -572,8 +575,10 @@ func _day(day: int) -> void:
 	if cafe:
 		print("     cups %d extra %d takeout %d desserts %d case/seat %d ai %d revenue %d goods %d" % [r["cups"], r["extra"], r["takeout"], r["desserts"], r["lost_to_case"] + r["lost_to_seat"], r["ai_sales"], r["gross_revenue"], r["goods_cost"]])
 	await _wait(0.5)
+	for q in Diner.here.real["questions"]:
+		print("     NEWS ", StreetNews.lines(StreetNews.of(q["slug"])))
 	await _once("91_receipt")
-	if chain != "" and day in [3, 5]:
+	if day > 1:
 		await _once("91_receipt%d" % day)
 	main.receipt_next_btn.pressed.emit()
 	await _wait(0.2)
