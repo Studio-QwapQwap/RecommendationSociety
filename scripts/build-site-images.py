@@ -23,6 +23,17 @@ for shop, n in GUEST.items():
     sheet = sprite('char_cit-%d' % n)
     one = sheet.crop((sheet.width // 3, 0, sheet.width // 3 * 2, sheet.height // 4))
     one.resize((one.width * 4, one.height * 4), 0).save(os.path.join(IMG, 'guest-%s.png' % shop))
+row = Image.new('RGBA', (24 * 17, 30))  # the guests of the front page's bakery, one beside the other
+for n in range(17):
+    sheet = sprite('char_cit-%d' % n)
+    one = sheet.crop((sheet.width // 3, 0, sheet.width // 3 * 2, sheet.height // 4))
+    row.paste(one, (24 * n, 0))
+row.save(os.path.join(IMG, 'guests.png'))
+for name, dough, top in [('loaf', 'plain', ''), ('redbean_bun', 'plain', 'redbean'), ('salt_bread', 'butter', 'salt')]:
+    im = sprite('bread_%s_good' % dough)
+    if top:
+        im.alpha_composite(sprite('bread_top_' + top))
+    im.resize((im.width * 3, im.height * 3), 0).save(os.path.join(IMG, 'bread-%s.png' % name))
 Image.open(os.path.join(ROOT, 'godot', 'icon.png')).convert('RGBA').resize((64, 64), 0).save(os.path.join(IMG, 'icon.png'))
 
 

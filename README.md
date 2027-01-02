@@ -2,7 +2,7 @@
 
 **AI가 추천한 가게로 손님이 몰리는 거리에서, 내 가게를 꾸리는 도트 경영 게임입니다.**
 
-[**바로 플레이**](https://studio-qwapqwap.github.io/RecommendationSociety/play/) · [이번 주 AI 추천 순위 보기](https://studio-qwapqwap.github.io/RecommendationSociety/#week)
+[**바로 플레이**](https://studio-qwapqwap.github.io/RecommendationSociety/play/) · [빵집 하루 체험](https://studio-qwapqwap.github.io/RecommendationSociety/#try) · [이번 주 AI 추천 순위 보기](https://studio-qwapqwap.github.io/RecommendationSociety/q/)
 
 > “AI가 추천한 꿀버터 치킨, 여기에도 있나요?”
 
@@ -28,6 +28,15 @@ PC와 휴대폰에서 설치 없이 즐길 수 있어요. 아홉 가지 업종 �
 | 헬스장 | 운동 코스를 짜고 자세가 흔들리는 회원 곁에서 박자를 세어 줘요. |
 | 전자기기 매장 | 추천 순위를 보고 상품을 발주한 뒤 매대를 직접 배치해요. |
 
+## 소개 페이지에서 볼 수 있는 것
+
+| 페이지 | 내용 |
+| --- | --- |
+| [첫 화면](https://studio-qwapqwap.github.io/RecommendationSociety/) | 구울 빵을 정하면 그 자리에서 손님 25팀의 결과가 나오는 빵집 체험과 이번 주 상권 소식 |
+| [가게별 페이지](https://studio-qwapqwap.github.io/RecommendationSociety/shop/) | 아홉 업종의 이번 주 1위와 상권 소식. 예: [화덕 피자집](https://studio-qwapqwap.github.io/RecommendationSociety/shop/pizza/) |
+| [질문별 페이지](https://studio-qwapqwap.github.io/RecommendationSociety/q/) | 질문마다 따로 있는 주소와 여섯 AI의 답. 예: [빵지순례 빵집](https://studio-qwapqwap.github.io/RecommendationSociety/q/cafes-best-general-6/) |
+| [찾은 사실](https://studio-qwapqwap.github.io/RecommendationSociety/facts/) | 1위가 언제 바뀌는지 센 결과와 세는 방법, 한계 |
+
 ## 실제 AI 추천이 게임에 어떻게 반영되나요?
 
 [GenRank.com](https://www.genrank.com/ko-kr)이 매주 측정한 AI별 추천 순위가 손님이 찾는 상품과 가게에 영향을 줍니다. **게임 속 하루에는 실제 한 주의 순위**가 반영돼요. 영업 도중에는 순위가 바뀌지 않고, 저장했다가 이어 해도 그날의 손님은 그대로예요.
@@ -44,6 +53,17 @@ PC와 휴대폰에서 설치 없이 즐길 수 있어요. 아홉 가지 업종 �
 | `/categories/{key}/questions` | 업종별 질문 찾기 |
 | `/questions/{slug}/history` | 측정된 주차 확인 |
 | `/questions/{slug}/results?language=ko&week=…` | 주차별 AI 추천 순위와 출처 확인 |
+
+| 찾는 것 | 파일 |
+| --- | --- |
+| 소개 페이지와 질문별 주소 | [scripts/build-site.mjs](scripts/build-site.mjs), 빵집 체험 [site/trial.js](site/trial.js) |
+| 소개 페이지의 휴대폰 배치 | [site/style.css](site/style.css)의 `@media (max-width: 760px)` |
+| 게임의 휴대폰 세로 화면 | [godot/scripts/main.gd](godot/scripts/main.gd)와 `UiStyle.portrait`을 쓰는 화면들 |
+| 게임을 받지 못했거나 오래 걸릴 때의 안내 | [godot/web/shell.html](godot/web/shell.html) |
+| 새 순위를 받지 못했을 때의 안내와 "순위 다시 받기" | [godot/scripts/ui/title_screen.gd](godot/scripts/ui/title_screen.gd) |
+| 매주 새 순위를 받는 작업 | [.github/workflows/weekly-rankings.yml](.github/workflows/weekly-rankings.yml) |
+
+<img src="site/img/trouble.png" width="200" alt="게임을 열지 못했을 때 나오는 안내. 다시 시도 단추와 소개 페이지로 가는 단추가 있다.">
 
 </details>
 

@@ -17,6 +17,7 @@ const OUT = path.join(ROOT, 'dist-site');
 const SITE = (process.env.SITE_URL ?? 'http://127.0.0.1:8792').replace(/\/$/, '');
 if (!process.env.SITE_URL) console.log(`SITE_URL이 없어 ${SITE} 로 만듭니다. 공개할 때는 실제 주소를 넣어야 합니다.`);
 
+const { runDay, resultOf } = await import(new URL('../site/trial.js', import.meta.url));
 const AIS = [['chatgpt', 'ChatGPT'], ['naver_briefing', '네이버 AI 브리핑'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['naver_ai_tab', '네이버 AI탭'], ['google_overview', '구글 AI 개요']];
 const CORNERS = [
   ['chicken', '치킨집', 'chicken'], ['pizza', '피자집', 'pizza'], ['burger', '햄버거집', 'burger'], ['tteokbokki', '떡볶이집', 'tteok'], ['cafe', '카페', 'coffee'], ['bakery', '빵집', 'bakery'], ['hair', '미용실', 'hair'], ['gym', '헬스장', 'gym'],
@@ -134,6 +135,37 @@ const changedOf = (c, q) => {
   });
 };
 
+/** Three ways to ask again, all counted over the same kinds of shop (those with two questions or more): the same question to the
+ * same AI a week later, the same question to another AI, another question about the same kind of shop to the same AI. */
+function ladder(list, skip = -1) { // skip: a week whose way of measuring is not comparable with the one before
+  const out = { week: { same: 0, pairs: 0 }, ai: { same: 0, pairs: 0 }, words: { same: 0, pairs: 0 } };
+  const add = (k, x, y) => { if (x.length && y.length) { out[k].pairs++; if (x.some((e) => y.includes(e))) out[k].same++; } };
+  for (const c of list) {
+    const weeks = c.weeks.map((w) => w.week_start);
+    weeks.forEach((w, i) => c.questions.forEach((q, j) => AIS.forEach(([ai], a) => {
+      const x = firstOf(c, q.slug, w, ai);
+      if (i && i !== skip) add('week', firstOf(c, q.slug, weeks[i - 1], ai), x);
+      for (const [b] of AIS.slice(a + 1)) add('ai', x, firstOf(c, q.slug, w, b));
+      for (const other of c.questions.slice(j + 1)) add('words', x, firstOf(c, other.slug, w, ai));
+    })));
+  }
+  return out;
+}
+
+/** Where a first place stood a week after it was lost: in second place, third to fifth, lower, or not named at all. */
+function fallen(list, skip = -1) {
+  const out = { all: 0, second: 0, fifth: 0, lower: 0, gone: 0 };
+  for (const c of list) for (const q of c.questions) for (const [ai] of AIS) for (let i = 1; i < c.weeks.length; i++) {
+    if (i === skip) continue;
+    const [x, y] = [firstOf(c, q.slug, c.weeks[i - 1].week_start, ai), firstOf(c, q.slug, c.weeks[i].week_start, ai)];
+    if (!x.length || !y.length || x.some((e) => y.includes(e))) continue;
+    const at = Math.min(...placesOf(c, q.slug, c.weeks[i].week_start, ai).filter(([, ids]) => ids.some((e) => x.includes(e))).map(([r]) => r));
+    out.all++;
+    out[at === 2 ? 'second' : at <= 5 ? 'fifth' : at < Infinity ? 'lower' : 'gone']++;
+  }
+  return out;
+}
+
 const genrankOf = (q, words) => `<a href="${safeUrl(q.genrank_page)}">${words}</a>`;
 const bars = (rows, lowUnder) => `<dl>${rows.map(([name, k]) => `<div class="row${pct(k) < lowUnder ? ' low' : ''}"><dt><span>${name} <span class="small">${k.pairs}번 중 ${k.same}번</span></span><b>${pct(k)}%</b></dt><dd><i style="width:${pct(k)}%"></i></dd></div>`).join('')}</dl>`;
 
@@ -192,8 +224,17 @@ const span = `${dayOf(weekList[0])}~${dayOf(week)} 주차`;
 const KEEP = [['치킨', ['chicken']], ['피자', ['pizza']], ['햄버거', ['burger']], ['떡볶이', ['tteokbokki']], ['카페', ['cafe']], ['빵집', ['bakery']], ['미용실', ['hair']], ['헬스장', ['gym']], ['이어폰과 헤드폰', ['audio']]]
   .map(([n, ids]) => { const list = corners.filter((c) => ids.includes(c.id)); return { n, list, shop: list[0].shop, k: kept(list) }; }).sort((x, y) => pct(y.k) - pct(x.k));
 const [most, least] = [KEEP[0], KEEP.at(-1)];
+const several = corners.filter((c) => byPlace(c) && c.questions.length > 1);
+const again = ladder(several);
+const fall = fallen(corners.filter(byPlace));
+const goneShare = Math.round((fall.gone / fall.all) * 100);
+console.log('다시 물으면', JSON.stringify(again), '밀려난 1위', JSON.stringify(fall));
 console.log('1위 유지', KEEP.map((r) => `${r.n} ${r.k.same}/${r.k.pairs} (엄격 ${pct(kept(r.list, undefined, true))}%)`).join(', '));
-const headline = `${most.n} 1위는 ${pct(most.k)}%가 남고, ${least.n} 1위는 ${pct(least.k)}%만 남아요`;
+const lasting = `${most.n} 1위는 ${pct(most.k)}%가 남고, ${least.n} 1위는 ${pct(least.k)}%만 남아요`;
+
+// said only while the counts still say it
+const headline = pct(again.words) < pct(again.ai) && pct(again.ai) < pct(again.week) ? 'AI를 바꿔 묻는 것보다, 질문을 바꿀 때 1위가 더 자주 바뀌어요' : lasting;
+const LADDER = [['같은 AI에게 일주일 뒤 다시', again.week], ['같은 질문을 다른 AI에게', again.ai], ['같은 AI에게 질문만 바꿔서', again.words]];
 
 /** The name most AIs put first in a week. */
 function mostFirst(c, q, w) {
@@ -260,6 +301,50 @@ ${n.firstMoves.length ? `<ul>${n.firstMoves.slice(0, 3).map(({ q, ai, n: name })
 const moved = corners.flatMap((c) => c.questions.map((q) => ({ c, q, who: changedOf(c, q) }))).filter((x) => x.who.length).sort((x, y) => y.who.length - x.who.length);
 const allQuestions = corners.reduce((n, c) => n + c.questions.length, 0);
 
+// a day at the bakery on the front page: the game's numbers, this week's answers
+const gameFile = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, `godot/data/${f}.json`), 'utf8'));
+const [bake, heard] = [gameFile('diner_bakery'), gameFile('genrank_bakery')];
+const trial = (() => {
+  const part = (list, id) => bake[list].find((x) => x.id === id);
+  const places = bake.rivals.slice(0, heard.groups.length).map((x) => ({ id: x.id, name: x.name_ko, flavor: x.flavor }));
+  const breads = bake.menu.map((m) => {
+    const made = [part('doughs', m.dough), part('fillings', m.filling)];
+    const taste = Object.fromEntries(Object.keys(bake.axes).map((a) => [a, Math.min(3, made.reduce((n, x) => n + (x.taste[a] ?? 0), 0))]));
+    return { id: m.id, name: m.name_ko, price: m.price, cost: made.reduce((n, x) => n + x.cost, 0),
+      place: bake.rivals.find((x) => Object.entries(x.match).every(([k, v]) => m[k] === v)).id,
+      suits: Object.fromEntries(Object.entries(bake.types).map(([t, { like }]) => [t, Math.max(0, 100 - 10 * Object.keys(like).reduce((n, a) => n + Math.abs(like[a] - taste[a]), 0))])) };
+  });
+  const last = heard.weeks.at(-1);
+  const all = Object.values(last.weights).reduce((a, b) => a + b, 0);
+  const ids = { naver_ai_tab: 'naver_aitab', google_overview: 'google_aio' };
+  return { week: last.week_start, teams: bake.day.teams, tray: bake.tray, room: 8, start: bake.start.dough, breads, places, pick: bake.pick_chance,
+    asks: bake.buy.asks, givesUp: bake.buy.gives_up, enough: bake.buy.enough, same: bake.buy.same, gift: bake.buy.gift, types: Object.keys(bake.types),
+    reasons: bake.purposes.filter((x) => x.question).map((x) => ({ id: x.id, question: x.question, buys: x.buys, chance: x.chance_by_time })),
+    ais: AIS.map(([id, name]) => ({ id: ids[id] ?? id, name, share: last.weights[ids[id] ?? id] / all })),
+    answers: Object.fromEntries(heard.questions.map((q) => [q.slug, Object.fromEntries(Object.entries(heard.answers[q.slug][last.week_start]).map(([ai, said]) => [ai, said.map(([who, rank]) => [places[heard.groups.findIndex((g) => g.includes(who))]?.id ?? '', rank])]))])) };
+})();
+/** How many of the six AIs named a made-up place among their first five. */
+const namedBy = (slug, place) => Object.values(trial.answers[slug]).filter((said) => said.some(([id, rank]) => id === place && rank <= 5)).length;
+const bakery = ofShop('bakery')[0];
+const trialHtml = `<div class="trial" id="try">
+<h2>빵집 사장으로 하루만</h2>
+<p>내일 구울 빵을 정하세요. ${dayOf(trial.week)} 주차에 AI들이 실제로 한 답을 듣고 손님 ${trial.teams}팀이 와요.</p>
+<table class="heard"><thead><tr><th scope="col">AI 여섯 곳 중 5위 안에 꼽은 곳</th>${trial.reasons.map((x) => `<th scope="col"><a href="q/${x.question}/">${x.id === 'pilgrim' ? '빵지순례 손님' : '동네 손님'}</a></th>`).join('')}<th scope="col">구울 양</th></tr></thead><tbody>${trial.breads.map((b) => { const at = trial.places.find((x) => x.id === b.place); return `<tr data-bread="${b.id}"><th scope="row"><img src="img/bread-${b.id}.png" width="45" height="27" alt=""><span><b>${b.name}</b><br>${at.name} 맛</span></th>${trial.reasons.map((x) => `<td>${namedBy(x.question, b.place)}곳</td>`).join('')}<td class="set"><button type="button" class="less" aria-label="${b.name} 한 판 줄이기">−</button><output>${trial.start[b.id]}판</output><button type="button" class="more" aria-label="${b.name} 한 판 늘리기">+</button></td></tr>`; }).join('')}</tbody></table>
+<p class="bakebar"><button type="button" class="btn go bake">문 열기</button><span class="small">한 판에 ${trial.tray}개, 모두 ${trial.room}판까지. <span class="best"></span></span></p>
+<div class="outcome" aria-live="polite">${resultOf(trial, runDay(trial, trial.start))}</div>
+<p class="small">손님이 AI 답을 듣고 빵을 고르는 계산은 게임과 같아요. 굽기, 진열, 계산 줄은 뺐어요. 빵집 이름과 맛은 지어낸 것이고, 순서만 ${heard.questions.map((q, i) => genrankOf(bakery.questions.find((x) => x.slug === q.slug), `GenRank.com의 실제 답${i ? ' (빵지순례)' : ''}`)).join(', ')}을 따라요.</p>
+<div class="btns">${playOf('bakery', '게임에서 빵집 열기')}</div>
+<script type="application/json">${JSON.stringify(trial).replace(/</g, '\\u003c')}</script>
+<noscript><p class="small">빵을 바꿔 보려면 자바스크립트가 필요해요. 위 결과는 세 가지를 두 판씩 구웠을 때예요.</p></noscript>
+</div>
+<script type="module">
+import('./trial.js').then((t) => t.open(document.getElementById('try'))).catch(() => {
+  const p = document.createElement('p');
+  p.textContent = '체험을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 게임은 바로 열 수 있어요.';
+  document.querySelector('#try .bakebar').replaceWith(p);
+});
+</script>`;
+
 // the front page
 urls.push(page({
   file: 'index.html', image: 'og/index.png',
@@ -269,52 +354,40 @@ urls.push(page({
   body: `<header class="street"><div class="wrap">
 <div class="words"><h1 class="sign">추천사회</h1>
 <p class="lead">AI가 추천한 가게로 손님이 몰리는 거리에서, 내 가게를 꾸리는 게임</p>
-<p>퇴근길에 가게 하나를 딱 하루만 열어 보고 싶을 때 켜세요. 설치와 가입 없이 컴퓨터와 휴대폰에서 바로 시작해요.</p>
+<p>오늘 저녁 맛집을 AI에게 물어보셨나요? 그 답이 가게 사장에게는 어떤 하루가 되는지, 퇴근길 10분 동안 겪어 보세요. 설치와 가입 없이 컴퓨터와 휴대폰에서 바로 시작해요.</p>
 <div class="btns"><a class="btn go" href="play/">바로 가게 열기</a></div>
-<img class="shot" src="img/shop-pizza.png" width="1280" height="720" alt="게임 화면. 화덕 피자집에 손님들이 앉아 있고 사장이 피자를 굽고 있다."></div>
-<div class="pick tabbed" id="pick"><h2>오늘은 어느 가게를 열까요?</h2>
-${tabsFor('t', 'p', '가게 고르기')}
-${SHOPS.map(([id, n]) => { const c = ofShop(id)[0]; const q = c.questions[0]; const k = kept([c]); return `<div class="day" role="tabpanel" id="p-${id}" aria-labelledby="t-${id}">
-<div class="asked"><img src="img/guest-${id}.png" width="96" height="120" alt=""><div class="bubble"><p>AI한테 “${esc(q.text)}” 하고 물어보고 왔어요.</p></div></div>
-${firsts(c, q)}
-<p class="todo"><b>다음 주에도 1위: ${k.pairs}번 중 ${k.same}번 (${pct(k)}%).</b> ${advice(k)}</p>
-<div class="btns">${playOf(id, `${n} 열기`)}<a class="btn" href="shop/${id}/">순위 더 보기</a></div></div>`; }).join('\n')}
-</div>
+<img class="shot" src="img/shop-pizza.png" width="1280" height="720" alt="게임 화면. 화덕 피자집에 손님들이 앉아 있고 사장이 피자를 굽고 있다.">
+<nav class="ways" aria-label="더 보기"><a href="shop/">가게 ${SHOPS.length}곳 모두 보기</a><a href="q/">AI에게 한 질문 ${allQuestions}개와 답</a><a href="facts/">${weekList.length}주 동안 찾은 사실</a></nav></div>
+${trialHtml}
 </div></header>
 <div class="awning"></div>
 <main>
+<section class="shops"><div class="wrap"><h2>가게마다 하는 일이 달라요</h2>
+<div class="row">${SHOPS.map(([id, n, text]) => `<article class="shop"><img src="img/shop-${id}.png" width="1280" height="720" loading="lazy" alt="${n} 게임 화면"><div><h3>${n}</h3><p>${text}</p><p><a class="open" href="play/?shop=${id}">${n} 열기</a> <a href="shop/${id}/">이번 주 순위</a></p></div></article>`).join('\n')}</div>
+</div></section>
 <section class="news tabbed" id="news"><div class="wrap"><h2>이번 주 AI 상권 소식</h2>
 <p style="margin-top:12px">여섯 AI의 실제 답을 지난주, 최근 ${SPAN}주와 견주어 세었어요. 새 소식은 매주 일요일에 확인하고, 다음은 ${dayOf(nextWeek)} 주차예요.</p>
 ${tabsFor('n', 'np', '상권 고르기')}
 ${SHOPS.map(([id]) => `<div role="tabpanel" id="np-${id}" aria-labelledby="n-${id}">${paper(streetNews(ofShop(id)[0]), false)}</div>`).join('\n')}
 <p class="small" style="margin-top:16px">질문 ${allQuestions}개 가운데 ${moved.length}개에서 1위를 바꾼 AI가 나왔어요. 단추를 누르면 이 주차의 순위로 가게를 열어요. 다음 주차가 나올 때까지 이 순위로 장사해요. 게임 속 이름은 모두 지어낸 것이에요.</p>
 </div></section>
-<section class="result"><div class="wrap"><div><h2>영업이 끝나면, AI 추천이 남긴 것</h2>
-<p style="margin-top:16px">손님마다 어떤 AI에게 무엇을 추천받고 왔는지 기록해 두었다가, 문을 닫으면 보고서로 보여 줘요. 찾던 맛을 만난 손님, 다른 메뉴를 고른 손님, 재료나 메뉴가 없어 돌아간 손님이 모두 그날의 플레이에서 나와요.</p>
-<p>보고서에서 바로 내일의 메뉴를 바꾸고, 재료를 주문하고, 다음 주차의 상권 소식을 볼 수 있어요.</p>
-<div class="btns"><a class="btn go" href="play/">내 가게 보고서 받아 보기</a></div>
-<p class="small" style="margin-top:12px">사진은 떡볶이집을 자동으로 플레이해서 나온 실제 결과 화면이에요.</p></div>
-<img class="shot" src="img/report.png" width="446" height="340" loading="lazy" alt="오늘의 AI 추천 영향 보고서. 손님 17팀 중 6팀이 AI 추천을 듣고 왔고, 찾던 맛을 만난 손님 3팀, 다른 메뉴를 고른 손님 2팀, 그냥 돌아간 손님 1팀이라고 적혀 있다."></div></section>
 <section class="keeps" id="facts"><div class="wrap">
-<div><p class="small">${weekList.length}주 동안 같은 AI에게 같은 질문을 다시 해서 찾은 사실</p>
+<div><p class="small">${weekList.length}주 동안 모은 답을 세어 찾은 사실</p>
 <h2>${headline}</h2>
-<p style="margin-top:16px">지난주에 1위로 꼽은 이름을 다음 주에도 1위로 꼽았는지 하나씩 세었어요. 공동 1위는 하나라도 남으면 남은 것으로 셌어요. 같은 “프랜차이즈 추천”이라도 무엇을 묻느냐에 따라 이렇게 달라요.</p>
-<p>왜 바뀌었는지는 이 자료로 알 수 없어요. AI의 답은 물을 때마다 달라질 수 있어요.</p>
-<div class="btns"><a class="btn go" href="play/?shop=electronics&amp;start=1">1위를 몇 개 살지 정해 보기</a><a class="btn" href="facts/">근거 보기</a></div>
-<p class="small" style="margin-top:12px">전자기기 매장의 발주 창으로 바로 가요. 게임은 ${dayOf(weekList[0])} 주차부터 하루에 한 주씩 지나가요.</p></div>
-<div class="receipt">${bars(KEEP.map((r) => [`<a href="shop/${r.shop}/">${r.n}</a>`, r.k]), 50)}
-<p class="small" style="margin:16px 0 0">AI 여섯 곳, ${span}. 출처: ${genrankOf(most.list[0].questions[0], `GenRank.com ${most.n} 질문`)}, ${genrankOf(least.list[0].questions[0], `${least.n} 질문`)}. <a href="facts/#questions">모든 질문의 출처</a>. 이어폰과 헤드폰은 모델마다 따로 셌어요.</p></div>
-</div></section>
-<section class="shops"><div class="wrap"><h2>가게마다 하는 일이 달라요</h2>
-${SHOPS.map(([id, n, text]) => `<article class="shop"><img src="img/shop-${id}.png" width="1280" height="720" loading="lazy" alt="${n} 게임 화면"><div><h3><a href="shop/${id}/">${n}</a></h3><p>${text}</p><a class="open" href="play/?shop=${id}">${n} 열기</a></div></article>`).join('\n')}
+<p style="margin-top:16px">카페, 빵집, 미용실, 헬스장처럼 질문이 둘 이상인 업종에서 1위가 그대로였던 비율이에요. 예를 들어 “빵 맛있는 베이커리 프랜차이즈”와 “빵지순례 빵집”은 같은 AI에게 물어도 1위가 달라요.</p>
+<p><b>1위에서 밀려난 이름 ${fall.all}번 중 ${fall.gone}번(${goneShare}%)은 다음 주 답에서 아예 사라졌어요.</b> 2위로 내려간 건 ${fall.second}번이에요.</p>
+<p>그래서 게임에서도 손님마다 다른 질문을 하고 와요. 왜 바뀌었는지는 이 자료로 알 수 없어요.</p>
+<div class="btns"><a class="btn go" href="facts/">근거와 세는 방법 보기</a></div></div>
+<div class="receipt">${bars(LADDER, 0)}
+<p class="small" style="margin:16px 0 0">AI 여섯 곳, 질문 ${several.reduce((n, c) => n + c.questions.length, 0)}개, ${span}. 공동 1위는 하나라도 겹치면 같다고 셌어요. 출처: ${several.map((c) => genrankOf(c.questions[0], `GenRank.com ${c.name} 질문`)).join(', ')}</p></div>
 </div></section>
 <section class="phones"><div class="wrap"><div><h2>휴대폰에서는 한 손으로</h2>
 <p style="margin-top:16px">세로 화면에 맞춰 단추가 아래로 내려와요. 손가락으로 바닥을 누르면 사장님이 걸어가고, 할 일은 큰 단추로 나와요.</p></div>
 ${[['phone-ask', '손님이 AI에게 추천받은 맛을 찾고, 비슷한 메뉴를 골라 권하는 휴대폰 화면'], ['phone-fry', '치킨을 튀기는 휴대폰 화면. 할 일 단추가 아래에 있다'], ['phone', '네 사람 입맛에 맞춰 피자를 나누는 휴대폰 화면']].map(([f, alt]) => `<img src="img/${f}.png" width="390" height="844" loading="lazy" alt="${alt}">`).join('')}
 </div></section>
-<section id="week"><div class="wrap"><h2>이번 주 AI들의 답, 질문 ${allQuestions}개</h2>
-<p style="margin-top:12px">${dayOf(week)} 주차에 여섯 AI가 1위로 가장 많이 꼽은 이름이에요. 질문을 누르면 AI마다 뭐라고 했는지 볼 수 있어요.</p>
-<div class="board">${corners.map((c) => `<h3><a href="shop/${c.shop}/">${c.name}</a></h3><ul>${c.questions.map((q) => { const m = mostFirst(c, q.slug, week); return `<li><a href="q/${q.slug}/">${esc(q.text)}</a><span>${m ? `${linkOf(c, m[0])} (AI ${m[1]}곳)` : '1위를 말한 AI 없음'}</span>${genrankOf(q, 'GenRank.com')}</li>`; }).join('')}</ul>`).join('')}</div>
+<section id="week"><div class="wrap"><h2>손님이 AI에게 하는 질문 ${allQuestions}개</h2>
+<p style="margin-top:12px">질문마다 여섯 AI의 이번 주 답과 ${weekList.length}주 동안의 1위를 한 페이지에 모았어요.</p>
+<div class="asks">${corners.map((c) => `<div><h3>${c.name}</h3><ul>${c.questions.map((q) => `<li><a href="q/${q.slug}/">${esc(q.text)}</a></li>`).join('')}</ul></div>`).join('')}</div>
 </div></section>
 </main>
 <script>
@@ -355,24 +428,31 @@ const strict = (list) => kept(list, undefined, true);
 urls.push(page({
   file: 'facts/index.html', image: 'og/facts.png',
   title: `${headline} | 추천사회`,
-  description: `같은 AI에게 같은 질문을 ${weekList.length}주 동안 다시 했을 때 1위가 남는지 세었어요. 질문 ${allQuestions}개, AI 여섯 곳, ${span}. 출처 GenRank.com`,
+  description: `질문만 바꿨을 때 같은 1위 ${pct(again.words)}%, AI만 바꿨을 때 ${pct(again.ai)}%, 일주일 뒤 다시 물었을 때 ${pct(again.week)}%. 질문 ${allQuestions}개, AI 여섯 곳, ${span}. 출처 GenRank.com`,
   ld: { '@context': 'https://schema.org', '@type': 'Dataset', name: 'AI가 꼽은 1위가 다음 주에도 1위인 비율', description: `질문 ${allQuestions}개에 여섯 AI가 답한 1위를 주마다 견준 횟수`, temporalCoverage: `${weekList[0]}/${week}`, inLanguage: 'ko', isBasedOn: 'https://www.genrank.com/ko-kr', creator: { '@type': 'Organization', name: 'Studio QwapQwap' } },
   body: `<div class="awning"></div><main class="q wrap">
-<nav class="crumb"><a href="{up}">추천사회</a><a href="{up}#week">질문 모두 보기</a></nav>
+<nav class="crumb"><a href="{up}">추천사회</a><a href="{up}q/">질문 모두 보기</a></nav>
 <h1>${headline}</h1>
 <p style="margin-top:20px">${span}, AI 여섯 곳, 질문 ${allQuestions}개의 답을 주마다 견주어 찾았어요. 아래 숫자는 모두 센 횟수와 함께 적었고, 질문마다 GenRank.com의 원래 자료로 갈 수 있어요.</p>
-<h2>1. 1위가 다음 주에도 1위인 비율</h2>
+<h2>1. 질문을 바꾸면 1위가 가장 자주 바뀌어요</h2>
+<div class="receipt">${bars(LADDER, 0)}</div>
+<p style="margin-top:28px">질문이 둘 이상인 업종(${several.map((c) => c.name).join(', ')})만 모아 세 가지를 같은 자료에서 세었어요. 질문이 다르면 묻는 것도 조금씩 다르니 1위가 달라지는 건 자연스러워요. 다만 어느 AI에게 묻느냐보다 무엇을 어떻게 묻느냐에 따라 더 크게 달라졌어요.${jump > 0 ? ` GenRank.com의 측정 방식이 크게 바뀐 ${dayOf(weekList[jump])} 주차를 빼면 일주일 뒤 다시 물었을 때는 ${pct(ladder(several, jump).week)}%예요. 나머지 둘은 같은 주끼리 견준 값이라 바뀌지 않아요.` : ''}</p>
+<div class="scroll"><table><thead><tr><th scope="col">업종</th><th scope="col">일주일 뒤 다시</th><th scope="col">다른 AI에게</th><th scope="col">질문만 바꿔서</th></tr></thead><tbody>${several.map((c) => { const l = ladder([c]); return `<tr><th scope="row">${c.name}</th>${['week', 'ai', 'words'].map((k) => `<td>${pct(l[k])}% (${l[k].pairs}번 중 ${l[k].same}번)</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+<h2>2. 밀려난 1위 ${fall.all}번 중 ${fall.gone}번은 목록에서 사라졌어요</h2>
+<p>1위가 바뀐 다음 주에 예전 1위가 어디에 있는지 찾아보았어요. 전자기기를 뺀 가게 질문만 세었고, AI가 말하는 이름의 수는 주마다 달라요.${jump > 0 ? ` 측정 방식이 바뀐 주를 빼면 ${fallen(corners.filter(byPlace), jump).all}번 중 ${fallen(corners.filter(byPlace), jump).gone}번이에요.` : ''}</p>
+<div class="receipt">${bars([['답에서 사라짐', 'gone'], ['2위', 'second'], ['3위에서 5위', 'fifth'], ['6위 아래', 'lower']].map(([t, k]) => [t, { same: fall[k], pairs: fall.all }]), 0)}</div>
+<h2>3. 업종마다 1위가 다음 주에도 1위인 비율이 달라요</h2>
 <div class="receipt">${bars(KEEP.map((r) => [`<a href="{up}shop/${r.shop}/">${r.n}</a> <span class="small">질문 ${r.list[0].questions.length}개,</span>`, r.k]), 50)}</div>
 <p style="margin-top:28px">${most.n}과 ${least.n} 사이의 차이가 가장 커요. ${jump > 0 ? `GenRank.com의 측정 방식이 크게 바뀐 ${dayOf(weekList[jump])} 주차를 빼고 세어도 ${most.n} ${pct(calm(most.list))}%, ${least.n} ${pct(calm(least.list))}%예요.` : ''}</p>
 <div class="btns"><a class="btn go" href="{up}play/?shop=${least.shop}">${SHOPS.find((x) => x[0] === least.shop)[1]} 열고 겪어 보기</a><a class="btn" href="{up}play/?shop=electronics&amp;start=1">1위를 몇 개 살지 정해 보기</a></div>
-<h2>2. ${apart.c.name}: AI들의 1위가 모두 같았던 적은 ${apart.k.pairs}번 중 ${apart.k.same}번</h2>
+<h2>4. ${apart.c.name}: AI들의 1위가 모두 같았던 적은 ${apart.k.pairs}번 중 ${apart.k.same}번</h2>
 <p>질문 ${apart.c.questions.length}개를 ${weekList.length}주 동안 물었어요. 어떤 AI에게 물었는지에 따라 손님이 찾는 곳이 달라져요. 이번 주 “${esc(apart.c.questions[0].text)}”의 답이 이랬어요.</p>
 ${firsts(apart.c, apart.c.questions[0])}
 <div class="btns"><a class="btn go" href="{up}play/?shop=${apart.c.shop}">${SHOPS.find((x) => x[0] === apart.c.shop)[1]} 열고 겪어 보기</a></div>
-<h2>3. 1위를 가장 오래 지킨 AI는 ${steady[0].n}, 다른 AI와 가장 다르게 답한 AI는 ${alone.n}</h2>
+<h2>5. 1위를 가장 오래 지킨 AI는 ${steady[0].n}, 다른 AI와 가장 다르게 답한 AI는 ${alone.n}</h2>
 <div class="scroll"><table><thead><tr><th scope="col">AI</th><th scope="col">다음 주에도 같은 1위</th><th scope="col">같은 주에 다른 AI와 같은 1위</th></tr></thead><tbody>${steady.map((x) => `<tr><th scope="row">${x.n}</th><td>${pct(x.k)}% (${x.k.pairs}번 중 ${x.k.same}번)</td><td>${pct(x.with)}% (${x.with.pairs}번 중 ${x.with.same}번)</td></tr>`).join('')}</tbody></table></div>
 <p>게임에서는 손님마다 쓰는 AI가 달라요. 그래서 같은 날에도 손님마다 찾는 것이 달라요.</p>
-<h2>4. ${weekList.length}주 동안 1위 자리에 가장 많은 이름이 오른 가게 질문</h2>
+<h2>6. ${weekList.length}주 동안 1위 자리에 가장 많은 이름이 오른 가게 질문</h2>
 <div class="scroll"><table><thead><tr><th scope="col">질문</th><th scope="col">1위였던 이름</th><th scope="col">다음 주에도 1위</th><th scope="col">출처</th></tr></thead><tbody>${wild.slice(0, 5).map((x) => `<tr><th scope="row"><a href="{up}q/${x.q.slug}/">${esc(x.q.text)}</a></th><td>${x.names}개</td><td>${pct(x.k)}%</td><td>${genrankOf(x.q, 'GenRank.com')}</td></tr>`).join('')}</tbody></table></div>
 <h2 id="questions">질문 ${allQuestions}개를 센 결과</h2>
 <div class="scroll"><table><thead><tr><th scope="col">질문</th><th scope="col">가게</th><th scope="col">다음 주에도 1위</th><th scope="col">1위였던 이름</th><th scope="col">출처</th></tr></thead><tbody>${perQuestion.map((x) => `<tr><th scope="row"><a href="{up}q/${x.q.slug}/">${esc(x.q.text)}</a></th><td>${x.c.name}</td><td>${x.k.pairs}번 중 ${x.k.same}번</td><td>${x.names}개</td><td>${genrankOf(x.q, 'GenRank.com')}</td></tr>`).join('')}</tbody></table></div>
@@ -414,6 +494,21 @@ ${news.length ? `<ul class="changes">${news.map(({ q, who }) => `<li><a href="{u
   }));
 }
 
+// the two lists: every shop, every question
+urls.push(page({
+  file: 'shop/index.html', image: 'og/play.png', title: '가게 아홉 곳과 사장님이 하는 일 | 추천사회',
+  description: `${SHOPS.map((x) => x[1]).join(', ')}. 업종마다 조리와 손님이 다른 도트 경영 게임의 가게 목록과 이번 주 AI 추천 순위.`,
+  body: `<div class="awning"></div><main class="q wrap"><nav class="crumb"><a href="{up}">추천사회</a><a href="{up}q/">질문 모두 보기</a></nav><h1>가게 ${SHOPS.length}곳</h1>
+${SHOPS.map(([id, n, text]) => `<h2><a href="{up}shop/${id}/">${n}</a></h2><p>${text}</p><p><a href="{up}play/?shop=${id}">${n} 열기</a></p>`).join('\n')}</main>`,
+}));
+urls.push(page({
+  file: 'q/index.html', image: 'og/index.png', title: `AI에게 한 질문 ${allQuestions}개와 이번 주 1위 | 추천사회`,
+  description: `${dayOf(week)} 주차에 여섯 AI가 질문 ${allQuestions}개에 1위로 가장 많이 꼽은 이름. 출처 GenRank.com`,
+  body: `<div class="awning"></div><main class="q wrap"><nav class="crumb"><a href="{up}">추천사회</a><a href="{up}shop/">가게 모두 보기</a><a href="{up}facts/">찾은 사실</a></nav><h1>손님이 AI에게 하는 질문 ${allQuestions}개</h1>
+<p style="margin-top:12px">${dayOf(week)} 주차에 여섯 AI가 1위로 가장 많이 꼽은 이름이에요. 질문을 누르면 AI마다 뭐라고 했는지 볼 수 있어요.</p>
+<div class="board">${corners.map((c) => `<h3><a href="{up}shop/${c.shop}/">${c.name}</a></h3><ul>${c.questions.map((q) => { const m = mostFirst(c, q.slug, week); return `<li><a href="{up}q/${q.slug}/">${esc(q.text)}</a><span>${m ? `${linkOf(c, m[0])} (AI ${m[1]}곳)` : '1위를 말한 AI 없음'}</span>${genrankOf(q, 'GenRank.com')}</li>`; }).join('')}</ul>`).join('')}</div></main>`,
+}));
+
 // one page for every question
 for (const c of corners) for (const q of c.questions) {
   const weeks = c.weeks.map((w) => w.week_start);
@@ -437,7 +532,7 @@ for (const c of corners) for (const q of c.questions) {
     description: `${dayOf(now)} 주차에 AI ${answered.length}곳이 "${q.text}"에 답한 이름과 순서.${top ? ` 1위로 가장 많이 나온 이름은 ${nameOf(c, top[0])}.` : ''} 1위가 지난주와 달라진 AI는 ${changed.length}곳. 출처 GenRank.com`,
     ld: { '@context': 'https://schema.org', '@type': 'Dataset', name: `"${q.text}"에 대한 AI별 추천 순위`, description: `여섯 AI가 ${dayOf(weeks[0])}부터 ${dayOf(now)} 주차까지 답한 이름의 순서`, temporalCoverage: `${weeks[0]}/${now}`, inLanguage: 'ko', isBasedOn: q.genrank_page ?? 'https://www.genrank.com/ko-kr', creator: { '@type': 'Organization', name: 'GenRank.com', url: 'https://www.genrank.com' } },
     body: `<div class="awning"></div><main class="q wrap">
-<nav class="crumb"><a href="{up}">추천사회</a><a href="{up}shop/${c.shop}/">${shopName}</a><a href="{up}#week">질문 모두 보기</a></nav>
+<nav class="crumb"><a href="{up}">추천사회</a><a href="{up}shop/${c.shop}/">${shopName}</a><a href="{up}q/">질문 모두 보기</a></nav>
 <div class="asked"><img src="{up}img/guest-${c.shop}.png" width="96" height="120" alt=""><div class="bubble"><h1>${esc(q.text)}</h1></div></div>
 <p>${dayOf(now)} 주차에 AI ${answered.length}곳이 이렇게 답했어요. 이름을 누르면 GenRank.com의 자세한 자료로 가요. 같은 곳을 다르게 부른 이름은 하나로 모았어요.</p>
 <div class="scroll"><table><thead><tr><th scope="col">AI</th>${[1, 2, 3, 4, 5].map((r) => `<th scope="col">${r}위</th>`).join('')}</tr></thead><tbody>${rowsNow}</tbody></table></div>
