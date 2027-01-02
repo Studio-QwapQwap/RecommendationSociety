@@ -1,7 +1,7 @@
 extends Control
 class_name StudioIntro
-## The studio's opening: the same husky and the same logo in every game, who does what the game is about in between.
-## Here a shop opens: the shutter goes up, the husky jumps up behind the till and presses the big key, and the receipt
+## The studio's opening: the same malamute and the same logo in every game, who does what the game is about in between.
+## Here a shop opens: the shutter goes up, the malamute jumps up behind the till and presses the big key, and the receipt
 ## that comes out turns into the studio's name. Any key or click skips it. art_src/studio_intro.py makes the pictures,
 ## art_src/studio_intro_sound.py the sound.
 
@@ -12,7 +12,7 @@ const PIECES := { # where each picture sits on the logo, whose own size is 1254 
 	"words": Rect2(195, 715, 860, 495), "receipt": Rect2(335, 790, 570, 610),
 	"register": Rect2(225, 505, 790, 400), "register_on": Rect2(225, 505, 790, 400),
 }
-const POSES := ["dog_up", "dog_land", "dog_rest", "dog_reach", "dog_press"] # the whole husky, one picture each
+const POSES := ["dog_up", "dog_land", "dog_rest", "dog_reach", "dog_press"] # the whole malamute, one picture each
 const POSE := Rect2(130, 40, 970, 1170)
 const EDGE := 816.0 # where the edge of the till is in them
 const CREAM := Color("#f5efdb")
@@ -38,7 +38,7 @@ const WORDS := 4.3 # the till goes, the receipt turns over
 const BANG := 4.72
 const WINK := 5.35
 
-const UP := -235.0 # the husky above its place in the logo while it is behind the till
+const UP := -235.0 # the malamute above its place in the logo while it is behind the till
 const DOWN := 45.0 # the till below the place it is drawn at
 
 var t := -1.0 # seconds into the opening, below 0 while waiting
@@ -175,7 +175,7 @@ func _paint(on: Control) -> void:
 	var mid := Vector2(size.x / 2.0, top + (size.y - top) * 0.5)
 	on.draw_rect(Rect2(Vector2.ZERO, size), CREAM)
 	if t > 0.0:
-		_husky(on, s, mid)
+		_malamute(on, s, mid)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_shutter(on, top)
 	_awning(on, top)
@@ -224,7 +224,7 @@ func _awning(on: Control, top: float) -> void:
 	on.draw_rect(Rect2(0, 0, size.x, 7), INK)
 
 
-func _husky(on: Control, s: float, mid: Vector2) -> void:
+func _malamute(on: Control, s: float, mid: Vector2) -> void:
 	var bang := _shake(BANG, 0.45)
 	var all := Transform2D(0.0, Vector2.ONE * s * (1.0 + 0.1 * bang), 0.0, mid) * Transform2D(0.0, -MIDDLE)
 	if t > BANG and t < BANG + 0.9:
@@ -232,7 +232,7 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var away := ease(_part(WORDS, 0.4), 2.2) * (size.y / s) # the till and the counter sink out of the picture
 	var till := all * Transform2D(0.0, Vector2(0, DOWN + away + 10.0 * maxf(0.0, _shake(PRESS, 0.3, 2.0)) + 14.0 * maxf(0.0, _shake(LAND, 0.25, 2.0))))
 	if t < BANG:
-		# The husky is always one picture: it changes its pose and moves as a whole
+		# The malamute is always one picture: it changes its pose and moves as a whole
 		var air := _part(JUMP, LAND - JUMP)
 		var home := _part(WORDS, BANG - WORDS)
 		var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 40.0 * sin(PI * home)
@@ -302,7 +302,7 @@ func _counter(on: Control, all: Transform2D, s: float, away: float) -> void:
 		x += board
 
 
-## It is pushed out line by line, then jumps off and turns over: a big sheet with the studio's name, in front of the husky.
+## It is pushed out line by line, then jumps off and turns over: a big sheet with the studio's name, in front of the malamute.
 func _receipt(on: Control, all: Transform2D) -> void:
 	var out := _part(PRINT, PRINTED)
 	if out <= 0.0:

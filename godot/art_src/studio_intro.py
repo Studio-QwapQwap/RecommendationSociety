@@ -1,4 +1,4 @@
-"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: the whole husky in five poses, a cash register and a receipt.
+"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: the whole malamute in five poses, a cash register and a receipt.
 
 python studio_intro.py <studio logo, transparent, 1254 x 1254> <output folder>
 All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). Another game: other things.
@@ -119,7 +119,7 @@ def box(s, x0, y0, x1, y1, r, col, ink=0):
     s.d.rounded_rectangle((p(x0), p(y0), p(x1), p(y1)), r * Z, fill=col)
 
 
-# --- The whole husky, one picture for each pose: body, legs and head in one piece, with the line of the head all round.
+# --- The whole malamute, one picture for each pose: body, legs and head in one piece, with the line of the head all round.
 # <pose> is all of it; <pose>_front is only the front legs, drawn again over the edge of the till (EDGE).
 FUR, SHADOW, PAD = (87, 88, 91), (226, 224, 212), (134, 116, 112)
 LINE = 58   # half of it is outside, as thick as the line round the head
@@ -149,17 +149,19 @@ def limb(path, wide):
     return left + right[::-1]
 
 
-def leg(s, path, wide, sock, pads=False, line=True):
+def leg(s, path, wide, sock, pads=False, line=True, bare=.3):
     """A front leg that grows out of the shoulder: grey above, white from the sock on, a round paw at its end."""
     whole = limb(path, wide)
     x, y = path[-1]
     rx, ry = wide[-1] * .6, wide[-1] * .47
     paw = [(x + rx * math.copysign(abs(math.cos(a)) ** .8, math.cos(a)), y + ry * math.copysign(abs(math.sin(a)) ** .8, math.sin(a))) for a in np.linspace(0, 2 * math.pi, 80)]
+    k = len(whole) // 2
     if line:
-        s.line(whole, LINE * .86)
+        b = round(k * bare)
+        s.line(whole[b:k], LINE * .86)
+        s.line(whole[k:2 * k - b], LINE * .86)
         s.line(paw + paw[:1], LINE * .86)
     s.fill(whole, FUR)
-    k = len(whole) // 2
     a = round(k * sock)
     lower = whole[a:k] + whole[k:2 * k - a]
     (x0, y0), (x1, y1) = whole[a], whole[2 * k - a - 1]
@@ -175,35 +177,83 @@ def leg(s, path, wide, sock, pads=False, line=True):
         s.fill([(px, max(py, y + ry * .62)) for px, py in paw if py >= y + ry * .3], SHADOW)
 
 
+def tufts(start, *bows):
+    """An outline of fur: each bow is (bend, tip, where the next one starts)."""
+    out, at = [start], start
+    for bend, tip, then in bows:
+        for i in range(1, 61):
+            t = i / 60
+            out.append(tuple((1 - t) ** 2 * at[a] + 2 * t * (1 - t) * bend[a] + t * t * tip[a] for a in (0, 1)))
+        out.append(then)
+        at = then
+    return out
+
+
+def both(side, axis=620):
+    """A left side and its mirror image, as one closed shape."""
+    return side + [(2 * axis - x, y) for x, y in side[::-1]]
+
+
+BODY = both(tufts((470, 590), ((350, 660), (322, 786), (348, 778)), ((312, 850), (302, 940), (328, 930)), ((290, 1000), (306, 1082), (332, 1068)), ((340, 1120), (420, 1142), (440, 1140))))
+BELLY = both(tufts((500, 700), ((440, 830), (452, 930), (472, 918)), ((450, 1000), (492, 1070), (506, 1056)), ((540, 1118), (580, 1122), (620, 1122))))
+# The ruff: white fur that hangs from the cheeks over the shoulders and the chest
+RUFF = [(453, 600), ((411, 674), (422, 738), (453, 716)), ((459, 774), (511, 802), (522, 769)), ((537, 818), (601, 839), (605, 802)),
+        ((635, 830), (687, 823), (689, 790)), ((729, 798), (770, 777), (762, 744)), ((799, 753), (824, 716), (804, 682)), ((804, 641), (793, 600), (793, 600))]
+
+
 def torso(s):
-    hips = curve([(470, 600), (398, 690), (372, 800), (372, 930), (388, 1060), (440, 1120), (620, 1136), (800, 1120), (852, 1060), (868, 930), (868, 800), (842, 690), (770, 600), (620, 570)])
-    for x in (478, 762):  # the hind feet
-        s.oval(x, 1118, 104, 62, INK)
-    s.line(hips + hips[:1], LINE)
-    s.fill(hips, FUR)
-    bib = [(476, 640), (462, 730), (492, 760), (474, 812), (506, 846), (494, 900), (526, 940), (540, 1040), (580, 1100), (660, 1100), (700, 1040), (714, 940), (746, 900), (734, 846), (766, 812), (748, 760), (778, 730), (764, 640)]
-    s.fill(bib, WHITE)
-    for x in (478, 762):
-        s.oval(x, 1118, 78, 38, WHITE)
+    for x in (452, 788):  # the hind feet
+        s.oval(x, 1124, 122, 66, INK)
+    s.line(BODY + BODY[:1], LINE)
+    s.fill(BODY, FUR)
+    s.fill(BELLY, WHITE)
+    for x in (452, 788):
+        s.oval(x, 1124, 95, 40, WHITE)
 
 
-def pose(name, face, lean, move, legs, front=True):
+def ruff(s):
+    shape = tufts(*RUFF)
+    s.fill([(x, y + 24) for x, y in shape if y > 660], SHADOW)
+    s.fill(shape, WHITE)
+    at = RUFF[0]
+    for k, (bend, tip, then) in enumerate(RUFF[1:-1]):  # hooks like those of the fur on the face, thick at the tip
+        side = 0 if k < 3 else 1
+        pen = [tuple((1 - t) ** 2 * at[a] + 2 * t * (1 - t) * bend[a] + t * t * tip[a] for a in (0, 1)) for t in np.linspace(.45, 1, 40)]
+        if side:
+            pen = [tuple(tip[a] + (then[a] - tip[a]) * t + (8 * math.sin(math.pi * t) if a == 0 else 0) for a in (0, 1)) for t in np.linspace(1, 0, 40)]
+        for j, (x, y) in enumerate(pen):
+            r = 1.5 + 6 * math.sin(math.pi * min(1, .12 + .8 * j / 40)) ** .8
+            s.oval(x, y, r, r, INK)
+        at = then
+
+
+def layer(draw, lean, about):
+    f = Sheet()
+    draw(f)
+    im = f.done()
+    return im.rotate(lean, Image.BICUBIC, center=(about[0] + f.pad, about[1] + f.pad)) if lean else im
+
+
+def pose(name, face, lean, move, legs, front=True, bow=0):
+    """bow: the whole upper body leans on the paw that stays."""
+    pivot = (826, 830)
     top = turned(face, lean, (625, 700), move, 200)
-    s = Sheet()
-    torso(s)
-    for l in legs:
-        leg(s, **l)
-    im = s.done()
-    im.alpha_composite(top)
-    box = tuple(v + s.pad for v in POSE)
+    if bow:
+        top = top.rotate(bow, Image.BICUBIC, center=(pivot[0] + 200, pivot[1] + 200))
+    im = layer(torso, bow, pivot)
+    legs_only = layer(lambda f: [leg(f, **l) for l in legs], 0, pivot)
+    hair = layer(ruff, bow, pivot)
+    for part in (legs_only, hair, top):
+        im.alpha_composite(part)
+    box = tuple(v + 200 for v in POSE)
     save(im, name, box)
     if front:
-        f = Sheet()
-        for l in legs:
-            leg(f, **l)
-        im = np.array(f.done())
-        im[..., 3] = (im[..., 3] * (1 - np.array(top)[..., 3] / 255.0)).astype(np.uint8)  # the head is in front of the legs
-        im[:EDGE - 60 + s.pad, :, 3] = 0  # above the edge the whole picture shows them already
+        solid = np.array(legs_only)[..., 3]
+        furry = legs_only.copy()
+        furry.alpha_composite(hair)  # its tips lie on the legs, also in front of the till
+        im = np.array(furry)
+        im[..., 3] = (solid * (1 - np.array(top)[..., 3] / 255.0)).astype(np.uint8)
+        im[:EDGE - 60 + 200, :, 3] = 0  # above the edge the whole picture shows them already
         save(Image.fromarray(im), name + '_front', box)
 
 
@@ -214,13 +264,21 @@ def faced(draw):
 
 
 squint = faced(head_squint)
-LEFT = dict(path=[(446, 690), (418, 750), (414, 820)], wide=[130, 128, 140], sock=.45)
-RIGHT = dict(path=[(794, 690), (822, 750), (826, 820)], wide=[130, 128, 140], sock=.45)
-pose('dog_up', head, 0, (0, 0), [dict(path=[(440, 690), (446, 770), (478, 850)], wide=[126, 122, 128], sock=.42), dict(path=[(800, 690), (794, 770), (762, 850)], wide=[126, 122, 128], sock=.42)], False)
+def closed(face):
+    """The logo is open under the chin; here the ruff goes on there."""
+    f = Sheet(face)
+    f.line([(709, 705), (725, 705)], 8, WHITE)
+    return f.done().crop((200, 200, 1454, 1454))
+
+
+calm, squint = closed(head), closed(squint)
+LEFT = dict(path=[(440, 640), (416, 756), (414, 820)], wide=[170, 152, 148], sock=.6)
+RIGHT = dict(path=[(800, 640), (824, 756), (826, 820)], wide=[170, 152, 148], sock=.6)
+pose('dog_up', calm, 0, (0, 0), [dict(path=[(430, 640), (430, 770), (474, 846)], wide=[160, 146, 138], sock=.52), dict(path=[(810, 640), (810, 770), (766, 846)], wide=[160, 146, 138], sock=.52)], False)
 pose('dog_land', squint, 0, (0, 16), [LEFT, RIGHT])
-pose('dog_rest', head, 0, (0, 0), [LEFT, RIGHT])
-pose('dog_reach', head, -3, (8, -4), [dict(path=[(446, 690), (416, 750), (408, 816)], wide=[128, 126, 138], sock=.45, pads=True), RIGHT])
-pose('dog_press', squint, 4, (-16, 14), [dict(path=[(446, 690), (424, 800), (424, 946)], wide=[136, 130, 140], sock=.4), RIGHT])
+pose('dog_rest', calm, 0, (0, 0), [LEFT, RIGHT])
+pose('dog_reach', calm, -3, (8, -4), [dict(path=[(440, 640), (404, 752), (402, 806)], wide=[170, 150, 146], sock=.55, pads=True), RIGHT])
+pose('dog_press', squint, 1, (-6, 8), [dict(path=[(440, 650), (418, 812), (424, 896)], wide=[176, 158, 150], sock=.5), RIGHT], bow=4)
 
 # --- The cash register, before and after the big key is pressed
 REGISTER = (225, 505, 1015, 905)
@@ -234,11 +292,11 @@ for on in (False, True):
     box(s, 300, 540, 940, 572, 12, CREAM, 12)
     # The big key
     k = 14 if on else 0
-    s.oval(425, 708, 82, 62, INK)
-    s.oval(425, 706, 68, 48, DARK)
-    s.oval(425, 684 + k, 78, 56, INK)
-    s.oval(425, 682 + k, 64, 43, GOLD)
-    s.oval(416, 672 + k, 38, 20, LIGHT)
+    s.oval(425, 666, 82, 60, INK)
+    s.oval(425, 664, 68, 46, DARK)
+    s.oval(425, 644 + k, 78, 54, INK)
+    s.oval(425, 642 + k, 64, 41, GOLD)
+    s.oval(416, 632 + k, 38, 19, LIGHT)
     # The display
     box(s, 548, 606, 892, 750, 20, (32, 52, 50), 15)
     write(s, 720, 680, '추천 1개' if on else '환영해요', font('Galmuri11-Bold.ttf', 74), (122, 240, 168) if on else (96, 158, 132))
