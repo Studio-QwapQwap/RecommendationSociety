@@ -214,17 +214,7 @@ def torso(s):
 def ruff(s):
     shape = tufts(*RUFF)
     s.fill([(x, y + 24) for x, y in shape if y > 660], SHADOW)
-    s.fill(shape, WHITE)
-    at = RUFF[0]
-    for k, (bend, tip, then) in enumerate(RUFF[1:-1]):  # hooks like those of the fur on the face, thick at the tip
-        side = 0 if k < 3 else 1
-        pen = [tuple((1 - t) ** 2 * at[a] + 2 * t * (1 - t) * bend[a] + t * t * tip[a] for a in (0, 1)) for t in np.linspace(.45, 1, 40)]
-        if side:
-            pen = [tuple(tip[a] + (then[a] - tip[a]) * t + (8 * math.sin(math.pi * t) if a == 0 else 0) for a in (0, 1)) for t in np.linspace(1, 0, 40)]
-        for j, (x, y) in enumerate(pen):
-            r = 1.5 + 6 * math.sin(math.pi * min(1, .12 + .8 * j / 40)) ** .8
-            s.oval(x, y, r, r, INK)
-        at = then
+    s.fill(shape, WHITE)  # no ink on it: short strokes next to the lines of the legs look untidy
 
 
 def layer(draw, lean, about):
@@ -267,7 +257,9 @@ squint = faced(head_squint)
 def closed(face):
     """The logo is open under the chin; here the ruff goes on there."""
     f = Sheet(face)
-    f.line([(709, 705), (725, 705)], 8, WHITE)
+    f.line([(704, 706), (725, 706)], 8, WHITE)
+    f.fill([(714, 693), (741, 693), (741, 731), (714, 731)], WHITE)
+    f.oval(741, 711, 14, 14, INK)  # a round end for the line of the cheek
     return f.done().crop((200, 200, 1454, 1454))
 
 
