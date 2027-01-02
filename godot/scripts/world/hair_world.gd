@@ -122,7 +122,35 @@ func _arrow_spot(id: String) -> Vector2:
 
 
 func _draw_kitchen() -> void:
-	pass
+	for worker in [Hair.me, Hair.cook]:
+		var work: Dictionary = worker["work"]
+		if work.get("id") != "snip" or not rects.has(work["at"]):
+			continue
+		var chair: Rect2 = rects[work["at"]]
+		var head := Vector2(chair.get_center().x, chair.end.y - 20)
+		var progress := 1.0 - float(work["left"]) / float(work["total"])
+		_draw_snip(head, progress)
+
+
+func _draw_snip(head: Vector2, progress: float) -> void:
+	# Follow simulation time so pausing and changing speed also affect the scissors.
+	var phase := fposmod(progress * 3.0, 1.0)
+	var gap := roundf(3.0 * absf(2.0 * phase - 1.0))
+	var pivot := head + Vector2(11, roundf(3.0 * sin(progress * TAU)))
+	for side in [-1, 1]:
+		var tip := pivot + Vector2(-10, side * gap)
+		var grip := pivot + Vector2(5, -side * (2 + gap * 0.5)).round()
+		gauges.draw_line(tip, grip, PixelArt.INK, 3)
+		gauges.draw_line(tip, grip, Color("#eef0ea"), 1)
+		gauges.draw_circle(grip, 3, PixelArt.INK)
+		gauges.draw_circle(grip, 2, Color("#f7c53b"))
+		gauges.draw_circle(grip, 1, PixelArt.INK)
+	gauges.draw_circle(pivot, 1.5, PixelArt.INK)
+	if phase > 0.5:
+		var fall := (phase - 0.5) * 2.0
+		for i in range(3):
+			var bit := head + Vector2(3 + i * 2 + 4 * fall, 3 - i + 16 * fall * fall).round()
+			gauges.draw_line(bit, bit + Vector2(2, i - 1), Color("#5c3226"), 1)
 
 
 ## How far the dye or the perm is, over the head it is on: green is the time to rinse.
