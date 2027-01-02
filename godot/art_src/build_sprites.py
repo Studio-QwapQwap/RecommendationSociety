@@ -1346,7 +1346,7 @@ PROPS = {
         rect('w2', 3, 28, 18, 18, g='st', tone=0), rect('w3', 1, 26, 22, 4, g='tp', tone=0), rect('s3', 5, 6, 14, 21, g='tank', tone=0), rect('s1', 7, 2, 10, 5, g='lid', tone=0), rect('w2', 7, 13, 6, 9, g='tea', tone=0, line=False), px(15, 21, ['rrr', '.dd']), px(6, 33, ['ssss..ssss', 'swws..swws', 'swws..swws', '.ss....ss.'])]),
     'ice_box': ((38, 40), [
         rect('r2', 1, 12, 36, 26, g='f', tone=0), rect('s3', 1, 6, 36, 9, g='t', tone=0), rect('s1', 4, 3, 14, 5, g='d1', tone=0), rect('s1', 20, 3, 14, 5, g='d2', tone=0),
-        px(6, 21, ['.www.www.w..w.www.www.....', '.w...w.w.w..w.w...w.......', '.w...w.w.w..w.www.ww......', '.w...w.w.w..w...w.w.......', '.www.www.ww.w.www.www.....'][0:5])]),
+        px(8, 18, ['..wwww....www......www..', '.wpppww..wyyyw....wgggw.', '.wpppww..wyyyw....wgggw.', '.wppppw..wyyyw....wgggw.', '.wppppw..wyyyw....wgggw.', '.wppppw..wyyyw....wgggw.', '.wwwwww..wwwww....wwwww.', '...tt......t........t...', '...tt......t........t...', '...tt......t........t...'])]),
     # the electronics shop
     'till_tech': ((60, 40), [
         rect('s3', 2, 15, 56, 23, g='front', tone=0), rect('b0', 2, 33, 56, 5, g='kick', tone=-1), rect('b2', 2, 30, 56, 2, g='glow', tone=0, line=False), rect('s4', 1, 10, 58, 7, g='top', tone=0),

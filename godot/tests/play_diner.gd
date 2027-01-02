@@ -463,6 +463,9 @@ func _day(day: int) -> void:
 			if Gym.teams.filter(func(x): return x["phase"] == "line").size() > 3:
 				await _once("8_queues")
 		if hair:
+			var wet: Dictionary = Hair.me["work"]
+			if wet.get("id", "") == "rinse" and float(wet["left"]) < float(wet["total"]) * 0.55:
+				await _once("6_foam" if float(wet["left"]) > float(wet["total"]) * 0.35 else "6_foam2")
 			for x in Hair.teams:
 				if x["phase"] == "food":
 					await _once("6_" + Hair.step_of(x))

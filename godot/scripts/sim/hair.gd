@@ -33,7 +33,7 @@ func _init() -> void:
 		"store": "수건장", "next": "내일 쓸 약과 수건 주문하기", "pack": "%d상자",
 		"notes": {"happy": "%s 마음에 든다고 한다.", "okay": "%s 무난했다고 한다.", "meh": "%s 그저 그랬다고 한다.", "sad": "%s에 실망했다.", "waited": "오래 기다리다 그냥 갔다.", "sold_out": "약이 떨어져 그냥 갔다.", "left": "마음에 드는 머리가 없어서 갔다."},
 		"added": " 사진을 보고 똑같이 해 달라는 손님이 올 거예요.",
-		"role": "디자이너 (가온)", "does": "자르고, 헹구고, 말리고, 바닥을 씁니다. 상담과 약 바르기, 계산은 사장님이 합니다. 하루 손님이 열 명을 넘으면 큰 도움이 됩니다.",
+		"role": "디자이너 (가온)", "does": "자르고, 머리를 감기고, 말리고, 바닥을 씁니다. 상담과 약 바르기, 계산은 사장님이 합니다. 하루 손님이 열 명을 넘으면 큰 도움이 됩니다.",
 	}
 	spots = {
 		"hr_towel": [[0, 0], [1, 0]], "hr_basin": [[3, 0], [6, 0]], "hr_mix": [[9, 0], [8, 0]], "counter": [[8, 4]],
@@ -178,7 +178,7 @@ func slot_seconds() -> float:
 
 ## Steps for a job, as they will be done.
 func steps_for(cut: bool, wave: bool, color: bool) -> Array:
-	return (["snip1", "snip2", "snip3"] if cut else []) + (["roll", "set1", "neutral", "set2"] if wave else []) + (["mix", "dye", "color"] if color else []) + (["lead", "rinse", "dry"] if wave or color else []) + ["mirror"]
+	return (["snip1", "snip2", "snip3"] if cut else []) + (["roll", "set1", "neutral", "set2"] if wave else []) + (["mix", "dye", "color"] if color else []) + (["lead", "rinse", "dry"] if wave or color else (["lead", "rinse"] if cut else [])) + ["mirror"]
 
 
 ## Seconds of the shopkeeper's hands in every slot the job takes, the walking included. What is left over is waiting.
@@ -186,6 +186,9 @@ func hands_for(job: String) -> Array:
 	var line: Array = [[true, 4.0]]
 	var waits: Dictionary = book["wait_seconds"]
 	for s in steps_for(true, job in ["perm", "both"], job in ["color", "both"]):
+		if s == "lead" and job == "cut": # walks over alone
+			line.append([false, 4.0])
+			continue
 		line.append([false, float(waits[s]) * (float(book["heat"]) if not pieces("hr_heat").is_empty() else 1.0)] if s in WORKING else [true, float(book["seconds"][str(s).rstrip("123")]) + {"mix": 1.5, "lead": 2.5, "dry": 3.0}.get(s, 0.3)])
 	var out: Array = []
 	var at := 0.0
@@ -555,6 +558,11 @@ func _tick_team(team: Dictionary, d: float) -> void:
 				var after := state_of(team)
 				if after != before:
 					SoundFx.play_ready() if after == "good" else SoundFx.play_too_long()
+			elif s == "lead": # only cut: walks over without being asked
+				if free_basins() > _due_soon():
+					_to_basin(team, free_basin())
+				else:
+					team["idle"] += d
 			elif not [me, cook].any(func(w): return w["work"].get("team", "") == team["id"]):
 				team["idle"] += d
 		"eat":
@@ -691,6 +699,21 @@ func free_basin() -> String:
 	return ""
 
 
+func free_basins() -> int:
+	return pieces("hr_basin").filter(func(o): return not teams.any(func(t): return basin_of(t) == o["id"])).size()
+
+
+## Heads that must be rinsed in a moment: a basin is kept for them.
+func _due_soon() -> int:
+	return teams.filter(func(t): return t["phase"] == "food" and step_of(t) in ["color", "set2"] and float(t["p"]) > due(t) - 10.0).size()
+
+
+func _to_basin(team: Dictionary, id: String) -> void:
+	team["basin"] = id
+	team["step"] = team["steps"].find("rinse")
+	team["phase"] = "wash_go"
+
+
 func tasks(who: Dictionary) -> Array:
 	if not GameState.is_open or not who["work"].is_empty():
 		return []
@@ -714,7 +737,7 @@ func tasks(who: Dictionary) -> Array:
 				if t.get("at_counter", false):
 					add.call(2.5 - float(t["wait"]) * 0.05, "pay", "counter", "%s님 계산하기" % nm, t)
 			"wash":
-				add.call(1.0, "rinse", basin_of(t), "%s님 머리 헹구기" % nm, t)
+				add.call(1.0, "rinse", basin_of(t), "%s님 머리 감기기" % nm, t)
 			"food":
 				var s := step_of(t)
 				if s in ["set1", "set2", "color"]:
@@ -733,7 +756,7 @@ func tasks(who: Dictionary) -> Array:
 				elif s == "dry":
 					add.call(3.0, "dry", t["table"], "%s님 머리 말리기" % nm, t)
 				elif s == "mirror":
-					add.call(2.0, "mirror", t["table"], "%s님께 거울 보여 드리기" % nm, t)
+					add.call(2.0, "mirror", t["table"], ("%s님 머리 말리고 거울 보여 드리기" if not t["steps"].has("dry") else "%s님께 거울 보여 드리기") % nm, t)
 	for id in tables:
 		if tables[id]["dirty"]:
 			add.call(3.5 if teams.any(func(t): return t["phase"] == "line") else 7.0, "clear", id, "머리카락 쓸기")
@@ -760,8 +783,9 @@ func begin(who: Dictionary, task: Dictionary) -> void:
 			SoundFx.play_snip()
 		"rinse":
 			SoundFx.play_water()
-		"dry":
-			SoundFx.play_dryer()
+		"dry", "mirror":
+			if task["id"] == "dry" or not _team(task["team"])["steps"].has("dry"):
+				SoundFx.play_dryer()
 
 
 func _next(team: Dictionary) -> void:
@@ -806,9 +830,7 @@ func _finish(who: Dictionary, task: Dictionary) -> void:
 			var id := free_basin()
 			if s in ["color", "set2"] and id != "":
 				_judge(team)
-				team["basin"] = id
-				team["step"] = team["steps"].find("rinse")
-				team["phase"] = "wash_go"
+				_to_basin(team, id)
 		"rinse":
 			if s == "rinse" and team["phase"] == "wash":
 				if team["now"].get("rolled", false):

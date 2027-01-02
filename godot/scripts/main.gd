@@ -19,6 +19,7 @@ var btn_pc: Button
 var btn_open_close: Button
 var btn_speed: Button
 var btn_mute: Button
+var sound_box: SoundBox
 
 var build_bar: PanelContainer
 var build_bar_hint: Label
@@ -133,6 +134,7 @@ func _open_with_the_studio() -> void:
 	var intro := StudioIntro.new()
 	above.add_child(intro)
 	await intro.finished
+	SoundFx.start_tune()
 	above.queue_free()
 
 
@@ -453,8 +455,10 @@ func _build_hud() -> void:
 		GameState.sim_speed = 2 if GameState.sim_speed == 1 else (3 if GameState.sim_speed == 2 else 1)
 		_refresh_hud()
 	)
-	btn_mute = _hud_button(h, "sound", "소리 켜기/끄기", cream, ink)
-	btn_mute.pressed.connect(func(): UiStyle.set_icon(btn_mute, "mute" if SoundFx.toggle_mute() else "sound"))
+	btn_mute = _hud_button(h, "sound", "소리 크기", cream, ink)
+	btn_mute.pressed.connect(func(): sound_box.toggle_under(btn_mute))
+	sound_box = SoundBox.new()
+	sound_box.changed.connect(func(): UiStyle.set_icon(btn_mute, "mute" if SoundFx.muted else "sound"))
 	var home_b := _hud_button(h, "home", "저장하고 처음 화면으로", cream, ink)
 	home_b.pressed.connect(func():
 		GameState.save_game()
@@ -809,6 +813,7 @@ func _build_title_overlay() -> void:
 			if GameState.ending_waits(): # the game was left before the choice was made
 				ending_screen.show_card()
 	)
+	ui_root.add_child(sound_box)
 	ui_root.add_child(title_screen)
 	title_screen.sources_requested.connect(func(): source_sheet.open())
 	source_sheet = SourceSheet.new() # above the title too

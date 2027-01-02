@@ -2,7 +2,7 @@ extends DinerWorld
 class_name HairWorld
 ## The hairdresser's floor: mirrors along the wall with a chair in front of each, basins and the dye behind the counter.
 
-const HAIR_STEPS := [["order", "상담"], ["snip", "컷"], ["mix", "약"], ["roll", "펌"], ["rinse", "헹구기"], ["dry", "말리기"], ["pay", "계산"], ["clear", "쓸기"]]
+const HAIR_STEPS := [["order", "상담"], ["snip", "컷"], ["mix", "약"], ["roll", "펌"], ["rinse", "감기"], ["dry", "말리기"], ["pay", "계산"], ["clear", "쓸기"]]
 const HAIR_WORDS := {
 	"order": "손님이 의자에 앉았어요. 어떤 머리를 원하는지 물어보세요.",
 	"snip": "옆, 뒤, 앞 순서로 세 번 자르면 돼요.",
@@ -11,7 +11,7 @@ const HAIR_WORDS := {
 	"roll": "머리를 말고 펌약을 바르세요.",
 	"neutral": "첫 번째 약이 다 됐어요. 두 번째 약으로 바꾸세요.",
 	"lead": "색이 다 들었어요! 샴푸대로 모시세요.",
-	"rinse": "샴푸대에서 약을 헹구세요.",
+	"rinse": "샴푸대에서 머리를 감겨 드리세요.",
 	"dry": "젖은 머리를 말려 주세요.",
 	"mirror": "다 됐어요! 거울을 보여 드리세요.",
 	"pay": "계산대에서 기다리는 손님의 계산을 도와주세요.",
@@ -124,12 +124,37 @@ func _arrow_spot(id: String) -> Vector2:
 func _draw_kitchen() -> void:
 	for worker in [Hair.me, Hair.cook]:
 		var work: Dictionary = worker["work"]
-		if work.get("id") != "snip" or not rects.has(work["at"]):
+		if not work.get("id") in ["snip", "rinse"] or not rects.has(work["at"]):
+			continue
+		if work["id"] == "rinse":
+			_draw_foam(rects[work["at"]], 1.0 - float(work["left"]) / float(work["total"]))
 			continue
 		var chair: Rect2 = rects[work["at"]]
 		var head := Vector2(chair.get_center().x, chair.end.y - 20)
 		var progress := 1.0 - float(work["left"]) / float(work["total"])
 		_draw_snip(head, progress)
+
+
+## Lather grows on the head, the water takes it away again.
+func _draw_foam(basin: Rect2, progress: float) -> void:
+	var head := Vector2(basin.get_center().x, basin.end.y - 25.0).round()
+	var much := clampf(progress * 4.0, 0.0, 1.0) if progress < 0.65 else clampf((0.95 - progress) / 0.3, 0.0, 1.0)
+	var rub := roundf(sin(progress * TAU * 5.0))
+	for b in [[-7, 1, 3], [7, 1, 3], [-4, -3, 4], [4, -3, 4], [0, -5, 4]]:
+		var size := roundf(float(b[2]) * much)
+		if size >= 1.0:
+			var at := head + Vector2(b[0] + rub, b[1])
+			gauges.draw_circle(at, size + 1.0, Color("#a9cfe0"))
+			gauges.draw_circle(at, size, Color("#fbfdff"))
+	if progress < 0.65:
+		for i in range(4):
+			var up := fposmod(progress * 3.0 + i * 0.27, 1.0)
+			var at := head + Vector2(-12 + i * 8 + roundf(2.0 * sin(up * TAU + i)), -6.0 - roundf(18.0 * up))
+			gauges.draw_rect(Rect2(at, Vector2(3, 3) if i % 2 == 0 else Vector2(2, 2)), Color("#dff3fb", 1.0 - up))
+	else:
+		for i in range(5):
+			var fall := fposmod(progress * 9.0 + i * 0.37, 1.0)
+			gauges.draw_rect(Rect2(head + Vector2(-8 + i * 4, -8.0 + roundf(14.0 * fall)), Vector2(1, 4)), Color("#6fb7dc"))
 
 
 func _draw_snip(head: Vector2, progress: float) -> void:

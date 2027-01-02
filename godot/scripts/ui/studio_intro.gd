@@ -62,7 +62,7 @@ func _ready() -> void:
 			art[id + "_front"] = load("res://assets/intro/%s_front.png" % id)
 	voice = AudioStreamPlayer.new()
 	voice.stream = load("res://assets/intro/studio_intro.ogg")
-	voice.volume_db = -3.0
+	voice.volume_db = -80.0 if SoundFx.muted else -3.0
 	add_child(voice)
 	for side in range(2): # two halves of one picture, which slide apart at the end
 		var pane := Control.new()

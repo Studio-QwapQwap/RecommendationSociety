@@ -28,17 +28,17 @@
  },
  "seconds": {
   "order": 1.0,
-  "snip": 2.8,
+  "snip": 1.7,
   "mix": 1.6,
   "dye": 4.0,
   "roll": 5.0,
   "neutral": 2.0,
   "lead": 0.5,
-  "rinse": 3.5,
-  "dry": 3.5,
+  "rinse": 2.0,
+  "dry": 2.8,
   "mirror": 1.0,
   "pay": 1.6,
-  "clear": 1.4,
+  "clear": 1.0,
   "toss": 0.5,
   "eat": 4.0
  },
@@ -112,7 +112,7 @@
  ],
  "line": {
   "room": 4,
-  "patience": 45
+  "patience": 60
  },
  "wait": {
   "long": 35,

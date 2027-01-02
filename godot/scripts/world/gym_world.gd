@@ -41,11 +41,11 @@ func _new_guest() -> DinerGuest:
 
 
 func _wall_things() -> Array:
-	return [["prop_window", 66, 134], ["prop_gym_poster", 112, 136], ["prop_window", 160, 134], ["prop_big_clock", 208, 137], ["prop_gym_photos", 262, 137], ["prop_window", 420, 134], ["prop_gym_poster", 472, 136], ["prop_window", 598, 134]]
+	return [["prop_window", 66, 134], ["prop_gym_poster", 112, 136], ["prop_window", 160, 134], ["prop_big_clock", 208, 137], ["prop_gym_photos", 262, 137], ["prop_window", 420, 134], ["prop_gym_poster", 472, 136], ["prop_gym_door", 536, 136], ["prop_window", 598, 134]]
 
 
 func _side_things() -> Array:
-	return [["prop_rubber_tree", 22, 196], ["prop_stand_fan", 22, 262], ["prop_shoe_shelf", 20, 322], ["prop_water_tank", 618, 200], ["prop_rubber_tree", 618, 254], ["prop_stand_fan", 618, 318]]
+	return [["prop_rubber_tree", 22, 196], ["prop_stand_fan", 22, 262], ["prop_shoe_shelf", 20, 322], ["prop_water_tank", 618, 200], ["prop_gym_lockers", 618, 254], ["prop_stand_fan", 618, 318]]
 
 
 func _more_side_things() -> Array:

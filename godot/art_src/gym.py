@@ -52,6 +52,12 @@ PROPS = {
     'gym_poster': ((30, 28), [rect('s4', 1, 1, 28, 26, g='p', tone=0), px(4, 5, ['..kk....kk....kk..', '..kk....kk....kk..', '.bbbb...rr...gggg.', 'k.bb.k.krrk.k.gg.k', '..bb....rr....gg..', '.b..b..r..r..g..g.', '..................', 'wwwwwwwwwwwwwwwwww', '..................', 'wwwwwwwwwwww......', '..................', 'rrrrrrr..bbbbbbbbb', 'rrrrrrr..bbbbbbbbb'])]),
     'water_tank': ((18, 40), [rect('b3', 4, 1, 10, 14, g='jug', tone=0), rect('s4', 6, 3, 2, 9, g='l', tone=0, line=False), rect('s4', 2, 15, 14, 23, g='body', tone=0), rect('b1', 5, 20, 3, 3, g='c', tone=0), rect('r1', 10, 20, 3, 3, g='h', tone=0)]),
     'shoe_shelf': ((34, 28), [rect('w2', 1, 2, 32, 24, g='b', tone=0), *[rect('w1', 3, 5 + 10 * k, 28, 8, g='i%d' % k, tone=-1) for k in range(2)], *[rect(c, 5 + 9 * i, 9 + 10 * k, 7, 4, g='s%d%d' % (i, k), tone=0) for k in range(2) for i, c in enumerate(('r2', 's4', 'b2'))]]),
+    'gym_lockers': ((38, 48), [
+        rect('s1', 1, 1, 36, 45, g='box', tone=0), *[rect('b2' if (i + k) % 2 else 'b3', 3 + 11 * i, 4 + 20 * k, 10, 18, g='d%d%d' % (i, k), tone=0) for k in range(2) for i in range(3)],
+        *[px(6 + 11 * i, 7 + 20 * k, ['dddd', '....', 'dddd']) for k in range(2) for i in range(3)], *[px(10 + 11 * i, 14 + 20 * k, ['y', 'y']) for k in range(2) for i in range(3)], rect('s4', 14, 36, 10, 11, g='towel', tone=0)]),
+    'gym_door': ((38, 30), [
+        rect('s3', 1, 1, 36, 28, g='frame', tone=0), *[rect('p2' if i % 2 else 'v2', 4 + 5 * i, 4, 5, 25, g='c%d' % i, tone=0, line=False) for i in range(6)],
+        rect('s4', 9, 9, 20, 11, g='sign', tone=0), px(11, 11, ['..kk......kk....', '..kk......kk....', '.bbbb....rrrr...', '..bb....rrrrrr..', '..bb.....r..r...', '..bb.....r..r...'])]),
     'stand_fan': ((22, 44), [ell('s2', 11, 11, 10, 10, g='c', tone=0), ell('b3', 11, 11, 7, 7, g='i', tone=0), ell('s0', 11, 11, 2, 2, g='h', tone=0, line=False), rect('s1', 10, 21, 2, 18, g='p', tone=0), rect('s0', 5, 39, 12, 3, g='f', tone=0)]),
     'rubber_tree': ((26, 44), [rect('s4', 7, 32, 12, 11, g='pot', tone=0), rect('w1', 12, 16, 2, 17, g='st', tone=0), *[ell('g1' if i % 2 else 'g2', x, y, 5, 3.4, g='lf%d' % i, tone=0) for i, (x, y) in enumerate(((7, 24), (19, 21), (6, 14), (19, 12), (13, 6)))]]),
 }
