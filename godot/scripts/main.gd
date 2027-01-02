@@ -312,7 +312,6 @@ func _fit() -> void:
 ## The till slip and the report on the AIs side by side; on a narrow screen the report comes first.
 func _fit_receipt() -> void:
 	receipt_cols.vertical = UiStyle.portrait
-	receipt_cols.move_child(receipt_report, 0 if UiStyle.portrait else 1)
 	var inner := receipt_card.custom_minimum_size.x - 56.0
 	var wide := inner if UiStyle.portrait else floorf((inner - 28.0) / 2.0)
 	receipt_scroll.custom_minimum_size.y = 0
@@ -823,13 +822,13 @@ func _build_title_overlay() -> void:
 
 
 ## "Try ordering by this ranking" on the page: no contract to fill in, the order list is already open.
-## From the street's news the shop opens in the newest week, the one the page just told about.
+## From the street's news the shop opens in the newest week, the one the page just told about; the shop itself comes first.
 ## Only when nothing is saved, so a shop is never replaced unasked.
 func _start_from_the_page(with_news: bool = false) -> void:
 	title_screen._sign()
 	if with_news:
 		GameState.begin_in_newest_week()
-		office_pc.open_modal("market")
+		GameState.toast_emitted.emit("방금 본 상권 소식의 순위로 시작해요. 소식은 가게 컴퓨터에서 다시 볼 수 있어요.")
 	elif not Diner.on():
 		office_pc.open_modal("order")
 

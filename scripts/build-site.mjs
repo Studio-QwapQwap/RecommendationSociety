@@ -273,7 +273,7 @@ function streetNews(c) {
     up: moves.filter((m) => m.is > m.was).sort((x, y) => (y.is - y.was) - (x.is - x.was)).slice(0, 3),
     down: moves.filter((m) => m.is < m.was).sort((x, y) => (y.was - y.is) - (x.was - x.is)).slice(0, 3) };
 }
-const planOf = (shop, words = '이번 주 발주 계획 세우기') => `<a class="btn go" href="{up}play/?shop=${shop}&amp;start=news">${words}</a>`;
+const planOf = (shop, words = '이 순위로 가게 열기') => `<a class="btn go" href="{up}play/?shop=${shop}&amp;start=news">${words}</a>`;
 const versionOf = (w) => corners[0].weeks.find((x) => x.week_start === w).methodology_version;
 const major = (w) => Number.parseInt(versionOf(w), 10);
 
