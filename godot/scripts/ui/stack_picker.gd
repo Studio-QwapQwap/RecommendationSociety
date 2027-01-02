@@ -89,9 +89,9 @@ func fit() -> void:
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stand.add_child(picture)
 	cup = UiStyle.make_picture(PixelArt.tex("burger_sauce_cup"), 2)
-	cup.position = Vector2(188, stand.custom_minimum_size.y - 24)
+	cup.position = Vector2(186, -14)
 	cup.size = Vector2(20, 16)
-	stand.add_child(cup)
+	board.add_child(cup)
 
 	var right := VBoxContainer.new()
 	right.alignment = BoxContainer.ALIGNMENT_CENTER

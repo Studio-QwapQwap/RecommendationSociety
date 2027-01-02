@@ -122,23 +122,34 @@ func get_burger_texture(layers: Array, size: String, lid: bool, room: Vector2i =
 	var key := "burger_%s_%s_%s_%s" % [size, lid, str(layers), room]
 	if not _cache.has(key):
 		var strips: Array = []
+		var inset: Array[int] = []
 		var bun := "sesame"
 		for id in layers:
 			if str(id).begins_with("bun_"):
 				bun = str(id).trim_prefix("bun_")
 				strips.push_front(_image("burger_%s_bun_%s" % [size, bun]))
+				inset.push_front(0)
 			else:
 				strips.append(_image("burger_%s_%s" % [size, id]))
+				# Let the drips overlap the filling so the flat edge rests on it.
+				inset.append(3 if id == "top_cheese" else (2 if str(id).begins_with("sauce_") else 0))
 		if lid:
 			strips.append(_image("burger_%s_lid_%s" % [size, bun]))
+			inset.append(0)
 		var over := 4 if size == "l" else 0
 		var high: int = strips.reduce(func(n, s): return n + s.get_height() - over, over)
+		if size == "l":
+			for i in range(1, inset.size()):
+				high -= inset[i]
 		var w: int = strips[0].get_width() if room.x == 0 else room.x
 		var img := _make_img(w, maxi(high, room.y))
 		var y := img.get_height() - (4 if room.y > 0 else 0)
 		if room.y > 0 and high > room.y - 4: # a tower too high for the window is pressed together
 			over += ceili((high - room.y + 4) / float(strips.size()))
-		for s in strips:
+		for i in range(strips.size()):
+			var s: Image = strips[i]
+			if size == "l" and i > 0:
+				y += inset[i]
 			y -= s.get_height()
 			img.blend_rect(s, Rect2i(Vector2i.ZERO, s.get_size()), Vector2i((w - s.get_width()) / 2, y))
 			y += over
