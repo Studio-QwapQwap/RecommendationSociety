@@ -788,6 +788,16 @@ func _build_title_overlay() -> void:
 		var asked := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('shop') || ''", true))
 		if asked != GameState.saved_sector() or title_screen.saved_shop() == "": # the page was loaded again: go on with that shop
 			title_screen.open_deed_for(asked)
+			if not GameState.has_save() and asked == title_screen.selected_sector_id and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('start') || ''", true)) == "1":
+				_start_from_the_page.call_deferred()
+
+
+## "Try ordering by this ranking" on the page: no contract to fill in, the order list is already open.
+## Only when nothing is saved, so a shop is never replaced unasked.
+func _start_from_the_page() -> void:
+	title_screen._sign()
+	if not Diner.on():
+		office_pc.open_modal("order")
 
 
 func _run_title_capture(out_dir: String) -> void:

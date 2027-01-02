@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1, viewport-fit=cover">
+<title>추천사회 바로 플레이: AI가 추천한 가게로 손님이 몰리는 거리</title>
+<meta name="description" content="치킨집, 피자집, 카페, 미용실까지 아홉 가게 중 하나를 골라 바로 영업을 시작하세요. 손님은 GenRank.com이 매주 잰 실제 AI 답을 듣고 와요. 설치와 가입 없이 컴퓨터와 휴대폰에서 돼요.">
+<style>
+html, body { margin: 0; height: 100%; background: #2a1d17; color: #fff3d6; overflow: hidden; touch-action: none; }
+body { font: 16px/1.6 Galmuri14, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+@font-face { font-family: Galmuri14; src: url(../fonts/galmuri14.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: GalmuriBold; src: url(../fonts/galmuri11-bold.woff2) format("woff2"); font-display: swap; }
+#canvas { display: block; } #canvas:focus { outline: none; }
+#status { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; background: #2a1d17; text-align: center; overflow: auto; touch-action: auto; }
+#status[hidden], #status [hidden] { display: none; }
+h1 { font: 48px/1.2 GalmuriBold, sans-serif; margin: 0; padding: 8px 24px 12px; background: #5b3a1e; color: #ffe9a8; border: 4px solid #120b08; }
+p { margin: 0; max-width: 30em; }
+#bar { width: min(320px, 76vw); height: 20px; border: 4px solid #120b08; background: #5b3a1e; } #bar i { display: block; height: 100%; width: 0; background: #5cae4b; }
+a, button { font: 24px/1.4 GalmuriBold, sans-serif; color: #2a1d17; background: #fff3d6; border: 3px solid #120b08; border-bottom-width: 8px; padding: 8px 20px; text-decoration: none; cursor: pointer; }
+button { background: #d96b43; color: #fff; }
+.ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+a:focus-visible, button:focus-visible { outline: 4px solid #8fd3f0; outline-offset: 2px; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">이 브라우저에서는 게임 화면을 그릴 수 없어요.</canvas>
+<div id="status">
+<h1>추천사회</h1>
+<p id="say" role="status" aria-live="polite">가게 문을 여는 중이에요.</p>
+<div id="bar" role="progressbar" aria-label="게임을 받은 정도" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<p id="more">처음 한 번은 게임을 받느라 조금 걸려요.</p>
+<div class="ways" id="ways" hidden><button id="again" type="button">다시 시도</button><a href="../">소개 페이지로</a></div>
+<noscript><p>게임을 하려면 자바스크립트를 켜 주세요. <a href="../">소개 페이지</a>와 순위는 자바스크립트 없이도 볼 수 있어요.</p></noscript>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let over = false;
+let moved = Date.now();
+function trouble(title, more) {
+	if (over) return;
+	over = true;
+	$('say').textContent = title;
+	$('more').textContent = more;
+	$('bar').hidden = true;
+	$('ways').hidden = false;
+}
+$('again').onclick = () => location.reload();
+// nothing has come for a while: say so, and keep waiting
+const slow = setInterval(() => {
+	if (over) return clearInterval(slow);
+	if (!navigator.onLine) $('more').textContent = '인터넷이 끊긴 것 같아요. 다시 이어지면 계속 받아요.';
+	else if (Date.now() - moved > 12000) $('more').textContent = '인터넷이 느려서 오래 걸리고 있어요. 조금만 더 기다리거나 다시 시도해 주세요.';
+	else return;
+	$('ways').hidden = false;
+}, 2000);
+</script>
+<script src="$GODOT_URL" onerror="trouble('게임을 받지 못했어요.', '인터넷 연결을 확인하고 다시 시도해 주세요.')"></script>
+<script>
+if (!over) {
+	const engine = new Engine($GODOT_CONFIG);
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) {
+		console.error(missing.join('\n'));
+		trouble('이 브라우저에서는 게임을 열 수 없어요.', '크롬, 엣지, 사파리의 새 버전에서 열어 주세요. 부족한 기능: ' + missing.join(', '));
+	} else {
+		engine.startGame({
+			onProgress(now, all) {
+				moved = Date.now();
+				if (!(all > 0)) return;
+				const part = Math.min(100, Math.round(now / all * 100));
+				$('bar').firstElementChild.style.width = part + '%';
+				$('bar').setAttribute('aria-valuenow', part);
+				$('say').textContent = part < 100 ? `가게 문을 여는 중이에요. ${part}%` : '불을 켜고 있어요.';
+			},
+		}).then(() => { over = true; $('status').hidden = true; }, (err) => {
+			console.error(err);
+			trouble('게임을 여는 중에 문제가 생겼어요.', navigator.onLine ? '다시 시도해도 안 되면 다른 브라우저에서 열어 주세요. 저장한 가게는 그대로 있어요.' : '인터넷이 끊겨 있어요. 연결한 다음 다시 시도해 주세요.');
+		});
+	}
+}
+</script>
+</body>
+</html>

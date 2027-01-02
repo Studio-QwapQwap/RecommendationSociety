@@ -46,6 +46,10 @@ def card(shop, title, small, out):
 
 
 card('pizza', 'AI가 추천한 가게로 손님이 몰리는 거리', '추천사회: 내 가게를 꾸리는 게임', 'index')
+card('electronics', 'AI의 1위는 다음 주에도 1위일까?', '실제 답을 주마다 견준 결과 · 추천사회', 'facts')
+card('chicken', '오늘은 어느 가게를 열까요?', '추천사회 바로 플레이', 'play')
+for shop, name in {'chicken': '치킨집', 'pizza': '화덕 피자집', 'burger': '수제 버거집', 'tteok': '골목 떡볶이집', 'coffee': '카페', 'bakery': '빵집', 'hair': '동네 미용실', 'gym': '동네 헬스장', 'electronics': '전자기기 매장'}.items():
+    card(shop, name + ', 이번 주 AI의 1위는?', '추천사회: 내 가게를 꾸리는 게임', 'shop-' + shop)
 for p in glob.glob(os.path.join(ROOT, 'data', 'genrank', '*', '*_weekly.json')):
     corner = os.path.basename(os.path.dirname(p))
     for q in json.load(open(p, encoding='utf-8'))['questions']:

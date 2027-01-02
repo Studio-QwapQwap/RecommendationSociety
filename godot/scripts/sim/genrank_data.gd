@@ -234,10 +234,16 @@ const FILES := {"audio": "", "gaming": "", "studio": "", "daily": "", "chicken":
 
 var _names: Dictionary = {}
 var late := false # the page could not be asked
+var asking := false
 
 
 func _ready() -> void:
-	if OS.has_feature("web"):
+	ask_the_page()
+
+
+## Also the button that asks again after the page could not be reached.
+func ask_the_page() -> void:
+	if OS.has_feature("web") and not asking:
 		look_for_new_weeks(str(JavaScriptBridge.eval("new URL('data/', document.baseURI).href", true)))
 
 
@@ -278,6 +284,8 @@ func kept_words(corner: String) -> String:
 
 
 func look_for_new_weeks(folder: String) -> void:
+	asking = true
+	late = false
 	var news = await _get_json(folder + "weeks.json")
 	if not (news is Dictionary and news.get("latest") is String):
 		late = true
@@ -294,6 +302,7 @@ func look_for_new_weeks(folder: String) -> void:
 					Diner.of(FILES[id]).renew(got[id])
 			_names = got["names"]
 			GameState.take_new_weeks()
+	asking = false
 	weeks_checked.emit()
 
 

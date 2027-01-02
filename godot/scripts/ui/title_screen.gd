@@ -17,6 +17,7 @@ var replace_lbl: Label
 var board: PanelContainer
 var left_col: VBoxContainer
 var footer: Label
+var btn_ask_again: Button
 var rank_pill: PanelContainer
 var h1: Label
 var scrim: TextureRect
@@ -344,6 +345,13 @@ func _build_main_title_layer() -> void:
 	UiStyle.set_font(footer, 11)
 	footer.add_theme_color_override("font_color", Color(0.85, 0.80, 0.72, 0.65))
 	main_menu_layer.add_child(footer)
+	btn_ask_again = _make_menu_button("순위 다시 받기", false)
+	btn_ask_again.pressed.connect(func():
+		SoundFx.play_click()
+		GenRankData.ask_the_page()
+		_say_week()
+	)
+	menu_v.add_child(btn_ask_again)
 	_say_week()
 	GenRankData.weeks_checked.connect(_say_week)
 
@@ -351,7 +359,13 @@ func _build_main_title_layer() -> void:
 func _say_week() -> void:
 	var d := GenRankData.latest_week().split("-")
 	var week := "%s년 %d월 %d일 주차" % [d[0], int(d[1]), int(d[2])]
-	footer.text = "이번 주 순위를 받지 못해서 %s 순위로 열었어요. 출처: GenRank.com" % week if GenRankData.late else "AI 추천 순위: %s까지, 출처: GenRank.com" % week
+	btn_ask_again.visible = GenRankData.late
+	if GenRankData.asking:
+		footer.text = "새 순위가 나왔는지 확인하고 있어요."
+	elif GenRankData.late:
+		footer.text = "이번 주 순위를 받지 못해서 %s 순위로 열었어요. 출처: GenRank.com" % week
+	else:
+		footer.text = "AI 추천 순위: %s까지, 출처: GenRank.com" % week
 
 
 ## Straight to the contract for one kind of shop (the links on the page about the game).
