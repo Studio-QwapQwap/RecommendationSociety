@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tuyj6sd0k30o"
-path="res://.godot/imported/paw_up.png-b93c23d990e29f0e5459892ca6587fc7.ctex"
+uid="uid://ceb0krkjqpips"
+path="res://.godot/imported/dog_reach.png-0a76953808c52f86c707fbe4e28c7f31.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/paw_up.png"
-dest_files=["res://.godot/imported/paw_up.png-b93c23d990e29f0e5459892ca6587fc7.ctex"]
+source_file="res://assets/intro/dog_reach.png"
+dest_files=["res://.godot/imported/dog_reach.png-0a76953808c52f86c707fbe4e28c7f31.ctex"]
 
 [params]
 

@@ -1,4 +1,4 @@
-"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: a chest and paws, a cash register and a receipt.
+"""Cuts the studio's logo into the pieces the opening moves, and draws what this game adds: the whole husky in five poses, a cash register and a receipt.
 
 python studio_intro.py <studio logo, transparent, 1254 x 1254> <output folder>
 All pieces keep the coordinates of the logo (see PIECES in scripts/ui/studio_intro.gd). Another game: other things.
@@ -119,30 +119,108 @@ def box(s, x0, y0, x1, y1, r, col, ink=0):
     s.d.rounded_rectangle((p(x0), p(y0), p(x1), p(y1)), r * Z, fill=col)
 
 
-# --- The chest under the head, most of it behind the till
-GREY_FUR, PAD = (87, 88, 91), (134, 116, 112)
-s = Sheet()
-chest = curve([(470, 620), (404, 700), (366, 800), (352, 960), (352, 1120), (620, 1140), (888, 1120), (888, 960), (874, 800), (836, 700), (770, 620), (620, 600)])
-s.line(chest + chest[:1], 36)
-s.fill(chest, GREY_FUR)
-s.fill(curve([(500, 620), (462, 720), (470, 860), (520, 1000), (560, 1136), (680, 1136), (720, 1000), (770, 860), (778, 720), (740, 620), (620, 600)]), WHITE)
-CHEST = (320, 590, 920, 1160)
-save(s.done(), 'chest', tuple(v + s.pad for v in CHEST))
+# --- The whole husky, one picture for each pose: body, legs and head in one piece, with the line of the head all round.
+# <pose> is all of it; <pose>_front is only the front legs, drawn again over the edge of the till (EDGE).
+FUR, SHADOW, PAD = (87, 88, 91), (226, 224, 212), (134, 116, 112)
+LINE = 58   # half of it is outside, as thick as the line round the head
+EDGE = 816  # the edge of the till in these pictures
+POSE = (130, 40, 1100, 1210)
 
-# --- A front paw: one round, plump shape without toes; and the same one with its pads, when it is held up
-PAW = (510, 540, 730, 720)
-for up in (False, True):
-    s = Sheet()
-    mitt = curve([(620, 566), (560, 574), (532, 622), (544, 672), (584, 694), (620, 697), (656, 694), (696, 672), (708, 622), (680, 574)])
-    s.line(mitt + mitt[:1], 32)
-    s.fill(mitt, WHITE)
-    if up:
-        s.fill(curve([(620, 626), (590, 642), (584, 668), (604, 678), (620, 674), (636, 678), (656, 668), (650, 642)]), PAD)
-        for x, y in ((572, 622), (602, 600), (638, 600), (668, 622)):
-            s.oval(x, y, 13, 16, PAD)
+
+def turned(im, angle, about, move, pad):
+    """The head, leaning."""
+    sheet = Image.new('RGBA', (1254 + 2 * pad,) * 2, (0, 0, 0, 0))
+    sheet.paste(im, (pad, pad))
+    return sheet.rotate(angle, Image.BICUBIC, center=(about[0] + pad, about[1] + pad), translate=move)
+
+
+def limb(path, wide):
+    """The outline of a leg along a path, with its width at each point."""
+    mid = curve(path, False, 16)
+    at = np.linspace(0, len(path) - 1, len(mid))
+    w = np.interp(at, range(len(path)), wide) / 2
+    left, right = [], []
+    for k, (x, y) in enumerate(mid):
+        a, b = mid[max(k - 1, 0)], mid[min(k + 1, len(mid) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(dx, dy) or 1
+        left.append((x - dy / n * w[k], y + dx / n * w[k]))
+        right.append((x + dy / n * w[k], y - dx / n * w[k]))
+    return left + right[::-1]
+
+
+def leg(s, path, wide, sock, pads=False, line=True):
+    """A front leg that grows out of the shoulder: grey above, white from the sock on, a round paw at its end."""
+    whole = limb(path, wide)
+    x, y = path[-1]
+    rx, ry = wide[-1] * .6, wide[-1] * .47
+    paw = [(x + rx * math.copysign(abs(math.cos(a)) ** .8, math.cos(a)), y + ry * math.copysign(abs(math.sin(a)) ** .8, math.sin(a))) for a in np.linspace(0, 2 * math.pi, 80)]
+    if line:
+        s.line(whole, LINE * .86)
+        s.line(paw + paw[:1], LINE * .86)
+    s.fill(whole, FUR)
+    k = len(whole) // 2
+    a = round(k * sock)
+    lower = whole[a:k] + whole[k:2 * k - a]
+    (x0, y0), (x1, y1) = whole[a], whole[2 * k - a - 1]
+    n = 4
+    teeth = [(x1 + (x0 - x1) * i / (2 * n), y1 + (y0 - y1) * i / (2 * n) - (20 if i % 2 else 0)) for i in range(1, 2 * n)]
+    s.fill(lower + teeth, WHITE)
+    s.fill(paw, WHITE)
+    if pads:
+        s.fill(curve([(x, y + 2), (x - 30, y + 17), (x - 34, y + 40), (x - 15, y + 48), (x, y + 45), (x + 15, y + 48), (x + 34, y + 40), (x + 30, y + 17)]), PAD)
+        for dx, dy in ((-46, -4), (-17, -25), (17, -25), (46, -4)):
+            s.oval(x + dx, y + dy, 13, 16, PAD)
     else:
-        s.fill(curve([(546, 664), (584, 681), (620, 684), (656, 681), (694, 664), (680, 684), (656, 694), (620, 697), (584, 694), (560, 684)]), (226, 222, 210))
-    save(s.done(), 'paw_up' if up else 'paw', tuple(v + s.pad for v in PAW))
+        s.fill([(px, max(py, y + ry * .62)) for px, py in paw if py >= y + ry * .3], SHADOW)
+
+
+def torso(s):
+    hips = curve([(470, 600), (398, 690), (372, 800), (372, 930), (388, 1060), (440, 1120), (620, 1136), (800, 1120), (852, 1060), (868, 930), (868, 800), (842, 690), (770, 600), (620, 570)])
+    for x in (478, 762):  # the hind feet
+        s.oval(x, 1118, 104, 62, INK)
+    s.line(hips + hips[:1], LINE)
+    s.fill(hips, FUR)
+    bib = [(476, 640), (462, 730), (492, 760), (474, 812), (506, 846), (494, 900), (526, 940), (540, 1040), (580, 1100), (660, 1100), (700, 1040), (714, 940), (746, 900), (734, 846), (766, 812), (748, 760), (778, 730), (764, 640)]
+    s.fill(bib, WHITE)
+    for x in (478, 762):
+        s.oval(x, 1118, 78, 38, WHITE)
+
+
+def pose(name, face, lean, move, legs, front=True):
+    top = turned(face, lean, (625, 700), move, 200)
+    s = Sheet()
+    torso(s)
+    for l in legs:
+        leg(s, **l)
+    im = s.done()
+    im.alpha_composite(top)
+    box = tuple(v + s.pad for v in POSE)
+    save(im, name, box)
+    if front:
+        f = Sheet()
+        for l in legs:
+            leg(f, **l)
+        im = np.array(f.done())
+        im[..., 3] = (im[..., 3] * (1 - np.array(top)[..., 3] / 255.0)).astype(np.uint8)  # the head is in front of the legs
+        im[:EDGE - 60 + s.pad, :, 3] = 0  # above the edge the whole picture shows them already
+        save(Image.fromarray(im), name + '_front', box)
+
+
+def faced(draw):
+    s = Sheet(head)
+    draw(s)
+    return s.done().crop((200, 200, 1454, 1454))
+
+
+squint = faced(head_squint)
+LEFT = dict(path=[(446, 690), (418, 750), (414, 820)], wide=[130, 128, 140], sock=.45)
+RIGHT = dict(path=[(794, 690), (822, 750), (826, 820)], wide=[130, 128, 140], sock=.45)
+pose('dog_up', head, 0, (0, 0), [dict(path=[(440, 690), (446, 770), (478, 850)], wide=[126, 122, 128], sock=.42), dict(path=[(800, 690), (794, 770), (762, 850)], wide=[126, 122, 128], sock=.42)], False)
+pose('dog_land', squint, 0, (0, 16), [LEFT, RIGHT])
+pose('dog_rest', head, 0, (0, 0), [LEFT, RIGHT])
+pose('dog_reach', head, -3, (8, -4), [dict(path=[(446, 690), (416, 750), (408, 816)], wide=[128, 126, 138], sock=.45, pads=True), RIGHT])
+pose('dog_press', squint, 4, (-16, 14), [dict(path=[(446, 690), (424, 800), (424, 946)], wide=[136, 130, 140], sock=.4), RIGHT])
 
 # --- The cash register, before and after the big key is pressed
 REGISTER = (225, 505, 1015, 905)

@@ -9,11 +9,13 @@ signal finished
 
 const PIECES := { # where each picture sits on the logo, whose own size is 1254 x 1254
 	"head": Rect2(190, 70, 850, 700), "head_wink": Rect2(190, 70, 850, 700), "head_squint": Rect2(190, 70, 850, 700),
-	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 540, 220, 180), "paw_up": Rect2(510, 540, 220, 180), "chest": Rect2(275, 590, 690, 570), "receipt": Rect2(335, 790, 570, 610),
+	"words": Rect2(195, 715, 860, 495), "receipt": Rect2(335, 790, 570, 610),
 	"register": Rect2(225, 505, 790, 400), "register_on": Rect2(225, 505, 790, 400),
 }
+const POSES := ["dog_up", "dog_land", "dog_rest", "dog_reach", "dog_press"] # the whole husky, one picture each
+const POSE := Rect2(130, 40, 970, 1170)
+const EDGE := 816.0 # where the edge of the till is in them
 const CREAM := Color("#f5efdb")
-const FUR := Color("#fdfef6")
 const INK := Color("#140f0b")
 const SLAT := Color("#6f8f93")
 const WOOD := Color("#c98d52")
@@ -36,7 +38,8 @@ const WORDS := 4.3 # the till goes, the receipt turns over
 const BANG := 4.72
 const WINK := 5.35
 
-const UP := -215.0 # the head above its place in the logo while it is behind the till
+const UP := -235.0 # the husky above its place in the logo while it is behind the till
+const DOWN := 45.0 # the till below the place it is drawn at
 
 var t := -1.0 # seconds into the opening, below 0 while waiting
 var waiting := 0.0
@@ -53,6 +56,10 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for id in PIECES:
 		art[id] = load("res://assets/intro/%s.png" % id)
+	for id in POSES:
+		art[id] = load("res://assets/intro/%s.png" % id)
+		if id != "dog_up":
+			art[id + "_front"] = load("res://assets/intro/%s_front.png" % id)
 	voice = AudioStreamPlayer.new()
 	voice.stream = load("res://assets/intro/studio_intro.ogg")
 	voice.volume_db = -3.0
@@ -222,38 +229,46 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var all := Transform2D(0.0, Vector2.ONE * s * (1.0 + 0.1 * bang), 0.0, mid) * Transform2D(0.0, -MIDDLE)
 	if t > BANG and t < BANG + 0.9:
 		all.origin += Vector2(sin(t * 90.0), cos(t * 77.0)) * 7.0 * (1.0 - _part(BANG, 0.5))
-	var tuck := smoothstep(0.0, 0.25, _part(WORDS, BANG - WORDS)) # the rest of the husky goes up behind the head
 	var away := ease(_part(WORDS, 0.4), 2.2) * (size.y / s) # the till and the counter sink out of the picture
-	var hit := _shake(PRESS, 0.3, 2.0)
-	var till := all * Transform2D(0.0, Vector2(0, away + 12.0 * maxf(0.0, hit) + 14.0 * maxf(0.0, _shake(LAND, 0.25, 2.0))))
-	# Up from behind the till, over its edge, and at the end a hop to the place in the logo
-	var air := _part(JUMP, LAND - JUMP)
-	var home := _part(WORDS, BANG - WORDS)
-	var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 50.0 * sin(PI * home)
-	if air < 1.0:
-		lift = UP + (1.0 - air) * 900.0 - sin(PI * air) * 430.0 # only a little higher than where it stays, or the chest looks stretched
-	var flat := 0.07 * maxf(0.0, _shake(LAND, 0.4, 2.0)) + 0.04 * maxf(0.0, hit) + 0.08 * maxf(0.0, _shake(BANG, 0.4, 2.0)) # flatter for a moment, never longer
-	var tilt := -0.05 * smoothstep(0.0, 1.0, _part(LIFT, 0.2)) * (1.0 - _part(PRESS + 0.2, 0.25))
-	var body := all * Transform2D(tilt, CHIN + Vector2(0, lift)) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -CHIN)
-	var over := air > 0.55 # from here on the chin is in front of the till
-	if tuck < 1.0:
-		var neck := Vector2(625, 640)
-		on.draw_set_transform_matrix(body * Transform2D(0.0, neck) * Transform2D(0.0, Vector2.ONE * (1.0 - tuck), 0.0, Vector2.ZERO) * Transform2D(0.0, -neck))
-		_put(on, "chest")
-	if not over:
-		_face(on, body)
-	var out := _part(LAND - 0.2, 0.36) # the paws come up behind the till, then over its edge
-	if out > 0.0 and out < 0.5:
-		_paws(on, all, out, 0.0, 0.0)
-	_counter(on, all, s, away)
-	on.draw_set_transform_matrix(till)
-	_put(on, "register_on" if t > PRESS else "register")
-	if out >= 0.5 and tuck < 1.0:
-		_paws(on, all, out, lift - UP, tuck)
-	if over:
-		_receipt(on, all, away)
+	var till := all * Transform2D(0.0, Vector2(0, DOWN + away + 10.0 * maxf(0.0, _shake(PRESS, 0.3, 2.0)) + 14.0 * maxf(0.0, _shake(LAND, 0.25, 2.0))))
+	if t < BANG:
+		# The husky is always one picture: it changes its pose and moves as a whole
+		var air := _part(JUMP, LAND - JUMP)
+		var home := _part(WORDS, BANG - WORDS)
+		var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 40.0 * sin(PI * home)
+		if air < 1.0:
+			lift = UP + (1.0 - air) * 1000.0 - sin(PI * air) * 470.0
+		var pose := "dog_rest"
+		if air < 1.0 or home > 0.0:
+			pose = "dog_up"
+		elif t < LAND + 0.18:
+			pose = "dog_land"
+		elif t > LIFT and t < PRESS - 0.03:
+			pose = "dog_reach"
+		elif t >= PRESS - 0.03 and t < PRESS + 0.42:
+			pose = "dog_press"
+		var flat := 0.05 * maxf(0.0, _shake(LAND, 0.3, 2.0)) + 0.025 * maxf(0.0, _shake(LIFT, 0.2, 2.0)) + 0.045 * maxf(0.0, _shake(PRESS - 0.03, 0.3, 2.0)) + 0.025 * maxf(0.0, _shake(PRESS + 0.42, 0.2, 2.0))
+		if t > PRINT and t < WORDS:
+			flat += 0.006 * (1.0 - cos((t - PRINT) * TAU / PRINTED * 2.0)) # it nods along with the printer
+		var foot := Vector2(620, EDGE)
+		var dog := all * Transform2D(0.0, foot + Vector2(0, lift)) * Transform2D(0.0, Vector2(1.0 + flat * 0.6, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -foot)
+		on.draw_set_transform_matrix(dog)
+		on.draw_texture_rect(art[pose], POSE, false)
+		_counter(on, all, s, away + DOWN)
+		on.draw_set_transform_matrix(till)
+		_put(on, "register_on" if t > PRESS else "register")
+		if pose != "dog_up":
+			on.draw_set_transform_matrix(dog)
+			on.draw_texture_rect(art[pose + "_front"], POSE, false)
+		_receipt(on, all)
+		if home > 0.5: # the sheet hangs under the chin
+			on.draw_set_transform_matrix(dog)
+			_put(on, "head")
+	else:
+		_receipt(on, all)
 		_burst(on, all)
-		_face(on, body)
+		var flat := 0.08 * maxf(0.0, _shake(BANG, 0.4, 2.0))
+		_face(on, all * Transform2D(0.0, CHIN) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -CHIN))
 	# The sale
 	on.draw_set_transform_matrix(all)
 	for k in [0, 1, 5, 6]: # not over the face
@@ -266,7 +281,7 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 
 func _face(on: Control, body: Transform2D) -> void:
 	on.draw_set_transform_matrix(body)
-	var squint := (t > LAND and t < LAND + 0.2) or (t > PRESS and t < PRESS + 0.3) or (t > BANG and t < BANG + 0.3)
+	var squint := t < BANG + 0.3
 	_put(on, "head_squint" if squint else "head_wink" if t > WINK and t < WINK + 0.75 else "head")
 
 
@@ -287,42 +302,8 @@ func _counter(on: Control, all: Transform2D, s: float, away: float) -> void:
 		x += board
 
 
-## Both come over the edge of the till from behind. One stays there, the other (left, from here) presses the big key.
-func _paws(on: Control, all: Transform2D, out: float, lift: float, tuck: float) -> void:
-	var up := smoothstep(0.0, 1.0, _part(LIFT, PRESS - LIFT - 0.1))
-	var down := ease(_part(PRESS - 0.1, 0.1), 2.0)
-	var back := smoothstep(0.0, 1.0, _part(PRESS + 0.35, 0.3))
-	for side in [-1.0, 1.0]:
-		var edge := Vector2(620.0 + 190.0 * side, 548.0)
-		var at := edge + Vector2(0, 150.0 - 250.0 * smoothstep(0.0, 1.0, out * 2.0))
-		if out >= 0.5:
-			at = edge + Vector2(0, -100.0 * (1.0 - ease(out * 2.0 - 1.0, 2.0)))
-		var pads := out < 0.75
-		var flat := 0.14 * _shake(LAND + 0.16, 0.3, 2.0)
-		if side < 0.0:
-			var key := Vector2(425.0, 668.0)
-			at = at.lerp(edge + Vector2(-8.0, -62.0), up).lerp(key, down).lerp(edge, back)
-			pads = pads or (up > 0.45 and down < 0.5)
-			flat += 0.1 * down * (1.0 - _part(PRESS + 0.1, 0.25))
-		var root := Vector2(620.0 + 150.0 * side, 480.0) # in the chest, behind the cheek
-		at = at.lerp(root, tuck) + Vector2(0, lift)
-		root.y += lift
-		on.draw_set_transform_matrix(all)
-		if out >= 0.5:
-			for coat in [[INK, 158.0], [FUR, 126.0]]:
-				on.draw_line(root, at, coat[0], coat[1], true)
-		else:
-			for coat in [[INK, 158.0], [FUR, 126.0]]:
-				on.draw_line(at, Vector2(at.x, 760.0), coat[0], coat[1], true)
-		on.draw_set_transform_matrix(all * Transform2D(0.0, at) * Transform2D(0.0, Vector2(1.0 + flat, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -PIECES["paw"].get_center()))
-		_put(on, "paw_up" if pads else "paw")
-		if out >= 0.5 and not pads: # one leg, without a line where the paw begins
-			on.draw_set_transform_matrix(all)
-			on.draw_line(root, at, FUR, 124.0, true)
-
-
-## It is pushed out line by line, then jumps off, turns over and has the studio's name on its other side.
-func _receipt(on: Control, all: Transform2D, away: float) -> void:
+## It is pushed out line by line, then jumps off and turns over: a big sheet with the studio's name, in front of the husky.
+func _receipt(on: Control, all: Transform2D) -> void:
 	var out := _part(PRINT, PRINTED)
 	if out <= 0.0:
 		return
@@ -332,7 +313,7 @@ func _receipt(on: Control, all: Transform2D, away: float) -> void:
 		out = (floorf(out * 9.0) + smoothstep(0.0, 0.75, fmod(out * 9.0, 1.0))) / 9.0 if out < 1.0 else 1.0
 		var tex: Texture2D = art["receipt"]
 		var c := Vector2(r.get_center().x, 1100.0)
-		on.draw_set_transform_matrix(all * Transform2D(0.0, c + Vector2(0, -140.0 * turn)) * Transform2D(0.0, Vector2(cos(PI * turn), 1.0), 0.0, Vector2.ZERO) * Transform2D(0.0, -c))
+		on.draw_set_transform_matrix(all * Transform2D(0.0, c + Vector2(0, DOWN - 140.0 * turn)) * Transform2D(0.0, Vector2(cos(PI * turn), 1.0), 0.0, Vector2.ZERO) * Transform2D(0.0, -c))
 		var full := tex.get_size()
 		var cut := 0.02 * (1.0 - turn) # its top edge stays in the slot
 		var part := maxf(0.0, out - cut)
@@ -341,6 +322,11 @@ func _receipt(on: Control, all: Transform2D, away: float) -> void:
 		var w: Vector2 = PIECES["words"].get_center()
 		var wide := -cos(PI * turn)
 		on.draw_set_transform_matrix(all * Transform2D(0.0, w - Vector2(0, 60.0 * sin(PI * turn))) * Transform2D(0.0, Vector2(wide, 1.0 + 0.2 * (1.0 - wide)), 0.0, Vector2.ZERO) * Transform2D(0.0, -w))
+		var sheet := Rect2(165, 690, 920, 545)
+		var clear := 1.0 - _part(BANG, 0.16) # in the end the paper is gone and the words stay
+		if clear > 0.0:
+			on.draw_rect(sheet, Color(Color("#fffefa"), clear))
+			on.draw_rect(sheet.grow(8.0), Color(INK, clear), false, 16.0)
 		_put(on, "words")
 
 

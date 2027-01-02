@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bv8vwrow8gmgd"
-path="res://.godot/imported/chest.png-d7babce066810d9a4df44d61951a4032.ctex"
+uid="uid://dk22j7jkp4k2v"
+path="res://.godot/imported/dog_land.png-26823baaff3177b646336608c74c221f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/chest.png"
-dest_files=["res://.godot/imported/chest.png-d7babce066810d9a4df44d61951a4032.ctex"]
+source_file="res://assets/intro/dog_land.png"
+dest_files=["res://.godot/imported/dog_land.png-26823baaff3177b646336608c74c221f.ctex"]
 
 [params]
 
