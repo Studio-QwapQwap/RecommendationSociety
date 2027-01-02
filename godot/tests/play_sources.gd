@@ -78,5 +78,29 @@ func _run() -> void:
 			gs.save_game()
 			gs.load_game()
 			_check(gs.data["snapshot"]["history_weeks"].size() == had + 1 and gs.data["active_edition_week"] == week, "%s: an older save gets the week too" % sector)
+	# the days of a shop opened from the street's news, and of any other (or an older save, which knows nothing of it)
+	for sector in ["electronics", "chicken", "coffee", "gym"]:
+		for newest in [true, false]:
+			main._use_world(sector)
+			gs.start_new_shop(sector, "주차 시험", "independent", false)
+			var n: int = gs.data["snapshot"]["history_weeks"].size()
+			if newest:
+				gs.begin_in_newest_week()
+			else:
+				gs._apply_historical_week(n - 1)
+			for day in range(3):
+				if Diner.on():
+					gs.data["day"] = int(gs.data["day"]) + 1
+					gs._apply_historical_week(gs._next_week())
+				else:
+					gs.is_open = true
+					gs.close_business_day()
+				gs.save_game()
+				gs.load_game()
+				_check(int(gs.data["week_cursor"]) == (n - 1 if newest else day), "%s newest %s: day %d is in week %d" % [sector, newest, day + 2, int(gs.data["week_cursor"])])
+			if newest: # a newer week joins: the next day moves on to it
+				var all: Array = gs.data["snapshot"]["history_weeks"]
+				all.append(all[-1].duplicate(true))
+				_check(gs._next_week() == n, "%s: a new week is taken the day after" % sector)
 	print("PLAY_SOURCES_RESULT failures=%d" % fails)
 	get_tree().quit(fails)

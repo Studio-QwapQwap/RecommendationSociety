@@ -287,7 +287,7 @@ ${firsts(c, q)}
 <p style="margin-top:12px">여섯 AI의 실제 답을 지난주, 최근 ${SPAN}주와 견주어 세었어요. 새 소식은 매주 일요일에 확인하고, 다음은 ${dayOf(nextWeek)} 주차예요.</p>
 ${tabsFor('n', 'np', '상권 고르기')}
 ${SHOPS.map(([id]) => `<div role="tabpanel" id="np-${id}" aria-labelledby="n-${id}">${paper(streetNews(ofShop(id)[0]), false)}</div>`).join('\n')}
-<p class="small" style="margin-top:16px">질문 ${allQuestions}개 가운데 ${moved.length}개에서 1위를 바꾼 AI가 나왔어요. 단추를 누르면 이 주차의 순위로 가게를 열어요. 게임 속 이름은 모두 지어낸 것이에요.</p>
+<p class="small" style="margin-top:16px">질문 ${allQuestions}개 가운데 ${moved.length}개에서 1위를 바꾼 AI가 나왔어요. 단추를 누르면 이 주차의 순위로 가게를 열어요. 다음 주차가 나올 때까지 이 순위로 장사해요. 게임 속 이름은 모두 지어낸 것이에요.</p>
 </div></section>
 <section class="result"><div class="wrap"><div><h2>영업이 끝나면, AI 추천이 남긴 것</h2>
 <p style="margin-top:16px">손님마다 어떤 AI에게 무엇을 추천받고 왔는지 기록해 두었다가, 문을 닫으면 보고서로 보여 줘요. 찾던 맛을 만난 손님, 다른 메뉴를 고른 손님, 재료나 메뉴가 없어 돌아간 손님이 모두 그날의 플레이에서 나와요.</p>

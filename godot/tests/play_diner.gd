@@ -73,6 +73,8 @@ func _ready() -> void:
 	var gs := GameState
 	seed(start_seed)
 	main.title_screen.start_new_shop_requested.emit("gym" if gym else "hair" if hair else "tteok" if tteok else "burger" if burger else "pizza" if pizza else ("bakery" if bakery else ("coffee" if cafe else "chicken")), "쾁쾁 헬스장" if gym else "쾁쾁 미용실" if hair else "쾁쾁 분식" if tteok else "쾁쾁 버거" if burger else "쾁쾁 피자" if pizza else "쾁쾁 빵집" if bakery else ("쾁쾁 커피" if cafe else "쾁쾁 치킨"), "independent" if chain == "" else "franchise:%s:77" % Diner.chains(77, false)[int(chain) - 1]["id"], false)
+	if "--newest" in OS.get_cmdline_user_args(): # as from the street's news on the front page
+		gs.begin_in_newest_week()
 	await _wait(0.3)
 	if setup:
 		await _set_up()

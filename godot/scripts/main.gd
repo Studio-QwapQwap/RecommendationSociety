@@ -758,7 +758,7 @@ func _build_modals() -> void:
 		more.add_child(b)
 		return b
 	receipt_menu_btn = go.call("내일의 메뉴 바꾸기", func(): _from_receipt("menu" if Diner.on() else "order"))
-	receipt_news_btn = go.call("다음 상권 소식 보기", func(): _from_receipt("market"))
+	receipt_news_btn = go.call("상권 소식 보기", func(): _from_receipt("market"))
 	go.call("AI들의 실제 답 보기", func(): source_sheet.open(str(GameState.data["sector_id"]), receipt_week))
 	rv.add_child(receipt_next_btn)
 	ui_root.add_child(receipt_overlay)

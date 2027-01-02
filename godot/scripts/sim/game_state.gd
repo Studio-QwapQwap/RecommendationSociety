@@ -314,10 +314,28 @@ func take_new_weeks() -> void:
 		data["snapshot"] = GenRankData.build_measured_snapshot(mapping, shop_stage())
 
 
-## A shop that has not opened yet starts in the last measured week; the day after, the weeks go round from the first.
+## The week the next day is played in. A shop opened from the street's news stays in the newest measured week until
+## a newer one is measured; any other shop goes on through the weeks and then round again from the first.
+func _next_week() -> int:
+	var weeks: int = data["snapshot"].get("history_weeks", []).size()
+	var next := int(data["week_cursor"]) + 1
+	return mini(next, maxi(0, weeks - 1)) if data.get("newest_week", false) else next % maxi(1, weeks)
+
+
+func _week_words() -> Array:
+	var weeks: Array = data["snapshot"].get("history_weeks", [])
+	if weeks.size() < 2 or int(data["week_cursor"]) + 1 < weeks.size():
+		return []
+	if data.get("newest_week", false):
+		return ["내일도 가장 최근에 잰 %s 주차 순위로 장사해요. 새 주차가 나오면 그 순위로 넘어가요." % weeks[-1]["week_start"]]
+	return ["준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요."]
+
+
+## A shop that has not opened yet starts in the last measured week and stays with the newest.
 func begin_in_newest_week() -> void:
 	if data.is_empty() or int(data["day"]) != 1 or is_open:
 		return
+	data["newest_week"] = true
 	_apply_historical_week(data["snapshot"]["history_weeks"].size() - 1)
 	save_game()
 	state_changed.emit()
@@ -2380,11 +2398,10 @@ func close_business_day() -> Dictionary:
 			layout_changed.emit()
 			state_changed.emit()
 			return slip
-		if int(data["week_cursor"]) + 1 >= data["snapshot"]["history_weeks"].size():
-			slip["news"].append("준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요.")
+		slip["news"].append_array(_week_words())
 		data["day"] = int(data["day"]) + 1
 		data["weather"] = "rainy" if (int(data["day"]) % 3 == 0) else "sunny"
-		_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, data["snapshot"]["history_weeks"].size()))
+		_apply_historical_week(_next_week())
 		data["trend_locked_day"] = int(data["day"])
 		_keep_morning()
 		save_game()
@@ -2432,9 +2449,7 @@ func close_business_day() -> Dictionary:
 	elif can_grow() and not data.get("growth_offered", false) and int(data["day"]) + 1 >= int(growth()["day"]) and growth_terms().slice(1).all(func(t): return t[1]):
 		data["growth_offered"] = true
 		news.append("건물 주인이 가게를 넓혀 보겠냐고 물어요. 사무실 PC에 계약서가 있어요.")
-	var weeks: int = data["snapshot"].get("history_weeks", []).size()
-	if weeks > 1 and int(data["week_cursor"]) + 1 >= weeks:
-		news.append("준비된 순위 기록이 끝나서, 내일은 첫 주차부터 다시 돌아요.")
+	news.append_array(_week_words())
 	_settle_rent(news)
 	_recompute_meters()
 
@@ -2480,7 +2495,7 @@ func close_business_day() -> Dictionary:
 	data.erase("just_grown")
 	if data.get("growth_signed", false):
 		_grow_shop()
-	_apply_historical_week((int(data["week_cursor"]) + 1) % maxi(1, weeks))
+	_apply_historical_week(_next_week())
 	data["trend_locked_day"] = int(data["day"])
 
 	checkout_queue = []
