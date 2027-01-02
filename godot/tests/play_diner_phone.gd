@@ -184,7 +184,7 @@ func _day(day: int) -> void:
 		await _press("이대로 문 열기")
 	await _until(func(): return gs.is_open)
 	await _serve_until_closed()
-	await _wait(0.5)
+	await _wait(0.9)
 	var last: Dictionary = gs.data["receipts"][-1] if not gs.data["receipts"].is_empty() else {}
 	_check(not gs.is_open and main.receipt_overlay.visible, "day %d ended with a receipt: %s teams, %s ate, score %s, net %s" % [day, last.get("visitors"), last.get("sold_count"), last.get("mean_score"), last.get("net_profit")])
 	_check(int(last.get("sold_count", 0)) >= 5, "enough guests ate")

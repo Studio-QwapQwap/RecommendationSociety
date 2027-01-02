@@ -210,7 +210,7 @@ func _play() -> void:
 	_check(walked_through.is_empty(), "no shopper walks through furniture %s" % [walked_through.keys()])
 	_check(consulted, "one consultation happened")
 	_check(sales >= 2, "%d manual checkouts" % sales)
-	await _wait(0.5)
+	await _wait(0.9)
 	_check(main.receipt_overlay.visible, "closing receipt shown")
 	await _shot("06_receipt")
 	var end_stock := []
@@ -226,7 +226,7 @@ func _play() -> void:
 
 	# --- Day 2
 	await _click_button("출근하기")
-	_check(int(gs.data["day"]) == 2, "Day 2 begins")
+	_check(int(gs.data["day"]) == 2 and not main.receipt_overlay.visible, "Day 2 begins")
 	_check(gs.data["delivery_boxes"].size() == 1, "yesterday's unopened box is still waiting")
 	_check(str(gs.data["active_edition_week"]) != d1_week and (use_real or str(gs.get_top_trend_item()["id"]) != d1_top), "Day 2 trend differs (%s -> %s)" % [d1_top, gs.get_top_trend_item()["id"]])
 	_check(_shelf_at("sh-1") == Vector2i(23, 4), "layout carried over")

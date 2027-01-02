@@ -536,7 +536,7 @@ func _build_staff_tab() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_color_override("font_color", Color("#1c1917"))
 		UiStyle.set_font(l, 12)
-		_wrap(l)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
 		var rid: String = role_info[0]
 		var hired := false

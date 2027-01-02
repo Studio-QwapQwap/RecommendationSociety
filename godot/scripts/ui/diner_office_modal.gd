@@ -307,7 +307,10 @@ func _build_food_tab() -> void:
 func _flavours(d: Dictionary) -> String:
 	var t := Diner.here.taste(d)
 	var names: Dictionary = Diner.here.words["axes"]
-	return "  ".join(names.keys().map(func(a): return "%s %s" % [names[a], "●".repeat(t[a]) + "○".repeat(3 - t[a])]))
+	var each := names.keys().map(func(a): return "%s %s" % [names[a], "●".repeat(t[a]) + "○".repeat(3 - t[a])])
+	if Diner.here == Hair: # four long words: two and two read better than a last one cut in half
+		return "%s  %s\n%s  %s" % each
+	return "  ".join(each)
 
 
 func _build_menu_tab() -> void:
@@ -318,7 +321,7 @@ func _build_menu_tab() -> void:
 		h.add_child(UiStyle.make_tray(Diner.here.food_art(d["id"]), 3))
 		var fair := Diner.here.fair_price(d)
 		var known := Diner.here.special(d)
-		_wrap(_text(h, ("특별 메뉴 · %s\n" % Diner.here.book["effects"][known["effect"]]["text"] if not known.is_empty() else "") + "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤  ·  %s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.own_cost(d)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
+		_wrap(_text(h, ("특별 메뉴 · %s\n" % Diner.here.book["effects"][known["effect"]]["text"] if not known.is_empty() else "") + "%s\n%s\n재료값 ₩%s  ·  손님이 생각하는 값 ₩%s쯤\n%s" % [d["name_ko"], _flavours(d), GameState.format_won(Diner.here.own_cost(d)), GameState.format_won(fair), Diner.here.words["sold"] % int(d.get("sold", 0))], 12, "#1c1917"))
 		var id: String = d["id"]
 		var price := int(d["price"])
 		var stepper := HBoxContainer.new()
@@ -395,6 +398,7 @@ func _build_book() -> void:
 		var words: String = "%s\n%s" % [s["name_ko"], Diner.here.book["effects"][s["effect"]]["text"]] if has else ("\"%s\"" % s["hint"] if hints.has(s["id"]) else "아직 못 찾았어요")
 		var l := _text(v, words, 11, "#5b3426" if has else "#57534e")
 		l.custom_minimum_size.x = 152
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 

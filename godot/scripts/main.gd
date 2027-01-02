@@ -62,6 +62,7 @@ var shelf_modal: ShelfModal
 var receipt_overlay: Control
 var receipt_body_lbl: Label
 var receipt_next_btn: Button
+var receipt_shield: Control # over the card at first: a finger still busy with the last guest must not turn the page
 var receipt_cols: BoxContainer
 var receipt_report: VBoxContainer
 var receipt_ai := {}
@@ -764,6 +765,10 @@ func _build_modals() -> void:
 	receipt_news_btn = go.call("상권 소식 보기", func(): _from_receipt("market"))
 	go.call("AI들의 실제 답 보기", func(): source_sheet.open(str(GameState.data["sector_id"]), receipt_week))
 	rv.add_child(receipt_next_btn)
+	receipt_shield = Control.new()
+	receipt_shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	receipt_shield.mouse_filter = Control.MOUSE_FILTER_STOP
+	receipt_overlay.add_child(receipt_shield)
 	ui_root.add_child(receipt_overlay)
 
 	ending_screen = EndingScreen.new()
@@ -1022,6 +1027,8 @@ func _show_receipt(receipt: Dictionary) -> void:
 	receipt_news_btn.visible = not GameState.ending_waits()
 	receipt_overlay.visible = true
 	receipt_from = Time.get_ticks_msec()
+	receipt_shield.visible = true
+	get_tree().create_timer(0.6).timeout.connect(func(): receipt_shield.visible = false)
 	GameState.modal_paused = true
 	if Diner.on():
 		var out := ["%d일차 영업 마감 (GenRank %s 주차)" % [int(receipt["day"]), receipt["edition_week"]], "-".repeat(30 if UiStyle.portrait else 40)]

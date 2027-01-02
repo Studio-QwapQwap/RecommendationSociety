@@ -9,6 +9,7 @@ var world: ShopWorld
 var drag_from := Vector2.ZERO
 var dragged := false
 var touching := false # a finger that went down on the floor, not on a button
+var finger := Vector2.ZERO # where it is on the screen: the mouse pointer may be somewhere else
 var good := Vector2i(-1, -1) # where the piece from the box would stand well
 var shown := "" # the piece the view has been moved for
 
@@ -25,12 +26,12 @@ func _process(delta: float) -> void:
 		queue_redraw() # it glows
 	# A piece carried to the edge of a small screen takes the view with it
 	if UiStyle.touch and touching and not GameState.get_build_held().is_empty() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		var at := get_viewport().get_mouse_position()
+		var at := finger
 		var full := UiStyle.screen()
 		var push := Vector2(float(at.x > full.x - 44) - float(at.x < 44), float(at.y > full.y - 130) - float(at.y < 100))
 		if push != Vector2.ZERO:
 			world.pan(push * 160.0 * delta)
-			_aim(get_local_mouse_position())
+			_aim(get_global_transform().affine_inverse() * finger)
 
 
 func _ready() -> void:
@@ -111,6 +112,8 @@ func _gui_input(event: InputEvent) -> void:
 ## Fingers: drag the floor to look around, tap a piece to pick it up, drag it into place.
 func _touch_input(event: InputEvent) -> void:
 	var holding := not GameState.get_build_held().is_empty()
+	if event is InputEventMouse:
+		finger = event.global_position
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		touching = event.pressed
 		if event.pressed:
