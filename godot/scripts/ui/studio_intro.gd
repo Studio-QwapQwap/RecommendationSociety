@@ -9,7 +9,7 @@ signal finished
 
 const PIECES := { # where each picture sits on the logo, whose own size is 1254 x 1254
 	"head": Rect2(190, 70, 850, 700), "head_wink": Rect2(190, 70, 850, 700), "head_squint": Rect2(190, 70, 850, 700),
-	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 540, 220, 180), "paw_up": Rect2(510, 540, 220, 180), "chest": Rect2(320, 590, 600, 570), "receipt": Rect2(335, 790, 570, 610),
+	"words": Rect2(195, 715, 860, 495), "paw": Rect2(510, 540, 220, 180), "paw_up": Rect2(510, 540, 220, 180), "chest": Rect2(275, 590, 690, 570), "receipt": Rect2(335, 790, 570, 610),
 	"register": Rect2(225, 505, 790, 400), "register_on": Rect2(225, 505, 790, 400),
 }
 const CREAM := Color("#f5efdb")
@@ -222,17 +222,17 @@ func _husky(on: Control, s: float, mid: Vector2) -> void:
 	var all := Transform2D(0.0, Vector2.ONE * s * (1.0 + 0.1 * bang), 0.0, mid) * Transform2D(0.0, -MIDDLE)
 	if t > BANG and t < BANG + 0.9:
 		all.origin += Vector2(sin(t * 90.0), cos(t * 77.0)) * 7.0 * (1.0 - _part(BANG, 0.5))
-	var tuck := smoothstep(0.0, 0.45, _part(WORDS, BANG - WORDS)) # the rest of the husky goes up behind the head
+	var tuck := smoothstep(0.0, 0.25, _part(WORDS, BANG - WORDS)) # the rest of the husky goes up behind the head
 	var away := ease(_part(WORDS, 0.4), 2.2) * (size.y / s) # the till and the counter sink out of the picture
 	var hit := _shake(PRESS, 0.3, 2.0)
 	var till := all * Transform2D(0.0, Vector2(0, away + 12.0 * maxf(0.0, hit) + 14.0 * maxf(0.0, _shake(LAND, 0.25, 2.0))))
 	# Up from behind the till, over its edge, and at the end a hop to the place in the logo
 	var air := _part(JUMP, LAND - JUMP)
 	var home := _part(WORDS, BANG - WORDS)
-	var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 150.0 * sin(PI * home)
+	var lift := UP * (1.0 - smoothstep(0.0, 1.0, home)) - 50.0 * sin(PI * home)
 	if air < 1.0:
-		lift = UP + (1.0 - air) * 900.0 - sin(PI * air) * 620.0
-	var flat := 0.16 * _shake(LAND, 0.5, 3.0) + 0.06 * hit + 0.14 * _shake(BANG, 0.5, 3.0)
+		lift = UP + (1.0 - air) * 900.0 - sin(PI * air) * 430.0 # only a little higher than where it stays, or the chest looks stretched
+	var flat := 0.07 * maxf(0.0, _shake(LAND, 0.4, 2.0)) + 0.04 * maxf(0.0, hit) + 0.08 * maxf(0.0, _shake(BANG, 0.4, 2.0)) # flatter for a moment, never longer
 	var tilt := -0.05 * smoothstep(0.0, 1.0, _part(LIFT, 0.2)) * (1.0 - _part(PRESS + 0.2, 0.25))
 	var body := all * Transform2D(tilt, CHIN + Vector2(0, lift)) * Transform2D(0.0, Vector2(1.0 + flat * 0.7, 1.0 - flat), 0.0, Vector2.ZERO) * Transform2D(0.0, -CHIN)
 	var over := air > 0.55 # from here on the chin is in front of the till
